@@ -735,6 +735,7 @@ function boundedPracticeSubmission(value,spec){
   return value;
 }
 function renderPracticeStates(){
+  $('practice-parts').replaceChildren();
   const parts=['notebook','sqlite'].map(key=>{
     const item=practiceState.environment[key],label=key==='notebook'?'Notebook':'SQLite';
     if(!item)return label+'：无当前报告，请检测或导入';
@@ -870,26 +871,57 @@ $('practice-check').addEventListener('click',async()=>{
     if(active())resetSubmission('读取或核验失败，请检查网络和成果 JSON（最多 200 KB）后重试');
   }
 });
+const completionLimit={count:100,bytes:2000000};
+function completionText(attempts,exportedAt){
+  return JSON.stringify({schema:1,kind:'kehang-practice-completion',exported_at:exportedAt,practice:practiceState.practice,current_session:practiceState.session,
+    reading_self_declared:$('practice-read').checked,environment:practiceState.environment,
+    attempts,
+    scope:'本次会话记录；教师须重新核验限定成果，不信任已保存的passed结论。无效/旧资料原内容仅保留摘要，需原件才能重核。环境探针、阅读声明和成果核验各自独立。不证明本人完成操作、学习掌握或作品原创。含本机原始报告路径，分享前请检查。'},null,2);
+}
 $('practice-completion').addEventListener('click',()=>{
   if(!practiceState.practice||!practiceState.current)return;
-  save('Kehang-practice-completion.json',{schema:1,kind:'kehang-practice-completion',exported_at:new Date().toISOString(),practice:practiceState.practice,current_session:practiceState.session,
-    reading_self_declared:$('practice-read').checked,environment:practiceState.environment,
-    attempts:practiceState.attempts.filter(a=>a.practice_id===practiceState.practice.id),
-    scope:'本次会话记录；教师须重新核验限定成果，不信任已保存的passed结论。无效/旧资料原内容仅保留摘要，需原件才能重核。环境探针、阅读声明和成果核验各自独立。不证明本人完成操作、学习掌握或作品原创。含本机原始报告路径，分享前请检查。'});
+  const box=$('practice-parts'),exportedAt=new Date().toISOString();
+  box.replaceChildren();
+  const history=practiceState.attempts.filter(a=>a.practice_id===practiceState.practice.id);
+  const parts=[];
+  for(let start=0;start<history.length;){
+    let end=Math.min(start+completionLimit.count,history.length);
+    let text=completionText(history.slice(start,end),exportedAt);
+    while(new Blob([text]).size>completionLimit.bytes){
+      if(--end===start){
+        box.textContent='第 '+(start+1)+' 条连同环境报告超过 2,000,000 字节。原记录保留，请保存进度后重新打开并恢复，不附环境报告再导出。仍超限请向教师提供原始成果。';
+        return;
+      }
+      text=completionText(history.slice(start,end),exportedAt);
+    }
+    parts.push({text,range:(start+1)+'-'+end});
+    start=end;
+  }
+  if(parts.length===1){save('Kehang-practice-completion.json',parts[0].text);return;}
+  box.textContent='超过每份 100 条或 2,000,000 字节的限制，请依次下载全部 '+parts.length+' 份，交给教师逐份复核。';
+  for(const {range,text} of parts){
+    const button=document.createElement('button');
+    button.className='secondary';button.textContent='下载第 '+range+' 条';
+    button.addEventListener('click',()=>save('Kehang-practice-completion-'+range+'.json',text));
+    box.append(button);
+  }
 });
 $('practice-completion-file').addEventListener('change',e=>action(null,async()=>{
   const epoch=practiceState.epoch,serial=++practiceState.reviewEpoch,spec=practiceState.practice,box=$('practice-teacher-review');box.replaceChildren();
   if(!spec)throw Error('请先导入教师当前实训资料');
-  const file=e.target.files[0];if(!file||file.size>2000000)throw Error('请选择小于2MB的完成物JSON');
+  const file=e.target.files[0];e.target.value='';if(!file||file.size>completionLimit.bytes)throw Error('每份完成物最多 2,000,000 字节，请分批导出');
   const completion=JSON.parse(await file.text());
-  if(completion.kind!=='kehang-practice-completion'||completion.schema!==1||!Array.isArray(completion.attempts)||completion.attempts.length>100||completion.practice?.id!==spec.id)throw Error('完成物格式或实训身份不匹配，请核对当前资料与学生原件');
+  if(completion.kind!=='kehang-practice-completion'||completion.schema!==1||!Array.isArray(completion.attempts)||completion.attempts.length>completionLimit.count||completion.practice?.id!==spec.id)throw Error('完成物格式或实训身份不匹配，请核对当前资料与学生原件');
   const verified=[];let checked=0;
   for(const attempt of completion.attempts){
     if(epoch!==practiceState.epoch||serial!==practiceState.reviewEpoch)return;
     if(!attempt||attempt.practice_id!==spec.id)throw Error('完成物包含其他任务的提交，请核对原件');
-    if(attempt.submission_omitted){verified.push('原内容未保留，不能重新核验；请提供原始成果JSON。');continue;}
+    if(attempt.submission_omitted||attempt.submission==null){
+      verified.push('未保留原值，不可重核。请提供原始成果 JSON。');continue;
+    }
     const safe=boundedPracticeSubmission(attempt.submission,spec);
-    if(attempt.submission!==null&&!safe)throw Error('完成物含限定格式之外的数据，请让学生提交原始限定成果');
+    if(!safe)throw Error('完成物含限定格式之外的数据，请让学生提交原始限定成果');
+    if(safe.notebook===null&&safe.sqlite===null){verified.push('缺少原始数值，不可重核。');continue;}
     const result=await api('/api/practice/check',{practice:spec,submission:safe});
     checked++;
     verified.push(practiceFeedback(result,true));
