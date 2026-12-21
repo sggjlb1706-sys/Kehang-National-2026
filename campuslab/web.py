@@ -279,10 +279,18 @@ def main():
     parser.add_argument('--port',type=int,default=8772)
     parser.add_argument('--database',type=Path)
     parser.add_argument('--runtime-zip',type=Path)
+    parser.add_argument('--open-browser',action='store_true')
     args=parser.parse_args()
     with AppServer(args.port,args.database,args.runtime_zip) as server:
-        print(f'课航: http://127.0.0.1:{server.server_port}/ (local only)', flush=True)
-        server.serve_forever()
+        url=f'http://127.0.0.1:{server.server_port}/'
+        print(f'课航: {url} (local only) · 按 Ctrl+C 停止', flush=True)
+        if args.open_browser:
+            import webbrowser
+            webbrowser.open(url)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
 
 
 if __name__ == '__main__': main()
