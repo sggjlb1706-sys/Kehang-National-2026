@@ -10,7 +10,6 @@ import tempfile
 import threading
 import time
 
-from .launcher import discover_python
 from .rules import absolute, analyze, compare, validate_task
 from .owned_process import OwnedProcess
 from .local_targets import FIELDS, TargetStore
@@ -59,9 +58,8 @@ class LocalCheckService:
     def __init__(self, discover=None, runner=None):
         self.token = secrets.token_hex(32)
         self.available = platform.system() == 'Windows'
-        self.discover = discover or (lambda: discover_python(ROOT))
         self.runner = runner
-        self.targets = TargetStore()
+        self.targets = TargetStore(python_discovery=discover)
         self.lock = threading.RLock()
         self.jobs = {}
         self.active = None
@@ -79,7 +77,9 @@ class LocalCheckService:
     def start(self, body):
         recheck_fields = {'task', 'consent', 'previous_job', 'target_id'}
         recheck_body = recheck_fields <= set(body) <= recheck_fields | {'execution_consent', 'execution'}
-        if set(body) not in ({'task', 'consent'}, {'task', 'consent', 'selections', 'options'}) and not recheck_body:
+        if set(body) == {'task', 'consent'}:
+            raise ValueError('请先选择当前课程的检测目标')
+        if set(body) != {'task', 'consent', 'selections', 'options'} and not recheck_body:
             raise ValueError('本机检测只接受固定任务和本次点击同意')
         spec = deepcopy(validate_task(body['task']))
         if spec['scenario'] not in FIELDS or body['consent'] is not True or not self.available:
@@ -107,10 +107,8 @@ class LocalCheckService:
                     previous['options'] = dict(previous.get('options', {}), **execution)
                 if any(previous.get('options', {}).get(k) for k in ('gpu_run', 'infer')) and body.get('execution_consent') is not True:
                     raise ValueError('本次复检需要重新同意实际 GPU 计算或模型推理')
-            elif 'selections' in body:
+            else:
                 selected = self.targets.resolve(spec, body['selections'], body['options'])
-            elif spec['scenario'] != 'python-basics':
-                raise ValueError('请先选择当前课程的检测目标')
             while len(self.jobs) >= MAX_JOBS:
                 del self.jobs[next(iter(self.jobs))]
             identity = secrets.token_hex(16)
@@ -157,31 +155,12 @@ class LocalCheckService:
 
     def _work(self, job, previous, selected):
         try:
+            # Discovery only populates the chooser. A job owns exactly one confirmed target.
             if previous:
                 choices = [(previous['target'], previous['source'], previous.get('options', {}))]
-            elif selected:
+            else:
                 options = dict(selected)
                 choices = [(options.pop('target'), '本人确认的课程目标', options)]
-            else:
-                choices, seen = [], set()
-                for target, source in self.discover():
-                    if job['cancel'].is_set():
-                        break
-                    try:
-                        key = absolute(target)
-                        path = Path(target).resolve()
-                        # Never test another downloaded tool's embedded runtime either.
-                        if path.name.lower() not in ('python.exe', 'python3.exe') or (path.parent / '.campuslab-tool-runtime').exists():
-                            continue
-                        if key in seen:
-                            continue
-                        seen.add(key)
-                        choices.append((target, source, {}))
-                    except (ValueError, OSError):
-                        continue
-                with self.lock:
-                    job['limited'] = len(choices) > MAX_CANDIDATES
-                choices = choices[:MAX_CANDIDATES]
             with self.lock:
                 job['total'] = len(choices)
             for target, source, options in choices:

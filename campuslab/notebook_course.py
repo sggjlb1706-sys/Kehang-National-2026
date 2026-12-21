@@ -106,6 +106,7 @@ def analyze(spec,report):
     if kernel['python'] is not None and not isinstance(kernel['python'],str):raise ValueError('内核Python版本无效')
     if kernel['argv'] is not None and (not isinstance(kernel['argv'],list) or not all(isinstance(x,str) for x in kernel['argv'])):raise ValueError('内核argv类型无效')
     if kernel['validated']:
+        if not kernel['spec_path']:raise ValueError('缺少内核路径')
         argv=kernel['argv'] or [];tail=argv[1:]
         if tail and tail[0]=='-Xfrozen_modules=off':tail=tail[1:]
         if not argv or absolute(argv[0])!=requested or tail!=['-m','ipykernel_launcher','-f','{connection_file}'] or kernel['exists'] is not True or not kernel['spec_sha256']:
@@ -146,10 +147,19 @@ def analyze(spec,report):
 
 def compare_identity(before,after):
     if absolute(before['target']['requested'])!=absolute(after['target']['requested']):raise ValueError('复检须使用同一课程Python')
+    # An absent identity cannot link two reports, even if B alone would pass.
+    for report in (before, after):
+        k=report['facts']['kernel']
+        if (not k['spec_path'] or not k['validated'] or not k['spec_sha256'] or not k['argv']
+                or not k['started'] or not k['actual'] or not k['python']
+                or not report['target']['actual']
+                or absolute(k['actual'])!=absolute(report['target']['actual'])
+                or k['python']!=report['facts']['python']):
+            raise ValueError('内核身份依据不完整或不匹配，请重新初检')
     a,b=before['facts']['kernel'],after['facts']['kernel']
-    if (a['spec_path'] is None)!=(b['spec_path'] is None) or a['spec_path'] is not None and absolute(a['spec_path'])!=absolute(b['spec_path']):raise ValueError('复检须选择同一kernel.json')
+    if absolute(a['spec_path'])!=absolute(b['spec_path']):raise ValueError('复检须选择同一kernel.json')
     for key in ('spec_sha256','argv','actual'):
-        if a[key] is not None and b[key] is not None and (absolute(a[key])!=absolute(b[key]) if key=='actual' else a[key]!=b[key]):raise ValueError('内核身份或配置已变更，请重新初检')
+        if (absolute(a[key])!=absolute(b[key]) if key=='actual' else a[key]!=b[key]):raise ValueError('内核身份或配置已变更，请重新初检')
 
 
 def collect(spec,target,kernel_spec=None):

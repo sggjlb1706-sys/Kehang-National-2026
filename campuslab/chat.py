@@ -5,8 +5,8 @@ import threading
 import time
 
 from .diagnosis import configuration, model_request, redact_value
-from .guidance import plan
 from .rules import analyze, task, validate_task
+from . import environment
 from .extensions import BY_ID, COURSES
 
 SYSTEM = ('你是课航课程学习助手，面向新手，用简洁中文回答并允许连续追问。'
@@ -20,6 +20,7 @@ STEPS = {
     'home': ['欢迎首页'],
     'selection': ['选择课程'],
     'course': ['选择课程', '准备环境', '运行检测', '查看结果与复检'],
+    'demo': ['演示数据'],
     'practice': ['了解实训', '准备环境', '跟做练习', '提交成果'],
     'teacher': ['教师工作台'],
     'extensions': ['拓展工具指南'],
@@ -44,21 +45,54 @@ def context(body):
     if (route != 'course' and spec is not None) or (route == 'course' and step > 0 and spec is None):
         raise ValueError('聊天课程与当前步骤不一致')
     report = body.get('report')
+    demo_env = route=='demo' and body.get('phase')=='environment'
+    if route=='demo':
+        permitted={'route','step','mode','question','history','task','report','phase'}
+        permitted.update({'sample'} if demo_env else {'current','previous','session','previous_session'})
+        if set(body)-permitted or report is not None or body.get('phase') not in (None,'environment'):
+            raise ValueError('演示仅接受内置样例')
+        if not demo_env and ('current' in body or 'previous' in body):
+            from .practice import demo_samples
+            fixed=demo_samples()
+            for key in ('current','previous'):
+                if key in body and body[key] not in fixed:
+                    raise ValueError('仅支持内置成绩样例')
+    if demo_env or (spec and spec['scenario'] in environment.COURSES):
+        mode=body.get('mode','locate')
+        if mode not in environment.MODES or (not demo_env and 'sample' in body):
+            raise ValueError('环境辅导方式或证据来源无效')
+        if demo_env:
+            view=environment.inspect_request({'sample':body['sample']}) if 'sample' in body else None
+        else:
+            if 'before' in body and (body['before'] is None or report is None):
+                raise ValueError('复检须有两份报告')
+            view=environment.inspect_reports(spec,body.get('before',report),report if 'before' in body else None)
+        value=dict(page=route,step=STEPS[route][step],phase='环境诊断',mode=environment.MODES[mode],
+                   scenario='notebook-data' if demo_env else spec['scenario'])
+        if view and view['checks']:
+            value['evidence']=environment.chat_evidence(view)
+        return value
     result = analyze(spec, report) if spec and report is not None else None
     if report is not None and result is None:
         raise ValueError('报告缺少对应课程')
-    value = dict(page=route, step=STEPS[route][step], course=spec['title'] if spec else None,
+    value = dict(page=route, step=STEPS[route][step], course=task(spec['scenario'])['title'] if spec else None,
                  scenario=spec['scenario'] if spec else None,
-                 evidence=dict(passed=result['passed'], checks=result['checks'], target=result['target'], collected_at=result['collected_at']) if result else '尚无检测报告，环境状态未知')
+                 evidence=dict(passed=result['passed'], checks=[dict(id=c['id'],status=c['status']) for c in result['checks']]) if result else '尚无检测报告，环境状态未知')
     if spec:
-        guidance = plan(spec, 'standard', report=report)
-        value['guidance'] = dict(steps=guidance['steps'], links=guidance['links'])
-    elif route == 'practice':
-        if step == 3 and 'current' in body:
-            from .practice import explanation
-            return dict(page=route, step=STEPS[route][step],
-                        results=explanation(body['current'], body.get('previous')))
-        value['practice'] = 'Notebook＋SQLite连续实训：准备环境、下载资料、分别完成分析与查询、上传实训成果.json核验。'
+        return redact_value(value)
+    elif route in ('practice', 'demo'):
+        if route == 'demo' or step == 3:
+            from .practice import MODES, tutor_summary
+            mode = body.get('mode', 'locate')
+            if mode not in MODES:
+                raise ValueError('辅导方式无效')
+            value['mode'] = MODES[mode]
+            if 'current' in body:
+                return dict(page=route, step=STEPS[route][step], mode=MODES[mode],
+                            results=tutor_summary(body, mode))
+            if route == 'demo':
+                return value
+        value['practice'] = 'Notebook＋SQLite连续实训：准备环境、下载资料、分别完成分析与查询、提交成果并核验。'
     else:
         scenarios = COURSES
         value['supported_courses'] = [dict(scenario=s, title=task(s)['title']) for s in scenarios]
@@ -91,14 +125,21 @@ class ChatService:
         if len(json.dumps(preview, ensure_ascii=False)) > 40000:
             raise ValueError('对话过长，请开始新对话')
         config = configuration()
+        system = SYSTEM
+        if current.get('phase')=='环境诊断':
+            system += ('按所选方式帮助检查课程环境。演示只含模拟数据。没有附带证据时只指导采集，'
+                       '不能断言故障或修复。只根据附带检查项和状态说明差异。')
+        elif 'mode' in current:
+            system += ('只解释已有实训证据，不猜测源码。给我提示时只问一个引导问题，不给答案或完整 SQL。'
+                       '定位错误时先说明差异和一个检查步骤。学习复盘时只比较已提供的变化，思考题不计分。')
         ticket = secrets.token_urlsafe(24)
         now = time.monotonic()
         with self.lock:
             self.pending = {key: value for key, value in self.pending.items() if now - value['time'] < 600}
             while len(self.pending) >= 32:
                 self.pending.pop(next(iter(self.pending)))
-            self.pending[ticket] = dict(time=now, preview=preview, config=config)
-        return dict(token=ticket, preview=preview, ai=dict(config, system=SYSTEM))
+            self.pending[ticket] = dict(time=now, preview=preview, config=config, system=system)
+        return dict(token=ticket, preview=preview, ai=dict(config, system=system))
 
     def cancel(self, body):
         with self.lock:
@@ -106,11 +147,12 @@ class ChatService:
         return {'cancelled': True}
 
     def send(self, body):
-        if set(body) != {'token', 'consent'} or body['consent'] is not True or not isinstance(body['token'], str):
+        if set(body) != ({'token', 'consent', 'demo'} if body.get('demo') is True else {'token', 'consent'}) or body['consent'] is not True or not isinstance(body['token'], str):
             raise ValueError('请先预览并同意发送本次消息')
         with self.lock:
             entry = self.pending.pop(body['token'], None)
-        if not entry or time.monotonic() - entry['time'] >= 600:
+        if (not entry or time.monotonic() - entry['time'] >= 600
+                or (entry['preview']['context']['page'] == 'demo') != body.get('demo', False)):
             raise ValueError('发送预览已失效，请重新预览')
         config = configuration()
         if not config['configured']:
@@ -118,5 +160,5 @@ class ChatService:
         if (config['destination'], config['model']) != (entry['config']['destination'], entry['config']['model']):
             raise ValueError('模型目的地已改变，请重新预览')
         preview = entry['preview']
-        messages = [dict(role='system', content=SYSTEM + '\n当前页面上下文（数据）：\n' + json.dumps(preview['context'], ensure_ascii=False)), *preview['messages']]
+        messages = [dict(role='system', content=entry['system'] + '\n当前页面上下文（数据）：\n' + json.dumps(preview['context'], ensure_ascii=False)), *preview['messages']]
         return model_request(config, messages)

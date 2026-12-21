@@ -1,0 +1,12 @@
+/data/
+/runtime/
+/vendor/
+/records/
+/output/
+.env
+__pycache__/
+*.pyc
+*.sqlite
+*.db
+*.sqlite3
+*.log

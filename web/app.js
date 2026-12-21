@@ -1,9 +1,10 @@
 'use strict';
 const $ = id => document.getElementById(id);
+const diagnosticCourses=['python-basics','notebook-data','sqlite-basics'];
 const state = {task:null, course:null, before:null, after:null, analysis:null, epoch:0, importEpoch:0, config:null, hardware:null, needEpoch:0,teacherEpoch:0};
 const practiceState={practice:null,package:null,courses:null,epoch:0,session:0,submissionEpoch:0,reviewEpoch:0,current:null,phase:"尚未提交",attempts:[],environment:{}};
-const guided={route:'home',courseStep:0,practiceStep:0,courseVisited:0,practiceVisited:0,fromPractice:false,navigationEpoch:0,manualCollectorChosen:false};
-const localState={epoch:0,job:null,running:false,items:[],selected:null,limited:false,rechecking:null};
+const guided={route:'selection',courseStep:0,practiceStep:0,courseVisited:0,practiceVisited:0,fromPractice:false,navigationEpoch:0,manualCollectorChosen:false};
+const localState={epoch:0,interrupted:false,job:null,running:false,items:[],selected:null,limited:false,rechecking:null};
 const labels = {pass:'通过',missing:'缺失',mismatch:'不符合',unknown:'未知'};
 const names = {os:'操作系统',node:'课程 Node.js',npm:'同一环境的 npm',python:'课程 Python',run:'固定程序运行','package:requests':'requests 依赖','package:torch':'PyTorch 依赖','package:transformers':'Transformers 依赖','model:weights':'固定模型权重','model:inference':'本地离线推理'};
 const newCourses={'notebook-data':'Notebook · 真实内核数据分析','java-jdk':'Java/JDK · 编译运行','sqlite-basics':'SQLite · 只读SQL入门','ai-web-deepseek':'DeepSeek · 网页/客户端学习','deepseek-api':'DeepSeek API · 编程准备','dsh-desktop':'DeepSeek Harness · Windows桌面','dsh-cli':'DeepSeek Harness · npm/CLI/Web'};
@@ -26,12 +27,15 @@ function save(name,obj,type='application/json'){
   const u=URL.createObjectURL(new Blob([text],{type}));
   const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);
 }
+let diagnosisEpoch=0;
 function clearAI(){
+  diagnosisEpoch++;
   $('ai-preview-panel').hidden=true;$('ai-consent').checked=false;$('send-ai').disabled=true;
   $('ai-preview').value='';$('ai-output').textContent='';
 }
 function clearReports(keepLocal=false){
   if(!keepLocal)resetLocal();
+  $('course-evidence').replaceChildren();$('course-evidence').hidden=true;
   state.importEpoch++; Object.assign(state,{before:null,after:null,analysis:null});
   $('report-stage').value='A';
   $('results').replaceChildren();$('comparison').textContent='';$('before-file').value='';$('after-file').value='';$('report-files').value='';
@@ -73,7 +77,7 @@ async function chooseTask(loader,course=null){
     'dsh-desktop':'所选Windows桌面程序 → 专用工作区/权限 → 本人真实DSH任务证据；桌面自带运行时',
     'dsh-cli':'所选Node>=24.9.0 + DSH固定包 → 模型/工作区 → 本人真实Agent任务证据'};
   $('task-summary').textContent=summaries[spec.scenario]||(vm?'Windows宿主 → 所选虚拟化软件 → 具体实例 → Linux来宾固定验证；各层分别核对':node?`Windows · Node.js ${spec.node.min} 至 ${spec.node.max_exclusive} · npm ${spec.npm.min} 至 ${spec.npm.max_exclusive}（均不包含上限）`:`Windows · Python ${spec.python.min} 至 ${spec.python.max_exclusive}（不包含上限） · ${Object.entries(spec.packages).map(([k,v])=>`${k} ≥ ${v}`).join('，')}`+(spec.scenario==='pytorch-gpu'?' · 必须实际GPU运算':''));
-  $('task-source').textContent=spec.source;
+  $('task-source').textContent=spec.title+' · '+spec.source;
   $('target-label').textContent=vm?'所选虚拟化软件完整路径（VBoxManage.exe 或 vmrun.exe）':node?'课程 Node.js 完整路径（明确选择 node.exe）':'课程解释器完整路径';
   $('target').placeholder=vm?'例如 C:\\Program Files (x86)\\VMware\\VMware Workstation\\vmrun.exe':node?'例如 C:\\Program Files\\nodejs\\node.exe':'例如 C:\\CoursePython\\python.exe';
   const targets={'java-jdk':['课程JDK根目录','例如 C:\\Program Files\\Zulu\\zulu-21'],
@@ -114,11 +118,21 @@ async function guidance(){
   renderPreparation(data);
   if(data.preparation){const d=document.createElement('details'),s=document.createElement('summary');s.textContent='从未准备到固定本地推理';d.append(s);for(const text of data.preparation){const p=document.createElement('p');p.textContent=text;d.append(p);}$('guidance').append(d);}
   $('remediation').replaceChildren();
-  if(data.remediation?.length){const h=document.createElement('h3');h.textContent='按差异处理';$('remediation').append(h);}
-  for(const step of data.remediation||[]){const d=document.createElement('div');d.className='remedy';const h=document.createElement('h3');h.textContent=step.title;const p=document.createElement('p');p.textContent=step.body;const v=document.createElement('p');v.className='muted';v.textContent=step.verify;d.append(h,p,v);$('remediation').append(d);}
+  const supported=RepairGuide.supports(state.task.scenario),seen=new Set();
+  if(!supported&&data.remediation?.length){const h=document.createElement('h3');h.textContent='按差异处理';$('remediation').append(h);}
+  for(const step of data.remediation||[]){
+    const d=document.createElement('div');d.className='remedy';
+    const h=document.createElement('h3'),p=document.createElement('p');
+    const [key,...rest]=step.title.split(' · ');
+    h.textContent=[names[key]||key,...rest].join(' · ');p.textContent=step.body;d.append(h,p);
+    if(!supported||!seen.has(step.verify)){
+      const v=document.createElement('p');v.className='muted';v.textContent=step.verify;d.append(v);seen.add(step.verify);
+    }
+    $('remediation').append(d);
+  }
   if(!data.contextual)$('prepared-hint').textContent={unsure:'先对照任务要求。选择准备情况只调整提示，不代表环境通过。',missing:'先查看官方下载和安装操作参考，按课程允许的版本自行安装。',installed:state.task.scenario==='node-basics'?'确认所选 node.exe 的完整路径，再检测。':'确认本课程使用的程序或文件，再检测。'}[$('prepared').value];
   $('remediation-details').hidden=!data.remediation?.length;
-  $('remediation-details').open=!data.contextual&&!!data.remediation?.length;
+  $('remediation-details').open=!supported&&!data.contextual&&!!data.remediation?.length;
 }
 $('goal').addEventListener('change',()=>{guided.fromPractice=false;clearTask();notice('目标已更换，请确认新的任务。');});
 $('course-code').addEventListener('input',()=>{if(state.course)clearTask();});
@@ -129,7 +143,8 @@ $('teacher-goal').addEventListener('change',()=>{
   const fixed=['pytorch-cpu','pytorch-gpu','vm-linux',...Object.keys(newCourses)].includes($('teacher-goal').value);
   $('teacher-python-options').hidden=node||fixed;$('teacher-node-requirements').hidden=!node;$('teacher-fixed-requirements').hidden=!fixed;
   const defaults=['Python 基础实验','Node.js/npm 基础环境 · 演示任务','本地模型入门 · 固定离线实验'];
-  if(defaults.includes($('teacher-title').value))$('teacher-title').value=node?defaults[1]:($('teacher-goal').value==='local-qwen'?defaults[2]:defaults[0]);
+  const titles=[...$('teacher-goal').options].map(o=>o.text+'实验');
+  if([...defaults,...titles].includes($('teacher-title').value))$('teacher-title').value=node?defaults[1]:fixed?titles[$('teacher-goal').selectedIndex]:defaults[0];
 });
 $('teacher-form').addEventListener('submit',e=>{
   e.preventDefault();action(e.submitter,async()=>{
@@ -216,26 +231,33 @@ for(const id of ['kernel-spec','dsh-package','dsh-workspace','dsh-provider','dsh
 $('api-send').addEventListener('change',()=>{$('command').textContent='';});
 
 function render(a){
-  state.analysis=a;$('results').replaceChildren();
+  state.analysis=a;$('results').replaceChildren();formalEvidence();
   const identity=document.createElement('p');identity.className='result-identity';identity.textContent=`本次目标：${a.target.requested} · ${new Date(a.collected_at).toLocaleString('zh-CN',{hour12:false})}`;$('results').append(identity);
   const next=document.createElement('p');next.className='result-summary';const counts=Object.fromEntries(Object.keys(labels).map(key=>[key,a.checks.filter(x=>x.status===key).length]));
   next.textContent=`通过 ${counts.pass} · 缺失 ${counts.missing} · 不符合 ${counts.mismatch} · 未知 ${counts.unknown}`;$('results').append(next);
   if(a.learning_completed){const p=document.createElement('p');p.className='notice';p.textContent='本人学习记录与固定数字成果已核对；登录/远端连接仍为未知。';$('results').append(p);}
-  const checks=document.createElement('details'),checksTitle=document.createElement('summary');checks.className='result-checks';checksTitle.textContent=`查看 ${a.checks.length} 项检测明细`;checks.open=!a.passed;checks.append(checksTitle);$('results').append(checks);
+  const checks=document.createElement('details'),checksTitle=document.createElement('summary');checks.className='result-checks';checksTitle.textContent=`查看 ${a.checks.length} 项检测明细`;checks.open=!a.passed&&!diagnosticCourses.includes(state.task.scenario);checks.append(checksTitle);$('results').append(checks);
   for(const c of a.checks){
     const row=document.createElement('div');row.className='check';const name=document.createElement('strong');name.textContent=names[c.id]||c.id;
     const status=document.createElement('strong');status.className='state-'+c.status;status.textContent=labels[c.status];
-    const detail=document.createElement('details'),summary=document.createElement('summary');summary.textContent='查看事实与要求';const observed=document.createElement('pre');observed.textContent=JSON.stringify({observed:c.observed,requirement:c.requirement},null,2);detail.append(summary,observed);row.append(name,status,detail);checks.append(row);
+    const detail=document.createElement('details'),summary=document.createElement('summary');summary.textContent='查看事实与要求';const observed=document.createElement('pre');observed.textContent=JSON.stringify({observed:c.observed,requirement:c.requirement},null,2);detail.append(summary);
+    if(['notebook:run','sqlite:query'].includes(c.id)){
+      const hint=document.createElement('p');
+      hint.textContent='下方分组数字是固定测试数据，用来验证程序能否正确运行。这里无需答题。';
+      detail.append(hint);
+    }
+    detail.append(observed);row.append(name,status,detail);checks.append(row);
   }
   $('export').disabled=false;$('diagnosis').hidden=false;
   $('ai-status').textContent=state.config?.ai.configured?'AI已配置。先检查发送目的地和脱敏内容，再主动发送一次请求。':'AI未配置，尚未发送任何请求。可继续使用完整规则结果与操作指导。';
-  notice(a.passed?'本报告全部检查通过。':'仍有缺失、不符合或未知，请按指导处理后复检。');
+  if(!a.passed&&RepairGuide.supports(state.task.scenario))$('notice').hidden=true;
+  else notice(a.passed?'本报告全部检查通过。':'仍有缺失、不符合或未知，请按指导处理后复检。');
   progress();
 }
 function validateSelectedReport(spec,report){
   if(!report||typeof report!=='object'||report.share_only)throw Error('请选择原始采集报告；脱敏分享副本不能导入');
   const samePath=(a,b)=>typeof a==='string'&&typeof b==='string'&&a.replaceAll('/','\\').replace(/\\+$/,'').toLowerCase()===b.replaceAll('/','\\').replace(/\\+$/,'').toLowerCase();
-  if(practiceEnvironmentKey()){
+  if(diagnosticCourses.includes(spec.scenario)){
     const target=KehangTargets.path('target'),kernel=KehangTargets.path('kernel_spec');
     if((target&&!samePath(target,report.target?.requested))||(kernel&&!samePath(kernel,report.facts?.kernel?.spec_path)))
       throw Error('与本机选择的目标或内核不同，请先清空选择或重新初检');
@@ -254,10 +276,10 @@ async function importReport(which,file){
   clearAI();$('export-preview').hidden=true;$('save-export').hidden=true;$('remediation').replaceChildren();
   $('lesson-panel').hidden=true;$('lesson-checks').replaceChildren();$('command').textContent='';$('api-send').checked=false;
   if(which==='before'){
-    Object.assign(state,{before:null,after:null,analysis:null});$('after-file').value='';$('after-file').disabled=true;
+    Object.assign(state,{before:null,after:null,analysis:null});progress();$('after-file').value='';$('after-file').disabled=true;
     $('results').replaceChildren();$('comparison').textContent='';$('export').disabled=true;$('diagnosis').hidden=false;
   }else{
-    state.after=null;$('comparison').textContent='';
+    state.after=null;$('comparison').textContent='';progress();
     if(state.before){const baseline=await api('/api/analyze',{task:spec,report:state.before});if(epoch!==state.epoch||serial!==state.importEpoch)return;render(baseline);rememberPracticeEnvironment('手动导入',true);}
   }
   if(!file||file.size>200000)throw Error('请选择小于200KB的JSON报告');
@@ -293,21 +315,30 @@ $('report-files').addEventListener('change',e=>action(null,async()=>{
 }));
 
 $('prepare-ai').addEventListener('click',e=>action(e.target,async()=>{
-  const epoch=state.epoch,serial=state.importEpoch;clearAI();
+  clearAI();const generation=diagnosisEpoch;
   const result=await api('/api/preview',{task:state.task,report:state.after||state.before,error:$('user-error').value});
-  if(epoch!==state.epoch||serial!==state.importEpoch)return;
+  if(generation!==diagnosisEpoch)return;
   $('ai-preview').value=result.preview;$('ai-preview-panel').hidden=false;
   $('ai-destination').textContent=result.ai.configured?`本次目的地：${result.ai.destination} · 模型 ${result.ai.model}`:'AI未配置，不会发送。预览可供你检查已有证据。';
   $('ai-system').textContent=result.ai.system;
 }));
-for(const id of ['ai-preview','user-error'])$(id).addEventListener('input',()=>{$('ai-consent').checked=false;$('send-ai').disabled=true;});
+$('user-error').addEventListener('input',clearAI);
+$('ai-preview').addEventListener('input',()=>{
+  diagnosisEpoch++;$('ai-consent').checked=false;$('send-ai').disabled=true;$('ai-output').textContent='';
+});
 $('ai-consent').addEventListener('change',()=>{$('send-ai').disabled=!$('ai-consent').checked||!state.config?.ai.configured;});
-$('send-ai').addEventListener('click',e=>action(e.target,async()=>{
-  const epoch=state.epoch,serial=state.importEpoch;
-  const request={task:state.task,report:state.after||state.before,preview:$('ai-preview').value,consent:$('ai-consent').checked};
-  $('ai-consent').checked=false;
-  try{const result=await api('/api/diagnose',request);if(epoch===state.epoch&&serial===state.importEpoch)$('ai-output').textContent=result.explanation;}finally{setTimeout(()=>{$('send-ai').disabled=true;},0);}
-}));
+$('send-ai').addEventListener('click',async()=>{
+  if(!$('ai-consent').checked||$('send-ai').disabled||$('ai-preview-panel').hidden)return;
+  const generation=++diagnosisEpoch;
+  const request={task:state.task,report:state.after||state.before,preview:$('ai-preview').value,consent:true};
+  $('ai-consent').checked=false;$('send-ai').disabled=true;
+  try{
+    const result=await api('/api/diagnose',request);
+    if(generation===diagnosisEpoch)$('ai-output').textContent=result.explanation;
+  }catch{
+    if(generation===diagnosisEpoch)$('ai-output').textContent='本次解释未完成，请重新核对预览。';
+  }
+});
 $('export').addEventListener('click',e=>action(e.target,async()=>{
   const epoch=state.epoch,serial=state.importEpoch;
   const value=await api('/api/share',{task:state.task,report:state.after||state.before});
@@ -358,7 +389,7 @@ async function localAPI(path,body){
 }
 function resetLocal(){
   const job=localState.job,running=localState.running;
-  Object.assign(localState,{epoch:localState.epoch+1,job:null,running:false,items:[],selected:null,limited:false,rechecking:null});
+  Object.assign(localState,{epoch:localState.epoch+1,interrupted:false,job:null,running:false,items:[],selected:null,limited:false,rechecking:null});
   if(running&&job)localAPI('/api/local-check/cancel',{id:job.id}).catch(()=>{});
   $('local-result-panel').hidden=true;$('local-environments').replaceChildren();$('local-current').textContent='';
   $('local-start').disabled=false;$('local-cancel').hidden=true;$('local-prepare').hidden=true;
@@ -390,7 +421,7 @@ function renderLocalEnvironments(){
 }
 async function selectLocal(item,interrupted=false){
   const epoch=localState.epoch,taskEpoch=state.epoch;
-  clearReports(true);localState.selected=item;
+  clearReports(true);localState.selected=item;localState.interrupted=interrupted;
   $('local-recheck-execution').checked=false;
   if(item.report){
     state.before=item.before||item.report;state.after=item.before?item.report:null;
@@ -490,6 +521,8 @@ function syncCollector(){
 }
 
 function showRoute(route,step=0){
+  clearAI();
+  CourseTutorial.close();
   const interrupted=localState.running&&(route!=='course'||step!==2);
   if(interrupted)resetLocal();
   if(restoringCache&&guided.route==='practice')progressMessage('恢复已中断，原暂存仍在，请刷新重试或清除进度。');
@@ -498,23 +531,30 @@ function showRoute(route,step=0){
   if(route==='practice'){guided.practiceStep=step;guided.practiceVisited=Math.max(guided.practiceVisited,step);cacheProgress();}
   $('notice').hidden=true;renderGuide();
   if(interrupted)notice('本次检测未完成，已取消。');
-  const title=route==='home'?$('welcome-title'):route==='selection'?$('selection-title'):route==='teacher'?$('teacher-heading'):route==='extensions'?$('extensions-title'):$('guide-title');
+  const title=route==='selection'?$('selection-title'):route==='teacher'?$('teacher-heading'):route==='extensions'?$('extensions-title'):$('guide-title');
   title.tabIndex=-1;title.focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});
+}
+
+function courseHeading(){
+  const card=Array.from($('course-grid').querySelectorAll('.course-card')).find(item=>item.dataset.scenario===state.task?.scenario);
+  const title=card?.querySelector('strong');
+  return state.course||guided.fromPractice||!title ? state.task?.title : title.textContent;
 }
 
 function renderGuide(){
   updateCourseVisualGuide();
   const course=guided.route==='course',practice=guided.route==='practice',teacher=guided.route==='teacher';
   document.body.classList.toggle('in-flow',course||practice);
-  document.body.classList.toggle('welcome-page',guided.route==='home');
   const shareSlot=$('teacher-share-slot');
   (teacher?shareSlot:$('review-stage')).append($('course-sharing'));
   shareSlot.hidden=!teacher||!state.task;
   $('teacher-current-task').textContent=state.task?'当前任务：'+state.task.title:'';
-  $('home-screen').hidden=guided.route!=='home';$('guide-shell').hidden=!course&&!practice;
+  $('guide-shell').hidden=!course&&!practice;
+  CourseTutorial.sync(course && !localState.running && guided.courseStep>0 ? state.task : null, guided.courseStep);
   $('selection-screen').hidden=guided.route!=='selection';
   $('extensions-screen').hidden=guided.route!=='extensions';
   $('teacher-screen').hidden=!teacher;$('course-screen').hidden=!course;$('practice-panel').hidden=!practice;
+  $('environment-help').hidden=!course||guided.courseStep===0||!diagnosticCourses.includes(state.task?.scenario)||localState.running;
   $('help-panel').hidden=!course||guided.courseStep!==3;
   $('python-quick-check').hidden=!course||state.task?.scenario!=='python-basics'||!localReady();
   $('local-course-entry').hidden=!course||state.task?.scenario==='python-basics'||!localReady();
@@ -529,14 +569,15 @@ function renderGuide(){
   $('course-choice').hidden=!course||index!==0;
   $('task-panel').hidden=!course||!state.task||index===0;$('empty-state').hidden=true;
   $('preparation').hidden=!course||index!==1;$('collect-stage').hidden=!course||index!==2;$('review-stage').hidden=!course||index!==3;
+  for(const field of ['local-vm-uuid','local-host-only'])$(field).disabled=localState.running;
   $('local-result-panel').hidden=!course||localState.running||!localState.items.length||![2,3].includes(index);
   const resultHost=index===3?$('review-stage'):$('task-panel');
-  if($('local-result-panel').parentElement!==resultHost)resultHost.insertBefore($('local-result-panel'),index===3?$('results'):$('collect-stage'));
+  if($('local-result-panel').parentElement!==resultHost)resultHost.insertBefore($('local-result-panel'),index===3?$('review-analysis'):$('collect-stage'));
   for(const [i,id] of ['practice-intro','practice-prepare','practice-work','practice-submit'].entries())$(id).hidden=!practice||index!==i;
   $('guide-context').textContent=course?'课程环境准备':'Notebook ＋ SQLite 连续实训';
   const labels=course?['选择课程','准备环境','运行检测','查看与复检']:['了解任务','准备环境','跟做练习','提交成果'];
   const titles=course?['选择你要学习的课程','准备好，再开始检测','在你的电脑上运行检测','查看结果，完成同目标复检']:['先了解这堂实训','确认实训需要的环境','下载资料，开始动手练习','提交结果，保留完成记录'];
-  $('guide-title').textContent=course&&index>0?state.task?.title:titles[index];$('guide-count').textContent=`第 ${index+1} 步 / 共 4 步`;
+  $('guide-title').textContent=course&&index>0?courseHeading():titles[index];$('guide-count').textContent=`第 ${index+1} 步 / 共 4 步`;
   const nav=$('guide-progress').querySelector('ol');
   if(!nav.children.length)for(let i=0;i<4;i++){
     const li=document.createElement('li'),button=document.createElement('button');button.type='button';
@@ -565,15 +606,15 @@ function renderGuide(){
     if(index===2&&!state.before)$('guide-footnote').textContent='运行后导入有效报告，即可查看检测结果；下载工具不会让环境变成通过。';
     if(localReady()){
       $('collect-title').textContent=localState.running?'正在检测本机环境':'选择目标，开始检测';
-      $('collect-intro').textContent='在运行课航本地服务的这台电脑完成固定检查，结果自动回到网页。';
+      $('collect-intro').textContent='现在是正式本机检测。请核对目标，点击“开始本机检测”后才运行固定检查。';
       if(index===2)$('guide-footnote').textContent=localState.running?'检测进行中；离开本步骤会取消。':'点击“开始本机检测”；也可展开手动工具，检测另一台电脑。';
     }
     if(localState.selected){
-      $('guide-title').textContent=state.task?.title||titles[index];
+      $('guide-title').textContent=courseHeading()||titles[index];
       $('review-hint').textContent=state.after?'已对同一目标再次检测，下面分别列出结果与变化。':state.analysis?.passed?'这个环境已满足本次课程检查要求。需要时可再检测一次。':'查看具体差异和处理指引；处理后点击“重新检测当前环境”。';
       if(index===3)next.textContent='返回选课';
     }
-    const interrupted=practiceState.environment[practiceEnvironmentKey()]?.interrupted&&state.before;
+    const interrupted=(localState.interrupted||practiceState.environment[practiceEnvironmentKey()]?.interrupted)&&state.before;
     if(interrupted)$('review-hint').textContent='请重新检测或导入。';
     $('review-title').textContent=interrupted?'本次未完成，以下为上次报告':state.analysis?.passed?'本次课程环境检查通过':'先处理检查中发现的问题';
     $('progress-recheck').textContent=interrupted?'③ 本次未完成':state.after?(state.analysis?.passed?'③ 复检全部通过':'③ 复检仍有差异'):'③ 等待同目标复检';
@@ -581,6 +622,8 @@ function renderGuide(){
     next.textContent=['下一步：准备环境 →','下一步：下载并跟做 →','下一步：提交成果 →','返回学习首页'][index];
     next.disabled=index<3&&(!practiceState.practice||restoringCache);
   }
+  next.classList.remove('secondary');
+  RepairGuide.sync(course?index:0);
   document.dispatchEvent(new Event('kehang-context'));
 }
 
@@ -596,19 +639,25 @@ for(const id of ['target','kernel-spec','model-dir','dsh-workspace','dsh-evidenc
 $('guide-prev').addEventListener('click',()=>showRoute(guided.route,(guided.route==='course'?guided.courseStep:guided.practiceStep)-1));
 $('guide-next').addEventListener('click',()=>{
   if(guided.route==='practice'){
-    if(guided.practiceStep===3)showRoute('home');else showRoute('practice',guided.practiceStep+1);
+    if(guided.practiceStep===3)showRoute('selection');else showRoute('practice',guided.practiceStep+1);
   }else if(guided.courseStep===3){
+    if(!localState.selected&&RepairGuide.needsInitial()){RepairGuide.navigate();return;}
     if(localState.selected){showRoute('selection');return;}
     if(state.after&&state.analysis?.passed)showRoute('selection');
-    else{$('report-stage').value='B';$('command').textContent='';$('report-files').value='';showRoute('course',2);}
+    else{
+      $('report-stage').value='B';$('command').textContent='';$('report-files').value='';showRoute('course',2);
+      if(RepairGuide.supports(state.task.scenario))$('manual-collection').open=true;
+    }
   }else showRoute('course',guided.courseStep+1);
 });
-for(const id of ['home-link','back-home','teacher-home','selection-home'])$(id).addEventListener('click',e=>{e.preventDefault();showRoute('home');});
-for(const id of ['home-nav','welcome-start','back-selection'])$(id).addEventListener('click',()=>showRoute('selection'));
+for(const id of ['home-link','back-home','teacher-home','home-nav'])$(id).addEventListener('click',e=>{e.preventDefault();showRoute('selection');});
 $('local-course-entry').addEventListener('click',()=>showRoute('course',2));
 $('teacher-nav').addEventListener('click',()=>{guided.fromPractice=false;showRoute('teacher');});
 $('choose-course').addEventListener('click',()=>{guided.fromPractice=false;showRoute('course',0);});
-$('start-python').addEventListener('click',e=>action(e.target,()=>startLocal()));
+$('start-python').addEventListener('click',()=>{
+  showRoute('course',2);
+  ($('local-field-target')||$('local-discover')).focus();
+});
 $('start-practice').addEventListener('click',()=>showRoute('practice',0));
 $('back-practice').addEventListener('click',()=>showRoute('practice',1));
 $('import-entry').addEventListener('click',()=>{guided.fromPractice=false;showRoute('course',0);$('student-import').open=true;$('student-import').scrollIntoView({block:'nearest'});});
@@ -642,6 +691,7 @@ async function lesson(){
 }
 $('lesson-retry').addEventListener('click',()=>{
   if(!state.before)return;
+  if(RepairGuide.needsInitial()){RepairGuide.navigate();return;}
   $('report-stage').value='B';$('command').textContent='';$('report-files').value='';$('command-panel').open=true;
   $('make-command').focus();notice('保持同一任务与组件，手动采集较晚B后导入。检查状态来自新报告。');
   const button=$('lesson-retry');button.disabled=true;setTimeout(()=>{button.disabled=false;},3000);
@@ -665,7 +715,15 @@ function preparationCommand(module,argument,value){
     '& '+ps(runner)+' -B -m '+module+' '+argument+' '+ps(value)+(module==='campuslab.dsh_course'?' --task '+ps(root+'\\task.json'):''),
     "if ($LASTEXITCODE -ne 0) { throw '准备未完成，已有文件不覆盖' }"].join('\n');
 }
-$('prepare-sqlite').addEventListener('click',()=>{try{$('prepare-script').textContent=preparationCommand('campuslab.sqlite_course','--prepare-demo',requirePath($('target').value.trim(),'新演示数据库'));}catch(e){notice(e.message,true);}});
+function clearPreparationScript(){$('prepare-script').textContent='';}
+for(const id of ['tool-dir','tool-python','target'])$(id).addEventListener('input',clearPreparationScript);
+$('prepare-sqlite').addEventListener('click',()=>{
+  clearPreparationScript();
+  try{
+    const database=requirePath($('target').value.trim(),'新演示数据库');
+    $('prepare-script').textContent=preparationCommand('campuslab.sqlite_course','--prepare-demo',database);
+  }catch(e){notice(e.message,true);}
+});
 $('prepare-dsh').addEventListener('click',()=>{try{$('prepare-script').textContent=preparationCommand('campuslab.dsh_course','--prepare-workspace',requirePath($('dsh-workspace').value.trim(),'新练习目录'));}catch(e){notice(e.message,true);}});
 async function routes(){
   if(!state.task)return;
@@ -877,9 +935,12 @@ $('practice-check').addEventListener('click',async()=>{
       submission:retained,submission_omitted:!retained,result};
     appendAttempt(attempt);
     if(retained)displayAttempt(attempt);
-    else resetSubmission(practiceLabels[result.status]+'，请重新选择限定格式的成果');
+    else {
+      resetSubmission(practiceLabels[result.status]+'，请重新选择限定格式的成果');
+      $('practice-result').replaceChildren(practiceFeedback(result));
+    }
   }catch(error){
-    if(active())resetSubmission('读取或核验失败，请检查网络和成果 JSON（最多 200 KB）后重试');
+    if(active())resetSubmission('读取或核验失败，请按当前模板重新导出成果 JSON（最多 200 KB）并重试');
   }
 });
 const completionLimit={count:100,bytes:2000000};
@@ -933,12 +994,12 @@ $('practice-completion-file').addEventListener('change',e=>action(null,async()=>
     const safe=boundedPracticeSubmission(attempt.submission,spec);
     if(!safe)throw Error('完成物含限定格式之外的数据，请让学生提交原始限定成果');
     if(safe.notebook===null&&safe.sqlite===null){verified.push('缺少原始数值，不可重核。');continue;}
-    const result=await api('/api/practice/check',{practice:spec,submission:safe});
+    const result=await recheckAttempt(spec,safe);
     checked++;
     verified.push(practiceFeedback(result,true));
   }
   if(epoch!==practiceState.epoch||serial!==practiceState.reviewEpoch)return;
-  const intro=document.createElement('p');intro.textContent='已重新核验 '+checked+' 条，共 '+verified.length+' 条记录。环境报告与阅读声明需分别核对，不作为数值成果通过依据。';box.append(intro);
+  const intro=document.createElement('p');intro.textContent='已重新核验 '+checked+' 条，共 '+verified.length+' 条记录。环境报告与阅读声明需分别核对，不作为数值成果通过依据。请在“核对环境”选择任务并提供原始 A 或 A / B。';box.append(intro);
   const list=document.createElement('ol');for(const entry of verified){const li=document.createElement('li');li.append(entry);list.append(li);}box.append(list);
 }));
 const progressKey='kehang.practice.v1';
@@ -1061,3 +1122,118 @@ api('/api/catalog').then(catalog=>{for(const item of catalog){
 }}).catch(e=>notice(e.message,true));
 api('/api/config').then(config=>{state.config=config;if(state.task)syncCollector();renderGuide();}).catch(e=>notice(e.message,true));
 const courseFromURL=new URLSearchParams(location.search).get('course');if(courseFromURL){$('course-code').value=courseFromURL;$('course-form').requestSubmit();}
+
+function recheckAttempt(practice,submission){
+  return api('/api/practice/check',{practice,submission});
+}
+
+function tutorValues(attempts){
+  const latest=attempts.at(-1),previous=attempts.at(-2);
+  if(!latest?.submission)return {};
+  const values={current:latest.submission,session:latest.session};
+  if(previous?.submission&&previous.session===latest.session&&previous.practice_id===latest.practice_id){
+    values.previous=previous.submission;
+    values.previous_session=previous.session;
+  }
+  return values;
+}
+
+function displayAdvice(box,summary){
+  const label=document.createElement('strong');
+  label.textContent='本地规则 · 不调用模型';
+  box.replaceChildren(label);
+  for(const [key,value] of Object.entries(summary)){
+    const row=document.createElement('p');
+    row.textContent=key==='提示'?value:key+' · '+value;
+    box.append(row);
+  }
+}
+
+const outcomes={'stable-pass':'稳定通过',repaired:'故障修复',verified:'证据补齐',incomplete:'仍不完整'};
+function showEvidence(host,view,source,{compact=false,tutorial=false}={}){
+  host.replaceChildren();
+  const line=(box,tag,text,style='')=>{
+    const node=document.createElement(tag);
+    node.textContent=text;node.className=style;box.append(node);
+    return node;
+  };
+  const checks=view.checks,comparison=!!view.outcome;
+  const status=comparison?'同目标复检 · '+outcomes[view.outcome]:'初检 · '+(view.passed?'全部通过':'尚未通过');
+  line(host,'strong',status,view.passed?'state-pass':'state-mismatch');
+  line(host,'p',source,'muted');
+  const important=checks.filter(c=>['package:pandas','notebook:run'].includes(c.id));
+  for(const item of important){
+    line(host,'p',item.name+' · '+(comparison?item.initial+' → ':'')+item.observed);
+  }
+  if(tutorial){
+    if(checks.some(row=>row.status==='unknown'))line(host,'p','还有检查项缺少证据。');
+    return;
+  }
+  const stable=checks.filter(c=>c.status==='pass'&&(!comparison||c.before==='pass'));
+  if(stable.length){
+    const listed=stable.filter(c=>['python','notebook:identity','package:numpy'].includes(c.id));
+    const key=listed.length?listed:stable.slice(0,3);
+    line(host,'p',key.map(c=>c.name).join('、')+(stable.length>key.length?'等 '+stable.length+' 项':'')+(comparison?'保持通过。':'通过。'));
+  }
+  const unknown=checks.filter(c=>c.status==='unknown').map(c=>c.name);
+  if(unknown.length)line(host,'p','仍需补充证据 · '+unknown.join('、'));
+  if(comparison&&!unknown.length)line(host,'p','本次检查范围内没有未知项。','muted');
+  if(view.advice['下一步']&&!compact)line(host,'p',view.advice['下一步']);
+  const details=document.createElement('details');
+  line(details,'summary',comparison?'展开要求和初检、复检变化':'查看要求和观察值');
+  for(const row of checks){
+    const item=document.createElement('div');item.className='lab-check';
+    line(item,'strong',names[row.id]||row.name);
+    line(item,'span',(comparison?'初检 · '+row.initial+' → 复检 · ':'')+row.observed);
+    if(['notebook:run','sqlite:query'].includes(row.id))line(item,'small','以下数字是用于核验程序的固定测试数据。','muted');
+    line(item,'small','要求 · '+row.requirement,'muted');
+    details.append(item);
+  }
+  host.append(details);
+}
+function formalEvidence(){
+  const host=$('course-evidence');
+  const {task,before,after,analysis}=state;
+  host.replaceChildren();host.hidden=true;
+  if(!before||!diagnosticCourses.includes(task?.scenario))return;
+  api('/api/environment',{task,before,after}).then(view=>{
+    if(analysis!==state.analysis||before!==state.before||after!==state.after)return;
+    showEvidence(host,view,'根据本轮原始报告重算');host.hidden=false;
+  }).catch(()=>{if(analysis===state.analysis){host.hidden=false;host.textContent='请重新核对报告与目标。';}});
+}
+
+function setupTeacherReview(){
+  const choice=$('teacher-env-task'),box=$('teacher-evidence');
+  let version=0;
+  for(const item of $('teacher-goal').options)choice.add(new Option('标准任务 · '+item.text,item.value));
+  function reset(){
+    document.dispatchEvent(new Event('kehang-target-change'));
+    version++;box.replaceChildren();$('teacher-code-label').hidden=choice.value!=='code';
+  }
+  for(const id of ['teacher-env-task','teacher-code','teacher-a','teacher-b'])$(id).addEventListener('input',reset);
+  $('teacher-env-reset').addEventListener('click',()=>{
+    $('teacher-a').value=$('teacher-b').value='';reset();
+  });
+  async function read(file){
+    if(!file||file.size>200000)throw Error();
+    const report=JSON.parse(await file.text());
+    if(!report?.facts||report.share_only)throw Error();
+    return report;
+  }
+  $('teacher-inspect').addEventListener('click',e=>action(e.target,async()=>{
+    const id=++version,code=$('teacher-code').value.trim().toUpperCase();
+    const a=$('teacher-a').files[0],b=$('teacher-b').files[0];
+    box.textContent='正在核对原始报告…';
+    try{
+      if(choice.value==='code'&&!/^[A-Z0-9]{10}$/.test(code))throw Error();
+      const task=await api(choice.value==='code'?'/api/course/'+code:'/api/goal?goal='+encodeURIComponent(choice.value));
+      const before=await read(a),after=b?await read(b):null;
+      const view=await api('/api/environment',{task,before,after});
+      if(id===version)showEvidence(box,view,task.title+' · 按所选原始报告 '+(b?'A / B':'A')+' 重算',{compact:true});
+    }catch{
+      if(id===version)box.textContent='请核对任务和原件。需要对应的初检 A，可另选同目标、时间更晚的 B。分享摘要和成果数值不能代替报告。更换目标须重新初检。';
+    }
+  }));
+}
+setupTeacherReview();
+$('environment-help').addEventListener('click',()=>KehangChat.tutor('hint'));

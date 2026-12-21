@@ -18,6 +18,22 @@ from .local_check import LocalCheckService
 ROOT = Path(__file__).resolve().parents[1]
 
 
+# Fixed capture names only. Requests cannot supply arbitrary file paths.
+DEMO_PICTURES = frozenset('/demos/' + name + '.png' for name in """
+    cell cpu-browse cpu-check cpu-prepare dashboard gpu-browse
+    gpu-check gpu-consent gpu-prepare jdk-browse jdk-check jdk-custominstallscope
+    jdk-file jdk-filters jdk-licenseagreement jdk-prepare jdk-site jdk-verifyready
+    jdk-welcome jupyter node-browse node-check node-file node-licenseagreement
+    node-nativetools node-prepare node-site node-verifyready node-welcome notebook-browse
+    notebook-check notebook-kernel notebook-prepare ova py-browse py-check
+    py-prepare sqlite sqlite-browse sqlite-check sqlite-create sqlite-manual
+    sqlite-prepare sqlite-runtime sqlite-script sqlite-tool torch-choice torch-cpu
+    torch-cuda torch-win vm-browse vm-check vm-customize2 vm-file
+    vm-licenseagreement vm-prepare vm-site vm-uuid vm-verifyready vm-warndisconnetifaces
+    vm-warnpython vm-welcome
+""".split())
+
+
 class AppServer(ThreadingHTTPServer):
     daemon_threads = True
 
@@ -72,11 +88,22 @@ class Handler(BaseHTTPRequestHandler):
             path = urlsplit(self.path)
             assets = {'/':'index.html', '/app.js':'app.js', '/style.css':'style.css', '/visual-guides.js':'visual-guides.js', '/windows-guides.css':'windows-guides.css', '/learning.js':'learning.js', '/learning.css':'learning.css', '/local-selection.js':'local-selection.js'}
             assets['/product.css'] = 'product.css'
+            assets['/python-demo.js'] = 'python-demo.js'
+            assets['/tutorial.js'] = 'tutorial.js'
+            assets['/repair.js'] = 'repair.js'
             assets['/extensions.js'] = 'extensions.js'
             if path.path in assets:
                 name = assets[path.path]
                 kind = {'html':'text/html', 'js':'text/javascript', 'css':'text/css'}[name.rsplit('.',1)[1]]
                 self.send(200, (ROOT/'web'/name).read_bytes(), kind + '; charset=utf-8')
+            elif path.path in DEMO_PICTURES:
+                self.send(200, (ROOT/'web'/path.path[1:]).read_bytes(), 'image/png')
+            elif path.path in {
+                '/python/home.png', '/python/menu.png', '/python/windows.png',
+                '/python/downloads.png', '/python/start.png', '/python/path.png',
+                '/python/prepare.png', '/python/browse.png', '/python/check.png',
+            }:
+                self.send(200, (ROOT/'web'/path.path[1:]).read_bytes(), 'image/png')
             elif path.path == '/api/extensions':
                 from .extensions import catalog
                 self.send(200, catalog())
@@ -84,6 +111,12 @@ class Handler(BaseHTTPRequestHandler):
                 from .practice import make_practice, export_package as practice_package
                 spec = make_practice()
                 self.send(200, dict(practice=spec, package=practice_package(spec)))
+            elif self.path == '/api/practice/demo':
+                from .notebook_course import CSV
+                from .practice import make_practice, demo_samples
+                samples = demo_samples()
+                self.send(200, dict(practice=make_practice(), rows=[line.split(',') for line in CSV.splitlines()[1:]],
+                                    first=samples[0], summed=samples[1]))
             elif path.path == '/api/practice/materials':
                 from .practice import make_practice, materials_zip
                 self.send(200, materials_zip(make_practice()), 'application/zip', 'Kehang-practice-materials.zip')
@@ -212,6 +245,14 @@ class Handler(BaseHTTPRequestHandler):
                 from .practice import make_practice, import_package as practice_import, publish as practice_publish
                 spec = practice_import(body['package']) if self.path.endswith('/import') else make_practice()
                 self.send(200, practice_publish(self.server.store,spec))
+            elif self.path == '/api/environment':
+                from .environment import inspect_request
+                self.send(200, inspect_request(body))
+            elif self.path == '/api/practice/tutor':
+                from .practice import MODES, tutor_summary
+                if body['mode'] not in MODES:
+                    raise ValueError('辅导方式无效')
+                self.send(200, tutor_summary(body, body['mode']))
             elif self.path == '/api/practice/check':
                 from .practice import check as practice_check
                 self.send(200, practice_check(body['practice'],body.get('submission')))
@@ -258,7 +299,10 @@ class Handler(BaseHTTPRequestHandler):
                 error=body.get('error','')
                 if not isinstance(error,str) or len(error)>8000:
                     raise ValueError('报错过长')
-                preview=redact_value(dict(task_title=spec['title'] if spec else '尚未确认课程',scenario=spec['scenario'] if spec else None,checks=result['checks'] if result else [],evidence_note='引用已有报告；建议不改变规则' if result else '没有检测证据，解释器、依赖、硬件与目标身份均未确认；请先澄清课程并手动采集',user_error=error))
+                checks = [dict(id=c['id'],status=c['status']) for c in result['checks']] if result else []
+                preview=redact_value(dict(scenario=spec['scenario'] if spec else None,checks=checks,
+                    evidence_note='引用已有报告；建议不改变规则' if result else '没有检测证据，解释器、依赖、硬件与目标身份均未确认；请先澄清课程并手动采集',
+                    user_error=error))
                 self.send(200, dict(preview=json.dumps(preview,ensure_ascii=False,indent=2),ai=configuration()))
             elif self.path == '/api/chat/preview':
                 self.send(200, self.server.chat.preview(body))

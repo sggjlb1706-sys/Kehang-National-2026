@@ -1,0 +1,1224 @@
+[
+  {
+    "original": "debaa462bbe224823a6bfdac9a68cbcc55c4d591",
+    "parent": null,
+    "date": "2026-11-03T09:08:28+08:00",
+    "subject": "chore: start formal rebuild with scope and preserved prototype evidence",
+    "review_import": "2a0ac5715e40cd7692989e49b36472e15b28c392",
+    "paths": [
+      "campuslab/__init__.py"
+    ],
+    "sha256_campuslab_web": "b534e8449caaa642a7a2c76f1833c474894ddbbee447abe72cc53dc4af05785b",
+    "sha256_with_launchers": "b534e8449caaa642a7a2c76f1833c474894ddbbee447abe72cc53dc4af05785b"
+  },
+  {
+    "original": "55ac4abe34073ebb35d7bb08104f9e5c921d9d87",
+    "parent": "debaa462bbe224823a6bfdac9a68cbcc55c4d591",
+    "date": "2026-11-03T09:10:09+08:00",
+    "subject": "feat: implement explicit-target Python evidence and deterministic retest",
+    "review_import": "c622a79573957cd68d26ed20b9789ec2e3f9f83e",
+    "paths": [
+      "campuslab/collect.py",
+      "campuslab/probe.py",
+      "campuslab/rules.py"
+    ],
+    "sha256_campuslab_web": "46c8dd8dfc018c72b42062c1d87ae074091a7c72d76a3d33730e8b4b854bd475",
+    "sha256_with_launchers": "46c8dd8dfc018c72b42062c1d87ae074091a7c72d76a3d33730e8b4b854bd475"
+  },
+  {
+    "original": "15f4c62442725ffb327a309b244dd61fb630df02",
+    "parent": "55ac4abe34073ebb35d7bb08104f9e5c921d9d87",
+    "date": "2026-11-03T09:12:45+08:00",
+    "subject": "feat: add immutable course publishing and shared local report workflow",
+    "review_import": "a12bf01e1c11ace2ba16e15696a97a4743196372",
+    "paths": [
+      "campuslab/courses.py",
+      "campuslab/web.py",
+      "web/app.js",
+      "web/index.html",
+      "web/style.css"
+    ],
+    "sha256_campuslab_web": "ac7464bf5b1a039cb9f0459f1cca7997d0060a5c1a9d745e1dfc024be421a0e4",
+    "sha256_with_launchers": "ac7464bf5b1a039cb9f0459f1cca7997d0060a5c1a9d745e1dfc024be421a0e4"
+  },
+  {
+    "original": "ed0d20200e3ecf33a629debfa297d12964d033cc",
+    "parent": "15f4c62442725ffb327a309b244dd61fb630df02",
+    "date": "2026-11-03T09:15:56+08:00",
+    "subject": "feat: verify fixed local Qwen task with offline inference evidence",
+    "review_import": "30d7aa47f055419d00266aa0335149866b595198",
+    "paths": [
+      "campuslab/collect.py",
+      "campuslab/probe.py",
+      "campuslab/rules.py",
+      "web/app.js"
+    ],
+    "sha256_campuslab_web": "2ad84da7f4129247fb5b8228c676444c8291e4de34b6edf692755279769b0385",
+    "sha256_with_launchers": "2ad84da7f4129247fb5b8228c676444c8291e4de34b6edf692755279769b0385"
+  },
+  {
+    "original": "06be9d324ba6e7003f070c80a22b77472edf2eb4",
+    "parent": "ed0d20200e3ecf33a629debfa297d12964d033cc",
+    "date": "2026-11-03T09:29:00+08:00",
+    "subject": "feat: complete guided local workflow and preserve real rebuild verification",
+    "review_import": "5887f7fbfebe77fdef4bab208b5bfde5b2c64a3c",
+    "paths": [
+      "Start-Web.ps1",
+      "campuslab/diagnosis.py",
+      "campuslab/guidance.py",
+      "campuslab/rules.py",
+      "campuslab/web.py",
+      "web/app.js",
+      "web/index.html",
+      "web/style.css"
+    ],
+    "sha256_campuslab_web": "963eb98f6ac1493a97d04947bff491b4ee749a72403784dc55d4438bd9a8b1e9",
+    "sha256_with_launchers": "4ec66627b079f66e643b3e0c10f119247188a06185d88f20c82c406816e2f614"
+  },
+  {
+    "original": "4330c70678e8951c1a5fc8d1b429b600f8afd54c",
+    "parent": "06be9d324ba6e7003f070c80a22b77472edf2eb4",
+    "date": "2026-11-03T09:37:58+08:00",
+    "subject": "fix: preserve smart quotes and metacharacters in manual PowerShell paths",
+    "review_import": "1bde4b525ecd7d790ff0292d7ca1415a9948175d",
+    "paths": [
+      "web/app.js"
+    ],
+    "sha256_campuslab_web": "56ea2da2272bf763834bea747087cc2bf0d76207cbadfd15423a4ba6ba6613b1",
+    "sha256_with_launchers": "e0dcb3084b67e4a42d8481da93adce52cb389bb92dcbb9d6471c03572852face"
+  },
+  {
+    "original": "ea26a908a76c3e31d245b0db9c0236da3ae65219",
+    "parent": "4330c70678e8951c1a5fc8d1b429b600f8afd54c",
+    "date": "2026-11-03T09:42:12+08:00",
+    "subject": "docs: close independent rebuild review and record remaining submission requirements",
+    "review_import": null,
+    "paths": [],
+    "sha256_campuslab_web": "56ea2da2272bf763834bea747087cc2bf0d76207cbadfd15423a4ba6ba6613b1",
+    "sha256_with_launchers": "e0dcb3084b67e4a42d8481da93adce52cb389bb92dcbb9d6471c03572852face"
+  },
+  {
+    "original": "eee876053eebfb7d82e2ad6a9b45272f0075b1fe",
+    "parent": "ea26a908a76c3e31d245b0db9c0236da3ae65219",
+    "date": "2026-11-03T09:45:16+08:00",
+    "subject": "chore: preserve exact initial file bytes when copying reviewed repository",
+    "review_import": "9445fa150819dc8ed29a0ab187a5042c5868577e",
+    "paths": [
+      "campuslab/__init__.py"
+    ],
+    "sha256_campuslab_web": "ce10d34fc982564e06c0ceaa52dabea496e3cbb5fcab5543479125b20cf599f8",
+    "sha256_with_launchers": "a6021d104051e8ffdb7d532f775146e2c788dcf7b696e3747b1913fcb489e2c4"
+  },
+  {
+    "original": "6fea9f270ac631cb0e70814dd158b0dd6bf310e5",
+    "parent": "eee876053eebfb7d82e2ad6a9b45272f0075b1fe",
+    "date": "2026-11-08T17:00:05+08:00",
+    "subject": "docs: establish isolated Node extension scope and verified R1 provenance",
+    "review_import": null,
+    "paths": [],
+    "sha256_campuslab_web": "ce10d34fc982564e06c0ceaa52dabea496e3cbb5fcab5543479125b20cf599f8",
+    "sha256_with_launchers": "a6021d104051e8ffdb7d532f775146e2c788dcf7b696e3747b1913fcb489e2c4"
+  },
+  {
+    "original": "c206e61e907609df95b2566d257005ea69070eed",
+    "parent": "6fea9f270ac631cb0e70814dd158b0dd6bf310e5",
+    "date": "2026-11-08T17:00:56+08:00",
+    "subject": "test: specify Node identity completeness and immutable retest requirements",
+    "review_import": null,
+    "paths": [],
+    "sha256_campuslab_web": "ce10d34fc982564e06c0ceaa52dabea496e3cbb5fcab5543479125b20cf599f8",
+    "sha256_with_launchers": "a6021d104051e8ffdb7d532f775146e2c788dcf7b696e3747b1913fcb489e2c4"
+  },
+  {
+    "original": "0916b9a941c81777120ac8fda8e51e28b8201ae9",
+    "parent": "c206e61e907609df95b2566d257005ea69070eed",
+    "date": "2026-11-08T17:02:53+08:00",
+    "subject": "feat: add explicit Node evidence and shared deterministic task contract",
+    "review_import": "7bce2e2656a8378f49127a1671cf4f844c2bbe2c",
+    "paths": [
+      "campuslab/collect.py",
+      "campuslab/node_collect.py",
+      "campuslab/node_probe.js",
+      "campuslab/rules.py",
+      "campuslab/web.py"
+    ],
+    "sha256_campuslab_web": "bd82c7fd0a4b4c1f1c437849b4ee6da2a0e29631dd9b38a029cc8bfa68c84889",
+    "sha256_with_launchers": "a81a1660295c3fd29e2453554ceeb8eaa87bd91674979b273187c8311cfed477"
+  },
+  {
+    "original": "f47e2d369bf2bd1d2a27054a9bbce192fb0f6021",
+    "parent": "0916b9a941c81777120ac8fda8e51e28b8201ae9",
+    "date": "2026-11-08T17:02:56+08:00",
+    "subject": "fix: avoid loading the same npm null configuration twice",
+    "review_import": "13ddc875ba4748f68fdf7f948eb8fdfb4fb30703",
+    "paths": [
+      "campuslab/node_probe.js"
+    ],
+    "sha256_campuslab_web": "8e8c77cdd567d5c7a7f911ff230a89fe0878abd59d7d0638143023cc611475d8",
+    "sha256_with_launchers": "910ece62b9eec1a7118d270cc84ae2969e11af6b8e953cea0f7b471e38c6472c"
+  },
+  {
+    "original": "088802b5bef19817f72bd4dac1759a37c7e5149e",
+    "parent": "f47e2d369bf2bd1d2a27054a9bbce192fb0f6021",
+    "date": "2026-11-08T17:04:20+08:00",
+    "subject": "feat: connect Node demo to both course entries and manual guided workflow",
+    "review_import": "8e7850f18622832d063e0cee0b805b8f67b41b83",
+    "paths": [
+      "campuslab/guidance.py",
+      "web/app.js",
+      "web/index.html"
+    ],
+    "sha256_campuslab_web": "088a043de6630b2e6fe98198234efaa6d96169bd9eb78f7302643f045b774c17",
+    "sha256_with_launchers": "a5d550d9bb4f1b63638efeb99028415e75032bc90690008312ded9bcb6418a63"
+  },
+  {
+    "original": "cde0d4496c8ccda64933ae157073d406df9e6a27",
+    "parent": "088802b5bef19817f72bd4dac1759a37c7e5149e",
+    "date": "2026-11-08T17:10:15+08:00",
+    "subject": "docs: preserve real cross-course verification and audit Prompt chain gaps",
+    "review_import": null,
+    "paths": [],
+    "sha256_campuslab_web": "088a043de6630b2e6fe98198234efaa6d96169bd9eb78f7302643f045b774c17",
+    "sha256_with_launchers": "a5d550d9bb4f1b63638efeb99028415e75032bc90690008312ded9bcb6418a63"
+  },
+  {
+    "original": "49720aee61ca722ee7802972f51b6684dccc4fdd",
+    "parent": "cde0d4496c8ccda64933ae157073d406df9e6a27",
+    "date": "2026-11-08T17:15:18+08:00",
+    "subject": "fix: match Node tool README target to its fixed course snapshot",
+    "review_import": "3b2ff8ed5f1ccab5b590b76b24d10cda34e3d35f",
+    "paths": [
+      "campuslab/web.py"
+    ],
+    "sha256_campuslab_web": "4b4a4296f7397c202dbf774b01cb4063bf74030192958aad6b955d1a9c31dcd7",
+    "sha256_with_launchers": "e10355758f2cc2bd36484d24599491dfbdf20e568590cd5d25a6884c2092bf5d"
+  },
+  {
+    "original": "ca948128c70638d4c858247e0b281f4977c2ceb1",
+    "parent": "49720aee61ca722ee7802972f51b6684dccc4fdd",
+    "date": "2026-11-08T17:16:39+08:00",
+    "subject": "docs: archive independent findings and verify corrected tool packaging",
+    "review_import": null,
+    "paths": [],
+    "sha256_campuslab_web": "4b4a4296f7397c202dbf774b01cb4063bf74030192958aad6b955d1a9c31dcd7",
+    "sha256_with_launchers": "e10355758f2cc2bd36484d24599491dfbdf20e568590cd5d25a6884c2092bf5d"
+  },
+  {
+    "original": "fe10448b0dd9b1b80315945dd9e09ba249474135",
+    "parent": "ca948128c70638d4c858247e0b281f4977c2ceb1",
+    "date": "2026-11-08T17:19:35+08:00",
+    "subject": "docs: close independent Node review and record scoped delivery status",
+    "review_import": null,
+    "paths": [],
+    "sha256_campuslab_web": "4b4a4296f7397c202dbf774b01cb4063bf74030192958aad6b955d1a9c31dcd7",
+    "sha256_with_launchers": "e10355758f2cc2bd36484d24599491dfbdf20e568590cd5d25a6884c2092bf5d"
+  },
+  {
+    "original": "42d86482fa1540b35fcdda6bbdf15d888f6b8cd1",
+    "parent": "fe10448b0dd9b1b80315945dd9e09ba249474135",
+    "date": "2026-11-08T17:19:57+08:00",
+    "subject": "docs: distinguish reused runtimes and models from local tool downloads",
+    "review_import": null,
+    "paths": [],
+    "sha256_campuslab_web": "4b4a4296f7397c202dbf774b01cb4063bf74030192958aad6b955d1a9c31dcd7",
+    "sha256_with_launchers": "e10355758f2cc2bd36484d24599491dfbdf20e568590cd5d25a6884c2092bf5d"
+  },
+  {
+    "original": "33001e7e288f0caaf1ef600c0648739cfb8a3095",
+    "parent": "42d86482fa1540b35fcdda6bbdf15d888f6b8cd1",
+    "date": "2026-11-08T17:50:46+08:00",
+    "subject": "docs: establish verified course expansion baseline and acceptance map",
+    "review_import": null,
+    "paths": [],
+    "sha256_campuslab_web": "4b4a4296f7397c202dbf774b01cb4063bf74030192958aad6b955d1a9c31dcd7",
+    "sha256_with_launchers": "e10355758f2cc2bd36484d24599491dfbdf20e568590cd5d25a6884c2092bf5d"
+  },
+  {
+    "original": "941686f5690d57e4a7895c9371611dfbfbca9425",
+    "parent": "33001e7e288f0caaf1ef600c0648739cfb8a3095",
+    "date": "2026-11-08T17:59:35+08:00",
+    "subject": "feat: add explicit PyTorch CPU and GPU course evidence with real tensor validation",
+    "review_import": "458f655206e2858df908c389534a6f82c6562540",
+    "paths": [
+      "campuslab/torch_course.py",
+      "campuslab/torch_probe.py"
+    ],
+    "sha256_campuslab_web": "9ab080669cfde88f44515f8588d5285a20f8cfcd6727ef302f3308608a884691",
+    "sha256_with_launchers": "a43ae3d66d436f671fd2ae39c1b0f2cd14f9516b35cc534aa206942811105530"
+  },
+  {
+    "original": "14244f1f7bbb492d7c06ad485bbc8b169d58f69a",
+    "parent": "941686f5690d57e4a7895c9371611dfbfbca9425",
+    "date": "2026-11-08T17:59:35+08:00",
+    "subject": "feat: distinguish host software instance and guest evidence for VM courses",
+    "review_import": "231abc03f0243602a13f6acc9805d9b4621b4756",
+    "paths": [
+      "campuslab/guest_probe.py",
+      "campuslab/vm_course.py"
+    ],
+    "sha256_campuslab_web": "3e08acd4f1db1af9f4a28ac622b4f47fe71ea1602423b8e0bc9194da56ae19e0",
+    "sha256_with_launchers": "3557fe17af8ba261093145741e2fbb02feb421b9d43a8a71e27e5301e804063f"
+  },
+  {
+    "original": "aee993f9d6c3a7e4a0dbc03d94eea0b99b8a97ba",
+    "parent": "14244f1f7bbb492d7c06ad485bbc8b169d58f69a",
+    "date": "2026-11-08T17:59:35+08:00",
+    "subject": "feat: resolve course needs and collect independent hardware preparation evidence",
+    "review_import": "e8554963a3ebbc40eb55bfed34c09e120e6e7e8c",
+    "paths": [
+      "campuslab/preparation.py"
+    ],
+    "sha256_campuslab_web": "f0ea9d3bd1ff91be882340754c96d26cbcd9a68892e61096f710be20a33ef631",
+    "sha256_with_launchers": "0b90ce4a6e4a823f16aa7b4f74d075f2f4a3ac868f4b1007dce45266e20740f5"
+  },
+  {
+    "original": "8e33aa17650e1ea5dc2239c336eb518a7443dc80",
+    "parent": "aee993f9d6c3a7e4a0dbc03d94eea0b99b8a97ba",
+    "date": "2026-11-08T17:59:35+08:00",
+    "subject": "feat: connect portable teacher tasks preparation guidance and text-error diagnosis",
+    "review_import": "a46e62c1150482bdf125e53061d636f77e77a603",
+    "paths": [
+      "campuslab/collect.py",
+      "campuslab/guidance.py",
+      "campuslab/portable.py",
+      "campuslab/rules.py",
+      "campuslab/web.py",
+      "web/app.js",
+      "web/index.html"
+    ],
+    "sha256_campuslab_web": "f1f649a181cb96a0d2300a23c5b32267fdb66ff71e5f3c90db8192eda246818b",
+    "sha256_with_launchers": "c80fe3574e4a720f11c630b360e88aa016e902c3a9ea535b66960fa180128274"
+  },
+  {
+    "original": "b3cd34bae69af0b67229866d4d7f252c3cf65cb8",
+    "parent": "8e33aa17650e1ea5dc2239c336eb518a7443dc80",
+    "date": "2026-11-08T18:10:23+08:00",
+    "subject": "fix: preserve readable rejection responses and unify the course workbench UI",
+    "review_import": "894e9fc6d952dedca9fd9e80a5efd44bccf11d7a",
+    "paths": [
+      "campuslab/web.py",
+      "web/app.js",
+      "web/style.css"
+    ],
+    "sha256_campuslab_web": "f09868451f008f91e6b2c19b500bfc5c01290899259f886267c046230a5a450a",
+    "sha256_with_launchers": "30aa797a631ac415370c43e97c444cad5df06ddaacc94e78ab80090b60c83eb2"
+  },
+  {
+    "original": "d929b707d90a5fd3cb8fcf0393f877be74d60c3a",
+    "parent": "b3cd34bae69af0b67229866d4d7f252c3cf65cb8",
+    "date": "2026-11-08T18:39:14+08:00",
+    "subject": "feat: finish mobile task flow and preserve cross-course regression evidence",
+    "review_import": "fce7bf86c813d6ce0dfe1f2cfe9de1e6e83393a4",
+    "paths": [
+      "web/app.js"
+    ],
+    "sha256_campuslab_web": "071a2baff45117b0e71055bf9d215afa9c9486ef4a8bf3bb6cd4515afe0446d0",
+    "sha256_with_launchers": "c2e4229a95c898eebf4e843ef4d49e67a5061ad17f26e7afc906842c7ebbcb07"
+  },
+  {
+    "original": "f8e9a13662da14ed14e74d91d81d984caa41bb66",
+    "parent": "d929b707d90a5fd3cb8fcf0393f877be74d60c3a",
+    "date": "2026-11-08T18:40:30+08:00",
+    "subject": "docs: freeze complete course evidence and prepare same-version submission materials",
+    "review_import": null,
+    "paths": [],
+    "sha256_campuslab_web": "071a2baff45117b0e71055bf9d215afa9c9486ef4a8bf3bb6cd4515afe0446d0",
+    "sha256_with_launchers": "c2e4229a95c898eebf4e843ef4d49e67a5061ad17f26e7afc906842c7ebbcb07"
+  },
+  {
+    "original": "12d2a1b850ca6f9c138f0c02b525cc3e369ea8d3",
+    "parent": "f8e9a13662da14ed14e74d91d81d984caa41bb66",
+    "date": "2026-11-08T18:46:13+08:00",
+    "subject": "test: preserve independent review findings and failing regression proofs",
+    "review_import": null,
+    "paths": [],
+    "sha256_campuslab_web": "071a2baff45117b0e71055bf9d215afa9c9486ef4a8bf3bb6cd4515afe0446d0",
+    "sha256_with_launchers": "c2e4229a95c898eebf4e843ef4d49e67a5061ad17f26e7afc906842c7ebbcb07"
+  },
+  {
+    "original": "3dddd3314d63496965c2f23ca3a01a43b20167d1",
+    "parent": "12d2a1b850ca6f9c138f0c02b525cc3e369ea8d3",
+    "date": "2026-11-08T18:49:20+08:00",
+    "subject": "fix: close independent GPU constraint identity guidance privacy and async findings",
+    "review_import": "826e2610f019786de0fce95feb524218f218a13d",
+    "paths": [
+      "campuslab/diagnosis.py",
+      "campuslab/preparation.py",
+      "campuslab/torch_course.py",
+      "campuslab/web.py",
+      "web/app.js"
+    ],
+    "sha256_campuslab_web": "338109a0b09e09ed96ba67796b65f433441a046058781d3e7ca2684e7698bfc7",
+    "sha256_with_launchers": "83ab6e3158dbc66de9531778e3ef54c9c580d5d12402302f5830bd08f5e1fbc4"
+  },
+  {
+    "original": "5d471c18368bd48e5117c983130bd49e5bd46bea",
+    "parent": "3dddd3314d63496965c2f23ca3a01a43b20167d1",
+    "date": "2026-11-09T10:46:14+08:00",
+    "subject": "docs: finalize reviewed course release PDF handoff and delivery checks",
+    "review_import": null,
+    "paths": [],
+    "sha256_campuslab_web": "338109a0b09e09ed96ba67796b65f433441a046058781d3e7ca2684e7698bfc7",
+    "sha256_with_launchers": "83ab6e3158dbc66de9531778e3ef54c9c580d5d12402302f5830bd08f5e1fbc4"
+  },
+  {
+    "original": "c2aed7d96c815938abd95a432214d87897cf4b01",
+    "parent": "5d471c18368bd48e5117c983130bd49e5bd46bea",
+    "date": "2026-11-09T10:46:57+08:00",
+    "subject": "docs: remove final handoff separator after preserving Windows line endings",
+    "review_import": null,
+    "paths": [],
+    "sha256_campuslab_web": "338109a0b09e09ed96ba67796b65f433441a046058781d3e7ca2684e7698bfc7",
+    "sha256_with_launchers": "83ab6e3158dbc66de9531778e3ef54c9c580d5d12402302f5830bd08f5e1fbc4"
+  },
+  {
+    "original": "e0aca9ca04f350c5db0e3d6f197307260eee6276",
+    "parent": "c2aed7d96c815938abd95a432214d87897cf4b01",
+    "date": "2026-11-09T10:47:44+08:00",
+    "subject": "fix: scope source Git ownership exception to local delivery commands",
+    "review_import": null,
+    "paths": [],
+    "sha256_campuslab_web": "338109a0b09e09ed96ba67796b65f433441a046058781d3e7ca2684e7698bfc7",
+    "sha256_with_launchers": "83ab6e3158dbc66de9531778e3ef54c9c580d5d12402302f5830bd08f5e1fbc4"
+  },
+  {
+    "original": "5559cfda1aecaf58d56984df97a2588b2d09734e",
+    "parent": "e0aca9ca04f350c5db0e3d6f197307260eee6276",
+    "date": "2026-11-09T12:22:27+08:00",
+    "subject": "docs: establish verified reuse and AI course expansion scope",
+    "review_import": null,
+    "paths": [],
+    "sha256_campuslab_web": "338109a0b09e09ed96ba67796b65f433441a046058781d3e7ca2684e7698bfc7",
+    "sha256_with_launchers": "83ab6e3158dbc66de9531778e3ef54c9c580d5d12402302f5830bd08f5e1fbc4"
+  },
+  {
+    "original": "bbee5bce71caa5ff9a0709b479db52d8190ddaed",
+    "parent": "5559cfda1aecaf58d56984df97a2588b2d09734e",
+    "date": "2026-11-09T16:26:56+08:00",
+    "subject": "feat(courses): add verified data, AI and Harness learning tasks",
+    "review_import": "6f10d12ec45fd9f8bf8c063f50b87c6a7173de03",
+    "paths": [
+      "campuslab/ai_course.py",
+      "campuslab/ai_probe.py",
+      "campuslab/collect.py",
+      "campuslab/data/notebook_scores.csv",
+      "campuslab/dsh_course.py",
+      "campuslab/guidance.py",
+      "campuslab/java_course.py",
+      "campuslab/notebook_course.py",
+      "campuslab/notebook_probe.py",
+      "campuslab/preparation.py",
+      "campuslab/rules.py",
+      "campuslab/sqlite_course.py",
+      "campuslab/teaching.py",
+      "campuslab/web.py",
+      "web/app.js",
+      "web/index.html",
+      "web/style.css"
+    ],
+    "sha256_campuslab_web": "182a39a3e3f2f81f660cb92f2cd4baa4a424bc6e0faed2e2e723e1b498507f06",
+    "sha256_with_launchers": "180fb8f6df9a16a42d034709c33fe632e2f1d44f7d3c2bdabe5ff16bf7aa898a"
+  },
+  {
+    "original": "2c5ade24c512a6b15c7111f808192f480627c4fb",
+    "parent": "bbee5bce71caa5ff9a0709b479db52d8190ddaed",
+    "date": "2026-11-10T08:31:01+08:00",
+    "subject": "fix(evidence): preserve missing dependency and JDK execution facts",
+    "review_import": "5c8928affaf4471a664876f39fb4f96d4efc57af",
+    "paths": [
+      "campuslab/ai_probe.py",
+      "campuslab/java_course.py"
+    ],
+    "sha256_campuslab_web": "7ab36308c1da692a13a94fe753043aff2a3e027a1d9b484621526b08543ac27d",
+    "sha256_with_launchers": "6a35d91946f88e3d5ebdddd2d427c5a14cce116e939ba8cd6a6929c4500411a0"
+  },
+  {
+    "original": "1896da21f4e4934d1d12a289bd0aaaa6e09d1a48",
+    "parent": "2c5ade24c512a6b15c7111f808192f480627c4fb",
+    "date": "2026-11-10T08:41:18+08:00",
+    "subject": "docs(release): archive reviewed sources, verification and course materials",
+    "review_import": null,
+    "paths": [],
+    "sha256_campuslab_web": "7ab36308c1da692a13a94fe753043aff2a3e027a1d9b484621526b08543ac27d",
+    "sha256_with_launchers": "6a35d91946f88e3d5ebdddd2d427c5a14cce116e939ba8cd6a6929c4500411a0"
+  },
+  {
+    "original": "fc14fc752a83709df496b386e4ce950b01996afe",
+    "parent": "1896da21f4e4934d1d12a289bd0aaaa6e09d1a48",
+    "date": "2026-11-10T08:48:10+08:00",
+    "subject": "docs(review): archive independent materials and delivery preflight",
+    "review_import": null,
+    "paths": [],
+    "sha256_campuslab_web": "7ab36308c1da692a13a94fe753043aff2a3e027a1d9b484621526b08543ac27d",
+    "sha256_with_launchers": "6a35d91946f88e3d5ebdddd2d427c5a14cce116e939ba8cd6a6929c4500411a0"
+  },
+  {
+    "original": "1eadacb6eee7ab4fc013ca586b863e36d6ef8559",
+    "parent": "fc14fc752a83709df496b386e4ce950b01996afe",
+    "date": "2026-11-10T13:38:55+08:00",
+    "subject": "feat(brand): rename the course practice assistant to Kehang",
+    "review_import": "895cd4a8d5f49c5bbd644367f5b725833bb6d247",
+    "paths": [
+      "campuslab/guest_probe.py",
+      "campuslab/portable.py",
+      "campuslab/teaching.py",
+      "campuslab/web.py",
+      "web/app.js",
+      "web/index.html"
+    ],
+    "sha256_campuslab_web": "ebc8c01d5ca4b8cce56fb0d3f8d7f3638f3daed4c4fb77a63cd83d5170ca3ec0",
+    "sha256_with_launchers": "c8abf78929fbe20a3fd8f7e15a55a89116be73afd7043c434519a7e30eb8bd2f"
+  },
+  {
+    "original": "7f60881d89d371f64b1e02c759c48bd079304b0f",
+    "parent": "1eadacb6eee7ab4fc013ca586b863e36d6ef8559",
+    "date": "2026-11-10T13:46:52+08:00",
+    "subject": "docs(brand): update Kehang PDF and current delivery materials",
+    "review_import": null,
+    "paths": [],
+    "sha256_campuslab_web": "ebc8c01d5ca4b8cce56fb0d3f8d7f3638f3daed4c4fb77a63cd83d5170ca3ec0",
+    "sha256_with_launchers": "c8abf78929fbe20a3fd8f7e15a55a89116be73afd7043c434519a7e30eb8bd2f"
+  },
+  {
+    "original": "a7dac52bfacf379dd13f1fe1a2d3120570e05532",
+    "parent": "7f60881d89d371f64b1e02c759c48bd079304b0f",
+    "date": "2026-11-10T13:54:41+08:00",
+    "subject": "docs(review): archive independent Kehang materials preflight",
+    "review_import": null,
+    "paths": [],
+    "sha256_campuslab_web": "ebc8c01d5ca4b8cce56fb0d3f8d7f3638f3daed4c4fb77a63cd83d5170ca3ec0",
+    "sha256_with_launchers": "c8abf78929fbe20a3fd8f7e15a55a89116be73afd7043c434519a7e30eb8bd2f"
+  },
+  {
+    "original": "6ea077b4423329d5d77ba3278cc04d71cb8a50a2",
+    "parent": "a7dac52bfacf379dd13f1fe1a2d3120570e05532",
+    "date": "2026-11-10T16:47:44+08:00",
+    "subject": "docs(practice): record authorized scope and verifiable acceptance",
+    "review_import": null,
+    "paths": [],
+    "sha256_campuslab_web": "ebc8c01d5ca4b8cce56fb0d3f8d7f3638f3daed4c4fb77a63cd83d5170ca3ec0",
+    "sha256_with_launchers": "c8abf78929fbe20a3fd8f7e15a55a89116be73afd7043c434519a7e30eb8bd2f"
+  },
+  {
+    "original": "5fb86d0e067536b861374545eeff28003c4133ef",
+    "parent": "6ea077b4423329d5d77ba3278cc04d71cb8a50a2",
+    "date": "2026-11-10T17:04:48+08:00",
+    "subject": "feat(practice): publish a fixed CSV lab and check submitted results",
+    "review_import": "46a5b416639e1e818d8788927007726ecd3ad414",
+    "paths": [
+      "campuslab/data/practice/01_Notebook练习.ipynb",
+      "campuslab/data/practice/02_SQLite练习.py",
+      "campuslab/data/practice/README.md",
+      "campuslab/launcher.py",
+      "campuslab/practice.py",
+      "campuslab/web.py"
+    ],
+    "sha256_campuslab_web": "b9d32f6386fbede1344b3104428016427a70709307b16caa273318358286984b",
+    "sha256_with_launchers": "7b37ccdaba8620800e5f6d00bb609c9341a4efd1687ee338df44a653711eb9a0"
+  },
+  {
+    "original": "8e5af940816fc82ab9c41e69c54f95ee72fd51d0",
+    "parent": "5fb86d0e067536b861374545eeff28003c4133ef",
+    "date": "2026-11-10T17:09:21+08:00",
+    "subject": "fix(dsh): distinguish desktop package prerelease from PE version",
+    "review_import": "4173975f83060c928e473326347fc79ecfe6d44c",
+    "paths": [
+      "campuslab/dsh_course.py"
+    ],
+    "sha256_campuslab_web": "5c4f694d74426db58b5ad7209589d311fe3cb7e46f59c291ddd3c6b99d7a0679",
+    "sha256_with_launchers": "bd16f46c1a0263a6620ee6053279af053038f99b4b0959c74e4e5988451bb975"
+  },
+  {
+    "original": "58d05cd1e45e665d780d661297672ca329af7c74",
+    "parent": "8e5af940816fc82ab9c41e69c54f95ee72fd51d0",
+    "date": "2026-11-10T17:10:56+08:00",
+    "subject": "feat(workflow): check classroom submissions and import ordered reports in one selection",
+    "review_import": "11a8df8bccabc2e9bd001b529c2606a1b90e38b5",
+    "paths": [
+      "campuslab/launcher.py",
+      "web/app.js",
+      "web/index.html",
+      "web/style.css"
+    ],
+    "sha256_campuslab_web": "71ac0ad0e2106ddd68e6287879c19f57f67c88bcc2d970685acfc22d723d70cf",
+    "sha256_with_launchers": "1efcaddf3c9499a2b516c2a5e45b0670d81f862eaa8db743cef79bff96fd2894"
+  },
+  {
+    "original": "87711b305e53756f05d7e67e13acb4a102adf6fc",
+    "parent": "58d05cd1e45e665d780d661297672ca329af7c74",
+    "date": "2026-11-11T10:25:09+08:00",
+    "subject": "fix(practice): omit arbitrary submitted labels and clear stale teacher verification",
+    "review_import": "2746128ee5d60e96401484c2ee97c2b31dec43ac",
+    "paths": [
+      "campuslab/practice.py",
+      "web/app.js"
+    ],
+    "sha256_campuslab_web": "5af81ded4493d6fe969c25a2b473a2418ad5dccf8141d5abcd3b2a553a2fb2c9",
+    "sha256_with_launchers": "d344f16e1df51a0ea7d01bd77c7328d17a4a6f28b200f1d47951a87c40a77e2e"
+  },
+  {
+    "original": "451d7b9a1f8a72440cabff82acf2163c53bf15ed",
+    "parent": "87711b305e53756f05d7e67e13acb4a102adf6fc",
+    "date": "2026-11-11T10:31:23+08:00",
+    "subject": "docs(release): archive verified classroom run, review, PDF and subtitled film",
+    "review_import": null,
+    "paths": [],
+    "sha256_campuslab_web": "5af81ded4493d6fe969c25a2b473a2418ad5dccf8141d5abcd3b2a553a2fb2c9",
+    "sha256_with_launchers": "d344f16e1df51a0ea7d01bd77c7328d17a4a6f28b200f1d47951a87c40a77e2e"
+  },
+  {
+    "original": "ac9f2630a19bb0f826d48bf08041519e3ff668bc",
+    "parent": "451d7b9a1f8a72440cabff82acf2163c53bf15ed",
+    "date": "2026-11-11T19:28:15+08:00",
+    "subject": "feat(ui): guide beginners through one course step at a time",
+    "review_import": "773cce1e32af6361a3e8ce40e55719a281b4876e",
+    "paths": [
+      "web/app.js",
+      "web/index.html",
+      "web/style.css"
+    ],
+    "sha256_campuslab_web": "44704641d7f140bb957360a929304d769b5ae367b144ec9ec006f64135dc0264",
+    "sha256_with_launchers": "0d4a54f4756328e67950830c30c313d7f741d0f63a811154ce6261f8bf753395"
+  },
+  {
+    "original": "3efc3da911323e9a46d59befc28eb11826a6d5fc",
+    "parent": "ac9f2630a19bb0f826d48bf08041519e3ff668bc",
+    "date": "2026-11-11T19:28:42+08:00",
+    "subject": "chore(ui): normalize generated markup line endings",
+    "review_import": "2fc49bac61f7e53d7f7aa73fe86ad66ad72928c0",
+    "paths": [
+      "web/index.html"
+    ],
+    "sha256_campuslab_web": "709670304d60a7c120f469d48f4611e575a97fd81595fa430ca937f8e805545b",
+    "sha256_with_launchers": "9ae8859e751baee37708b6cac541b02160e763e924b1a0f5bdb4773a25ed7363"
+  },
+  {
+    "original": "7530298e1c1f5a8be0bd054dea7bcd8045304648",
+    "parent": "3efc3da911323e9a46d59befc28eb11826a6d5fc",
+    "date": "2026-11-11T19:37:50+08:00",
+    "subject": "fix(ui): keep navigation and collector guidance consistent on delayed responses",
+    "review_import": "b5209e867a504767b46a863927d4d70baf06935d",
+    "paths": [
+      "web/app.js"
+    ],
+    "sha256_campuslab_web": "74228b4fd1e7590662c972a4fd42914987be69388d9b9f14005e6460b464988d",
+    "sha256_with_launchers": "17b14c07f6afe557ebf1461dff646b581537245ce995e9473014019f9af5d7ae"
+  },
+  {
+    "original": "bcb6bb44576cfe04a647f7b7b5997fc31a00a034",
+    "parent": "7530298e1c1f5a8be0bd054dea7bcd8045304648",
+    "date": "2026-11-11T19:41:51+08:00",
+    "subject": "fix(ui): respect leaving teacher flow during preparation",
+    "review_import": "88b3004b90fbc09220af270d3622c80e1af3bd39",
+    "paths": [
+      "web/app.js"
+    ],
+    "sha256_campuslab_web": "4657fa4e35b0c22bba45bd0c599a945692e462f5f1ba2ab103e30b6e4b4986d2",
+    "sha256_with_launchers": "cd1bcc0eb5fdf04c7b2d23105e815d920781a7a9da46f63c15e1244ee3902641"
+  },
+  {
+    "original": "6b7e6119103050f43198ba7e26aa9534146b235b",
+    "parent": "bcb6bb44576cfe04a647f7b7b5997fc31a00a034",
+    "date": "2026-11-11T19:47:39+08:00",
+    "subject": "fix(ui): ignore outdated need lookup and clarification responses",
+    "review_import": "887a3ea562bb15bdb6d0ed9b8cee6e46f16deb77",
+    "paths": [
+      "web/app.js"
+    ],
+    "sha256_campuslab_web": "d77f7902c9bcf7383e22e611c2902a62a0e10fa5346276f74cbdbfe41269c94e",
+    "sha256_with_launchers": "66e99979e1086d4327472ebca0eeeb4982024434a542f59a14212e3a5b19019e"
+  },
+  {
+    "original": "ffdeca5900218dd7f2911c43a1a5ce2578ccba4c",
+    "parent": "6b7e6119103050f43198ba7e26aa9534146b235b",
+    "date": "2026-11-11T19:51:03+08:00",
+    "subject": "docs(ui): bind independent review and closed navigation findings",
+    "review_import": null,
+    "paths": [],
+    "sha256_campuslab_web": "d77f7902c9bcf7383e22e611c2902a62a0e10fa5346276f74cbdbfe41269c94e",
+    "sha256_with_launchers": "66e99979e1086d4327472ebca0eeeb4982024434a542f59a14212e3a5b19019e"
+  },
+  {
+    "original": "cd6632315677851080f5b74a03de6747ccbf44a9",
+    "parent": "ffdeca5900218dd7f2911c43a1a5ce2578ccba4c",
+    "date": "2026-11-11T21:22:35+08:00",
+    "subject": "feat(launcher): guide beginners to select course Python without typing its path",
+    "review_import": "637df05032697a7c1a6e91b3beed8b47f0dfc9de",
+    "paths": [
+      "campuslab/guidance.py",
+      "campuslab/launcher.py",
+      "campuslab/web.py",
+      "web/app.js",
+      "web/index.html",
+      "web/style.css"
+    ],
+    "sha256_campuslab_web": "f26ce29f57126282fc010fd67405f964043b5c90373df672e4a2c2a4720a3227",
+    "sha256_with_launchers": "61d6d8aa0743eded21a2bcf8486d95d17a086e852d6e2be47a6b18e751796398"
+  },
+  {
+    "original": "3b595f476c89a8390396cb3a78beb3fb27aca50d",
+    "parent": "cd6632315677851080f5b74a03de6747ccbf44a9",
+    "date": "2026-11-12T10:18:25+08:00",
+    "subject": "docs(launcher): bind independent path selection review and evidence",
+    "review_import": null,
+    "paths": [],
+    "sha256_campuslab_web": "f26ce29f57126282fc010fd67405f964043b5c90373df672e4a2c2a4720a3227",
+    "sha256_with_launchers": "61d6d8aa0743eded21a2bcf8486d95d17a086e852d6e2be47a6b18e751796398"
+  },
+  {
+    "original": "acd59a0723e4d52cd66a9715fc5e1bc15ada9947",
+    "parent": "3b595f476c89a8390396cb3a78beb3fb27aca50d",
+    "date": "2026-11-12T12:34:41+08:00",
+    "subject": "feat: add one-click local Python checks with direct web results",
+    "review_import": "2ef82324bc4a0eef021375ce1151954d71ec1187",
+    "paths": [
+      "campuslab/local_check.py",
+      "campuslab/local_runner.py",
+      "campuslab/owned_process.py",
+      "campuslab/web.py",
+      "web/app.js",
+      "web/index.html",
+      "web/style.css"
+    ],
+    "sha256_campuslab_web": "bd7f27821a46764138a8b324d841ad529ff3499b9790c674d01f585064133251",
+    "sha256_with_launchers": "b06751167857434876f307b87cc7b6fda5db3c63e32775b0058d67951d9a4b05"
+  },
+  {
+    "original": "942d407ee44676a1f5070932d0b54b00fcce0fc9",
+    "parent": "acd59a0723e4d52cd66a9715fc5e1bc15ada9947",
+    "date": "2026-11-12T12:43:04+08:00",
+    "subject": "fix: keep manual Python tools folded behind local check",
+    "review_import": "0202e1880936e83ab0ce7f9feec5f837c9157c68",
+    "paths": [
+      "web/app.js"
+    ],
+    "sha256_campuslab_web": "27b75929476a6d92067141a0ec934f612e8afa0e234ae208c8f30db179904627",
+    "sha256_with_launchers": "d8f50c3168a81181eb8cb86eb5daca3a94bbf645c32bbc845c5c6d0f5e7b71ae"
+  },
+  {
+    "original": "f398ad5c006f9ef177589831f31bb7693561c129",
+    "parent": "942d407ee44676a1f5070932d0b54b00fcce0fc9",
+    "date": "2026-11-12T12:48:17+08:00",
+    "subject": "docs: record independent local-check acceptance and review",
+    "review_import": null,
+    "paths": [],
+    "sha256_campuslab_web": "27b75929476a6d92067141a0ec934f612e8afa0e234ae208c8f30db179904627",
+    "sha256_with_launchers": "d8f50c3168a81181eb8cb86eb5daca3a94bbf645c32bbc845c5c6d0f5e7b71ae"
+  },
+  {
+    "original": "5d63f6b265ca773bb62d0e4a228fc2b3520b438a",
+    "parent": "f398ad5c006f9ef177589831f31bb7693561c129",
+    "date": "2026-11-12T17:00:57+08:00",
+    "subject": "feat: illustrate report location and guide file selection",
+    "review_import": "1e01f13645250da2e9c4ee4029a3f0a5f8f7107a",
+    "paths": [
+      "campuslab/launcher.py",
+      "campuslab/web.py",
+      "web/app.js",
+      "web/index.html",
+      "web/style.css"
+    ],
+    "sha256_campuslab_web": "df6be147240f12167b2c8437ad21c5ec3219e0e0f6828643afd2fce97283d186",
+    "sha256_with_launchers": "6d2519085862231bba588a6dc5c8a0ebbe64bad1f6b140f6429a061fe6e9d64d"
+  },
+  {
+    "original": "11e52b4f7361dd4efd1453b3b47240650fb74225",
+    "parent": "5d63f6b265ca773bb62d0e4a228fc2b3520b438a",
+    "date": "2026-11-12T17:15:24+08:00",
+    "subject": "docs: record independent report-guide verification",
+    "review_import": null,
+    "paths": [],
+    "sha256_campuslab_web": "df6be147240f12167b2c8437ad21c5ec3219e0e0f6828643afd2fce97283d186",
+    "sha256_with_launchers": "6d2519085862231bba588a6dc5c8a0ebbe64bad1f6b140f6429a061fe6e9d64d"
+  },
+  {
+    "original": "db23650271ff580afc0960839cddf98bcf32e0dd",
+    "parent": "11e52b4f7361dd4efd1453b3b47240650fb74225",
+    "date": "2026-11-13T12:05:41+08:00",
+    "subject": "feat: guide every course with Windows 11 style illustrations",
+    "review_import": "1c8fac8bed896c8a3a523987b61e2d0aa1549070",
+    "paths": [
+      "campuslab/web.py",
+      "web/app.js",
+      "web/index.html",
+      "web/style.css",
+      "web/visual-guides.js",
+      "web/windows-guides.css"
+    ],
+    "sha256_campuslab_web": "4c4906628af96de9f9ac5d2c08cd04376803acfcddfbd0052083f60759365ea2",
+    "sha256_with_launchers": "690188155f3de6c3742f2d6b8fb8bbc711b13b5a4a6a79923620c502d7a7c1b6"
+  },
+  {
+    "original": "b431ccb1ca58750fdbc78d5ab2f69d272b793701",
+    "parent": "db23650271ff580afc0960839cddf98bcf32e0dd",
+    "date": "2026-11-13T12:14:39+08:00",
+    "subject": "fix: show the Windows 11 shortcut location step",
+    "review_import": "6a5e4eb76c8d05908e15eb230f46dc2a37df1801",
+    "paths": [
+      "web/visual-guides.js"
+    ],
+    "sha256_campuslab_web": "9a04960c301d68e624e86651b0c3127a3dd197d2c184a82ec3ca41f2500552eb",
+    "sha256_with_launchers": "8758304b81ea5839e90fa707460f0c53f6612703c1b3ac234897f1b59fa8ef40"
+  },
+  {
+    "original": "42491655de56def19f5f46657461f03b21b7c109",
+    "parent": "b431ccb1ca58750fdbc78d5ab2f69d272b793701",
+    "date": "2026-11-13T12:19:31+08:00",
+    "subject": "docs: record independent all-course Windows 11 guide review",
+    "review_import": null,
+    "paths": [],
+    "sha256_campuslab_web": "9a04960c301d68e624e86651b0c3127a3dd197d2c184a82ec3ca41f2500552eb",
+    "sha256_with_launchers": "8758304b81ea5839e90fa707460f0c53f6612703c1b3ac234897f1b59fa8ef40"
+  },
+  {
+    "original": "418b9cbb751eefa84a427cbe978bb00e16afa446",
+    "parent": "42491655de56def19f5f46657461f03b21b7c109",
+    "date": "2026-11-14T14:05:10+08:00",
+    "subject": "feat: surface all courses and add contextual AI conversations",
+    "review_import": "df3add5630c2172f19c6f2ad0c54b5f7fb669198",
+    "paths": [
+      "campuslab/chat.py",
+      "campuslab/diagnosis.py",
+      "campuslab/web.py",
+      "web/app.js",
+      "web/index.html",
+      "web/learning.css",
+      "web/learning.js"
+    ],
+    "sha256_campuslab_web": "085caf7a0557b0c7e8b5f758e8ebaa7259ff7b7be0890eb2be4cd227bd381499",
+    "sha256_with_launchers": "cd8f5f670a15eae5115eb3d13777a602c5bb11ccb585759e10c7467e34aa9009"
+  },
+  {
+    "original": "0e1be49694cb7e49b10836f95d0addd46ecee423",
+    "parent": "418b9cbb751eefa84a427cbe978bb00e16afa446",
+    "date": "2026-11-14T14:11:13+08:00",
+    "subject": "fix: retain teacher requirements and isolate course selection chat",
+    "review_import": "a955c3887d8bf5c429c427556f076bdc66435ee9",
+    "paths": [
+      "web/app.js",
+      "web/learning.css",
+      "web/learning.js"
+    ],
+    "sha256_campuslab_web": "3df7bdb943925302b8c34442f9d77886efbfdad10fdc3cffb68ea077c3189371",
+    "sha256_with_launchers": "f160a3ee1e8f12dc5e2f886ffd8b402628c17eae58c08ff7758808916e6848b8"
+  },
+  {
+    "original": "a7aba975aa1d59e4a86f6df7803ed59ad4c97dd7",
+    "parent": "0e1be49694cb7e49b10836f95d0addd46ecee423",
+    "date": "2026-11-14T14:13:36+08:00",
+    "subject": "docs: record course chat acceptance and independent review",
+    "review_import": null,
+    "paths": [],
+    "sha256_campuslab_web": "3df7bdb943925302b8c34442f9d77886efbfdad10fdc3cffb68ea077c3189371",
+    "sha256_with_launchers": "f160a3ee1e8f12dc5e2f886ffd8b402628c17eae58c08ff7758808916e6848b8"
+  },
+  {
+    "original": "795ea67f9342086c036ad743075da6b5db0775f9",
+    "parent": "a7aba975aa1d59e4a86f6df7803ed59ad4c97dd7",
+    "date": "2026-11-14T14:40:39+08:00",
+    "subject": "feat: connect fixed course collectors to selected local targets",
+    "review_import": "a0174b4c7c4ff1ea40c9256088004e55ccf45208",
+    "paths": [
+      "campuslab/local_check.py",
+      "campuslab/local_targets.py",
+      "campuslab/web.py"
+    ],
+    "sha256_campuslab_web": "69bc2ad0791dacc1716b4fbd7f525664e1eda6e5453f7e168e1340d4a2afd7c5",
+    "sha256_with_launchers": "5c7bfeebb2da1240a807d9780265f599fb19e724f1e4b7e83db0dbb1bd402987"
+  },
+  {
+    "original": "c3772641ac319abc73e43935ace5c6e496c46617",
+    "parent": "795ea67f9342086c036ad743075da6b5db0775f9",
+    "date": "2026-11-14T14:49:01+08:00",
+    "subject": "feat: add quiet welcome and course-aware local check flow",
+    "review_import": "9abfb5438ee5c6bac323916306fdb74394f6b18d",
+    "paths": [
+      "Start-Web.ps1",
+      "campuslab/chat.py",
+      "campuslab/local_runner.py",
+      "campuslab/local_targets.py",
+      "campuslab/web.py",
+      "web/app.js",
+      "web/index.html",
+      "web/learning.css",
+      "web/learning.js",
+      "web/local-selection.js"
+    ],
+    "sha256_campuslab_web": "31968869a523252d7b64103d41c165809687912ca69b62fee13aac55d7d3c29a",
+    "sha256_with_launchers": "f086bac8c569317f5d942349a0e50abb7c0f858e0d35d6eaa949b9e5fdf29118"
+  },
+  {
+    "original": "da9bae27f721a006bd6d01cc91dcd504d10a7e19",
+    "parent": "c3772641ac319abc73e43935ace5c6e496c46617",
+    "date": "2026-11-14T15:09:11+08:00",
+    "subject": "fix: preserve fallback and reports across course check failures",
+    "review_import": "978b5495dc929f46ab7d79f6fd873b4025cbb6e4",
+    "paths": [
+      "campuslab/local_targets.py",
+      "web/app.js",
+      "web/index.html",
+      "web/learning.js"
+    ],
+    "sha256_campuslab_web": "90d6c7b159d85684639e1d8fa7f410ae150d98782cfcec889f560cfa73f5c3a6",
+    "sha256_with_launchers": "82f9b70375b2eabfa1ce2b49a733a1333c1e3b407c022304f4218278a4e3832d"
+  },
+  {
+    "original": "ed34a09a6fe1c6520af00a5de606219a4eb92b37",
+    "parent": "da9bae27f721a006bd6d01cc91dcd504d10a7e19",
+    "date": "2026-11-14T15:14:22+08:00",
+    "subject": "fix: allow explicitly authorized same-target execution rechecks",
+    "review_import": "dd03d5c3c7f1329fdece97638170d26f713ef791",
+    "paths": [
+      "campuslab/local_check.py",
+      "web/app.js",
+      "web/index.html"
+    ],
+    "sha256_campuslab_web": "21bef7a777fd9791c1c3688ab30948cb369ef937ea3c47b0e9a05ee29869d2a6",
+    "sha256_with_launchers": "f43c09c49256cf2d8f53a7774b0fea55d52317bf1f0d7098602a70b5a953b5fa"
+  },
+  {
+    "original": "60a7669b45ecd4ad6a9c54d5febc3b39ace325bc",
+    "parent": "ed34a09a6fe1c6520af00a5de606219a4eb92b37",
+    "date": "2026-11-14T15:23:23+08:00",
+    "subject": "docs: archive round two real checks and independent review",
+    "review_import": null,
+    "paths": [],
+    "sha256_campuslab_web": "21bef7a777fd9791c1c3688ab30948cb369ef937ea3c47b0e9a05ee29869d2a6",
+    "sha256_with_launchers": "f43c09c49256cf2d8f53a7774b0fea55d52317bf1f0d7098602a70b5a953b5fa"
+  },
+  {
+    "original": "a82efe668c0df067fe3c6f261f1e7e58075dd61d",
+    "parent": "60a7669b45ecd4ad6a9c54d5febc3b39ace325bc",
+    "date": "2026-11-14T15:54:13+08:00",
+    "subject": "docs: record round three visual audit and verification plan",
+    "review_import": null,
+    "paths": [],
+    "sha256_campuslab_web": "21bef7a777fd9791c1c3688ab30948cb369ef937ea3c47b0e9a05ee29869d2a6",
+    "sha256_with_launchers": "f43c09c49256cf2d8f53a7774b0fea55d52317bf1f0d7098602a70b5a953b5fa"
+  },
+  {
+    "original": "579e8cfc2f8b161a818ab0b80b5b0f767fdacc29",
+    "parent": "a82efe668c0df067fe3c6f261f1e7e58075dd61d",
+    "date": "2026-11-14T16:05:18+08:00",
+    "subject": "feat: unify existing screens and present course-specific guidance",
+    "review_import": "b2c2139f7efafe5009fbef4f4a2bdaaa82a6ada0",
+    "paths": [
+      "campuslab/guidance.py",
+      "campuslab/web.py",
+      "web/app.js",
+      "web/index.html",
+      "web/product.css"
+    ],
+    "sha256_campuslab_web": "851be3f784f88201ed4100de2686623a7cb2850218b858affa723471b1701193",
+    "sha256_with_launchers": "ad676e9e9acf900d6877a30ab8b17146356ff12f2a755dcc6e6ef7e49e94fc8d"
+  },
+  {
+    "original": "65de1c4305ea4b194c7e8a584fe99cb8d28f8753",
+    "parent": "579e8cfc2f8b161a818ab0b80b5b0f767fdacc29",
+    "date": "2026-11-14T16:12:24+08:00",
+    "subject": "fix: reset preparation declarations when switching tasks",
+    "review_import": "5fa107b2151274e82bb4dc7d9d9a95d7202f773f",
+    "paths": [
+      "web/app.js"
+    ],
+    "sha256_campuslab_web": "47de7500d51b55e782ee590d9b8098a760477ab6944e9227af0f53c2fa2d1b10",
+    "sha256_with_launchers": "5295d43fdeb014896818fe22ff1f24111c430060a5e116dd8b3b48f00129b440"
+  },
+  {
+    "original": "e1feb899b08e7b26b5d9a56bd11bc23225f01bb7",
+    "parent": "65de1c4305ea4b194c7e8a584fe99cb8d28f8753",
+    "date": "2026-11-14T16:23:29+08:00",
+    "subject": "docs: archive round three comparisons and verified delivery",
+    "review_import": null,
+    "paths": [],
+    "sha256_campuslab_web": "47de7500d51b55e782ee590d9b8098a760477ab6944e9227af0f53c2fa2d1b10",
+    "sha256_with_launchers": "5295d43fdeb014896818fe22ff1f24111c430060a5e116dd8b3b48f00129b440"
+  },
+  {
+    "original": "ed215e43471c880f99d4f4cd5dd707cbdf6bd173",
+    "parent": "e1feb899b08e7b26b5d9a56bd11bc23225f01bb7",
+    "date": "2026-11-15T12:02:25+08:00",
+    "subject": "feat: move existing AI and Agent content into extension guides",
+    "review_import": "ae2fbd7b3dfd5d45e8737fd9f0ff30343d299029",
+    "paths": [
+      "Start-Web.ps1",
+      "campuslab/chat.py",
+      "campuslab/extensions.py",
+      "campuslab/web.py",
+      "web/app.js",
+      "web/extensions.js",
+      "web/index.html",
+      "web/learning.js",
+      "web/product.css"
+    ],
+    "sha256_campuslab_web": "ff3d18b776522b6cc8a84cc48ddbb2b6c5498c4889f7f8456b528817f4e05c3f",
+    "sha256_with_launchers": "bf6c8b28bcba91e8933e3a6ddf2c8d5ac394caef5eaf21ee0303fb5dd658070c"
+  },
+  {
+    "original": "adb2ab374a3bf750001e706e72076dea7a2af029",
+    "parent": "ed215e43471c880f99d4f4cd5dd707cbdf6bd173",
+    "date": "2026-11-15T12:09:45+08:00",
+    "subject": "docs: archive round four independent review and verified delivery",
+    "review_import": null,
+    "paths": [],
+    "sha256_campuslab_web": "ff3d18b776522b6cc8a84cc48ddbb2b6c5498c4889f7f8456b528817f4e05c3f",
+    "sha256_with_launchers": "bf6c8b28bcba91e8933e3a6ddf2c8d5ac394caef5eaf21ee0303fb5dd658070c"
+  },
+  {
+    "original": "9d18377c1b7e6fa0713a9a8aa73ab50d90996f19",
+    "parent": "adb2ab374a3bf750001e706e72076dea7a2af029",
+    "date": "2026-11-15T15:02:27+08:00",
+    "subject": "fix(ai): accept bounded chunked responses from inherited patch",
+    "review_import": "de4e0c9281125334409cc9055c7b560021d2f53c",
+    "paths": [
+      "campuslab/diagnosis.py"
+    ],
+    "sha256_campuslab_web": "ac722d799b15699aa3ed109b3b414c466ad5a88e664bad737c48ff5f22bb3ece",
+    "sha256_with_launchers": "cc5d346310a1ae62636fba9061ecab5fd8d258bab44d6fc92c8e9b791f03000d"
+  },
+  {
+    "original": "3683a052d8fa827070327a1b789a3ce7f2f83ca5",
+    "parent": "9d18377c1b7e6fa0713a9a8aa73ab50d90996f19",
+    "date": "2026-11-15T15:03:37+08:00",
+    "subject": "test(ai): verify transport boundaries and correct connected launcher",
+    "review_import": "3ec738337acd7b664894e1c7d2238871b5dce2c6",
+    "paths": [
+      "tools/Start-ConnectedModel.ps1"
+    ],
+    "sha256_campuslab_web": "ac722d799b15699aa3ed109b3b414c466ad5a88e664bad737c48ff5f22bb3ece",
+    "sha256_with_launchers": "b0d3720fa08c6d23027b1229ab893b1ab9fefbe4a544c3b4005ee96e241e6165"
+  },
+  {
+    "original": "ecbb8e3e22e67ffcf9e7537bfd9b91ac463deb73",
+    "parent": "3683a052d8fa827070327a1b789a3ce7f2f83ca5",
+    "date": "2026-11-15T15:07:32+08:00",
+    "subject": "fix(launcher): preserve Unicode module paths across shell encodings",
+    "review_import": "25a1d4683b50a43a27d2ddcd6d3b32f6bff60b54",
+    "paths": [
+      "tools/Start-ConnectedModel.ps1"
+    ],
+    "sha256_campuslab_web": "ac722d799b15699aa3ed109b3b414c466ad5a88e664bad737c48ff5f22bb3ece",
+    "sha256_with_launchers": "cb8fe60c8d883a17cec702374e11441e19f8fbba9640876ac0ddb5a295f27857"
+  },
+  {
+    "original": "618547111dd45b80dab8b2860acec72e0ceec9a2",
+    "parent": "ecbb8e3e22e67ffcf9e7537bfd9b91ac463deb73",
+    "date": "2026-11-15T15:09:45+08:00",
+    "subject": "fix(launcher): scope Git directory trust to each startup command",
+    "review_import": "cf3745143d6a309224e0166eb14ec5ce7b79e1ff",
+    "paths": [
+      "tools/Start-ConnectedModel.ps1"
+    ],
+    "sha256_campuslab_web": "ac722d799b15699aa3ed109b3b414c466ad5a88e664bad737c48ff5f22bb3ece",
+    "sha256_with_launchers": "d1375c4a24d52478dbf78f058d8bb82beb5b0d309e51538f8012f9c6f8351112"
+  },
+  {
+    "original": "1785ab42b06f0c1bf422027ce508075740675647",
+    "parent": "618547111dd45b80dab8b2860acec72e0ceec9a2",
+    "date": "2026-11-15T15:16:13+08:00",
+    "subject": "docs(ai): record real two-turn verification and user feedback",
+    "review_import": null,
+    "paths": [],
+    "sha256_campuslab_web": "ac722d799b15699aa3ed109b3b414c466ad5a88e664bad737c48ff5f22bb3ece",
+    "sha256_with_launchers": "d1375c4a24d52478dbf78f058d8bb82beb5b0d309e51538f8012f9c6f8351112"
+  },
+  {
+    "original": "7d4354e76e437a73ad03913690776fbb10a7d524",
+    "parent": "1785ab42b06f0c1bf422027ce508075740675647",
+    "date": "2026-11-16T10:54:16+08:00",
+    "subject": "fix(launcher): start review copies from their own directory",
+    "review_import": "ac52727be9b2f2127cc8e1c41e7d36624e44364d",
+    "paths": [
+      "Start-Web.ps1",
+      "tools/Start-ConnectedModel.ps1"
+    ],
+    "sha256_campuslab_web": "ac722d799b15699aa3ed109b3b414c466ad5a88e664bad737c48ff5f22bb3ece",
+    "sha256_with_launchers": "960b2a7b0baee972cd3026acffaf9374fd70050603dd4a124a0fb96cfb37bea7"
+  },
+  {
+    "original": "5588384b494ad933cadfa28577cfae1243b0e1ef",
+    "parent": "7d4354e76e437a73ad03913690776fbb10a7d524",
+    "date": "2026-11-16T10:57:53+08:00",
+    "subject": "docs: freeze scope and align submission instructions with current evidence",
+    "review_import": null,
+    "paths": [],
+    "sha256_campuslab_web": "ac722d799b15699aa3ed109b3b414c466ad5a88e664bad737c48ff5f22bb3ece",
+    "sha256_with_launchers": "960b2a7b0baee972cd3026acffaf9374fd70050603dd4a124a0fb96cfb37bea7"
+  },
+  {
+    "original": "5a978446f6d4d7d77811931544791cc6213c9678",
+    "parent": "5588384b494ad933cadfa28577cfae1243b0e1ef",
+    "date": "2026-11-16T10:58:39+08:00",
+    "subject": "docs: preserve inherited document bytes below freeze notes",
+    "review_import": null,
+    "paths": [],
+    "sha256_campuslab_web": "ac722d799b15699aa3ed109b3b414c466ad5a88e664bad737c48ff5f22bb3ece",
+    "sha256_with_launchers": "960b2a7b0baee972cd3026acffaf9374fd70050603dd4a124a0fb96cfb37bea7"
+  },
+  {
+    "original": "1f5e84bba713fab272ed2b05caf234020743bc61",
+    "parent": "5a978446f6d4d7d77811931544791cc6213c9678",
+    "date": "2026-11-17T08:54:31+08:00",
+    "subject": "fix(navigation): return completed course checks to selection",
+    "review_import": "a494af3d63c942d5c3ff58be61f2f6d2299a6bc8",
+    "paths": [
+      "web/app.js"
+    ],
+    "sha256_campuslab_web": "9b1338ebbb82bedfa8b5a52b5c24435f428aa172394fdc6ca7937dff4ed400fb",
+    "sha256_with_launchers": "1788c8370978115b88fc563331e12558f34f6b78c7764ee2ccb1547744a4ecf4"
+  },
+  {
+    "original": "9aebed5c32c57e0df7f3fdd5f292697d1170b570",
+    "parent": "1f5e84bba713fab272ed2b05caf234020743bc61",
+    "date": "2026-11-17T09:13:23+08:00",
+    "subject": "docs: archive user confirmation of the course return fix",
+    "review_import": null,
+    "paths": [],
+    "sha256_campuslab_web": "9b1338ebbb82bedfa8b5a52b5c24435f428aa172394fdc6ca7937dff4ed400fb",
+    "sha256_with_launchers": "1788c8370978115b88fc563331e12558f34f6b78c7764ee2ccb1547744a4ecf4"
+  },
+  {
+    "original": "eea3574e8331ce3dd30327fbbf9851cc89fe6204",
+    "parent": "9aebed5c32c57e0df7f3fdd5f292697d1170b570",
+    "date": "2026-12-12T12:08:24+08:00",
+    "subject": "fix(practice): locate incorrect aggregates and recount retained submissions on teacher review",
+    "review_import": "c91bfe8d7b086ae953ea57f692af65d527768bfa",
+    "paths": [
+      "campuslab/practice.py",
+      "web/app.js",
+      "web/product.css"
+    ],
+    "sha256_campuslab_web": "8bf2a770bffecb89ec29a4af25080c640860916eb445c937a41db0041ab3487e",
+    "sha256_with_launchers": "860e133aaad43f20397e24cfd94f60023787353b1a09b5f05f792456f0d42ca7"
+  },
+  {
+    "original": "aab67faacd799b6c8e56577568aceb81897502a8",
+    "parent": "eea3574e8331ce3dd30327fbbf9851cc89fe6204",
+    "date": "2026-12-12T12:11:58+08:00",
+    "subject": "fix(ui): distinguish passed components from incorrect values in student and teacher views",
+    "review_import": "9de87b9d0c36c9c4faab1720851b6aa531fb10d9",
+    "paths": [
+      "web/app.js",
+      "web/product.css"
+    ],
+    "sha256_campuslab_web": "89e04335c811514f30d84768140afa7a39ea289f848a5b8a7074f144befba554",
+    "sha256_with_launchers": "318053ac6e7637b6c7d1ef752f17483e540300e3bab877c5d20d075cd3e78ee3"
+  },
+  {
+    "original": "2d649bd1599f99a2451c5d191b11a7233fffa0d6",
+    "parent": "aab67faacd799b6c8e56577568aceb81897502a8",
+    "date": "2026-12-12T12:13:28+08:00",
+    "subject": "feat(reproduction): open a local session on an available port and replay the MAX vs SUM case",
+    "review_import": "c329602dcd6665e99c5b9c1be1d96a11f5318d0d",
+    "paths": [
+      "Start.cmd",
+      "campuslab/web.py"
+    ],
+    "sha256_campuslab_web": "da7889291724b680baa09a2b429e2254aafcbd05d3ebff4e6f8ee2083663da70",
+    "sha256_with_launchers": "53dde8c9ffc948739fb6f4c2b2c223c194987bc0d344af3fd82abc4bc8b1c338"
+  },
+  {
+    "original": "688983dc026cc599b42460e196597decc1861103",
+    "parent": "2d649bd1599f99a2451c5d191b11a7233fffa0d6",
+    "date": "2026-12-12T12:16:27+08:00",
+    "subject": "docs: reproduce the classroom correction and teacher review from either distribution",
+    "review_import": null,
+    "paths": [],
+    "sha256_campuslab_web": "da7889291724b680baa09a2b429e2254aafcbd05d3ebff4e6f8ee2083663da70",
+    "sha256_with_launchers": "53dde8c9ffc948739fb6f4c2b2c223c194987bc0d344af3fd82abc4bc8b1c338"
+  },
+  {
+    "original": "56c012a5f84bb2f9576364593e8d84f0e629ada7",
+    "parent": "688983dc026cc599b42460e196597decc1861103",
+    "date": "2026-12-12T18:56:06+08:00",
+    "subject": "同步本机和导入的实训环境报告，隔离换目标与中断的复检",
+    "review_import": "f7d615ff9b8355dd209f96f41301cc361586aa2f",
+    "paths": [
+      "web/app.js",
+      "web/local-selection.js"
+    ],
+    "sha256_campuslab_web": "488f4ef00bbb550962a50228fdfec795c74b939118c75a7d9e505815eba16e1b",
+    "sha256_with_launchers": "233201775b11a04bf73abe4a427b00245f18fe0ace8965e2eb8a9a9fe5836e0c"
+  },
+  {
+    "original": "6c98ac00e09dde4adac0c8f3a69c4ef65f246501",
+    "parent": "56c012a5f84bb2f9576364593e8d84f0e629ada7",
+    "date": "2026-12-13T17:35:40+08:00",
+    "subject": "分离当前文件与核验历史，切换和读取失败时阻止旧结论导出",
+    "review_import": "fabe5645e9e8580619641550618081f4494930b6",
+    "paths": [
+      "web/app.js"
+    ],
+    "sha256_campuslab_web": "cb65efaed6c0a13c7b498e6b370f8cbc259d52f7c3cef293b3e4db2133eff45f",
+    "sha256_with_launchers": "d54e23ea231e673b0c12dfe20488994b95055e61f13dd6da21891f5b877555d2"
+  },
+  {
+    "original": "2764668e3f911aa8b17bb2761f081e627ac1e01b",
+    "parent": "6c98ac00e09dde4adac0c8f3a69c4ef65f246501",
+    "date": "2026-12-13T17:36:51+08:00",
+    "subject": "按规则重算实训差异并逐次授权解释，切换时撤销预览",
+    "review_import": "9036835934e8b19b2c42c2a22b1d1a6a0fb3d896",
+    "paths": [
+      "campuslab/chat.py",
+      "campuslab/practice.py",
+      "campuslab/web.py",
+      "web/index.html",
+      "web/learning.js"
+    ],
+    "sha256_campuslab_web": "6930b87bf31086e3d49116ecfef2fcb7d60782cb66e305ffd427288dd9480037",
+    "sha256_with_launchers": "50bfcd09e413255108aaeccd39a0346f7aef5a0dbbfa9b6364fdddb9ea0dcdde"
+  },
+  {
+    "original": "f012a4fe63657b4af852e5b63d82925aeecf7683",
+    "parent": "2764668e3f911aa8b17bb2761f081e627ac1e01b",
+    "date": "2026-12-13T17:37:19+08:00",
+    "subject": "按教师限制核算下载字节和条数，连续分批并排除缺失原值的记录",
+    "review_import": "192c42092c8e04b02b8dbb028434b51ced27bc8d",
+    "paths": [
+      "web/app.js",
+      "web/index.html"
+    ],
+    "sha256_campuslab_web": "e2ecd20b36735a6500a0049f46275bbfc8c14f914f8f9bf42b260a967fc3efc3",
+    "sha256_with_launchers": "73fad65848a334bdb13f9593388ebf25172f08cc6e0720e313cbf1319fdcfa92"
+  },
+  {
+    "original": "c3047a00b0d35b80568910fd162aed38040ac743",
+    "parent": "f012a4fe63657b4af852e5b63d82925aeecf7683",
+    "date": "2026-12-13T17:38:12+08:00",
+    "subject": "同标签刷新续做，凭带摘要的限定进度文件跨端口恢复并逐次重核",
+    "review_import": "6e60a08a7543f8b08809357cb86e92bcdc2b4986",
+    "paths": [
+      "web/app.js",
+      "web/index.html"
+    ],
+    "sha256_campuslab_web": "16cfb5ebcd116ccc887fac6206e173d551d03a8a0b2fc7f0b95079c10fdbc6d9",
+    "sha256_with_launchers": "be17b0c250f0fdb3e32eb06e89358b627601169919ca2926ade4e776784a179e"
+  },
+  {
+    "original": "1b78aadb347b0aaa0cb8ac3c1d6e4f15916f8007",
+    "parent": "c3047a00b0d35b80568910fd162aed38040ac743",
+    "date": "2026-12-13T17:40:10+08:00",
+    "subject": "按独立审查保留失败恢复缓存、清除选择并标明中断与目标冲突",
+    "review_import": "8f0c3ac6aa211279061bed7f7f0fafee3276e796",
+    "paths": [
+      "campuslab/practice.py",
+      "web/app.js",
+      "web/local-selection.js"
+    ],
+    "sha256_campuslab_web": "89ad4dc04dc7090632a51a9b87d1a09835aa6f22898e8525d321841a060df45f",
+    "sha256_with_launchers": "7f554d76529dab775afac380a6103a52ecd39d9345fc8ca5e33c1c2f0efe17c8"
+  },
+  {
+    "original": "e2dae24544f660690d3ed52aa2d52814c6c98d6c",
+    "parent": "1b78aadb347b0aaa0cb8ac3c1d6e4f15916f8007",
+    "date": "2026-12-13T17:44:49+08:00",
+    "subject": "统一复检标题和进度的渲染时机，恢复被打断时提示重试",
+    "review_import": "6db0b2f4dfc2622ac4dd805054c8e4c4752f4b6f",
+    "paths": [
+      "web/app.js",
+      "web/local-selection.js"
+    ],
+    "sha256_campuslab_web": "7bfcf79fbe24defeeb442baf0dd4617159314e4f9a74ef7e903acad2217fe7a0",
+    "sha256_with_launchers": "8a56e3bbdfa8cf7cf95a238a7488c086e140a92b4e51c2042d600dab375f7f57"
+  }
+]

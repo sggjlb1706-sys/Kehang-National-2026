@@ -14,6 +14,12 @@ FILES = Path(__file__).with_name('data') / 'practice'
 SCOPE = '仅核对提交JSON中的固定任务、资料版本、数据摘要和数值结果；不执行上传代码，不证明实际操作、学习掌握、作品原创或未复制。环境报告、本人阅读声明和成果核验分别记录。'
 
 
+def demo_samples():
+    root = Path(__file__).resolve().parents[1] / 'samples'
+    return [json.loads((root/name).read_text(encoding='utf8'))
+            for name in ('01_MAX.json', '02_SUM.json')]
+
+
 def make_practice():
     return seal(dict(schema=1, kind='kehang-practice', material_version='scores-20261110-v1',
         title='从CSV到SQL：同源成绩数据分析',
@@ -77,33 +83,66 @@ def submission_template(spec):
                 component_task_ids=spec['component_task_ids'].copy(),notebook=None,sqlite=None)
 
 
-def mismatch_hint(key, value):
-    # Only echo bounded counts/scores and the fixed labels from the exercise.
-    def difference(label, actual, expected, hint):
-        shown = str(actual) if abs(actual) < 10**9 else '超出练习范围的数值'
-        return f'{label}为 {shown}，应为 {expected}。{hint}'
+def observations(key, value):
+    """Describe only validated fields. Never interpolate a submitted group name."""
+    issues, numbers = [], {}
 
-    if key == 'notebook':
-        for field, label, hint in [('rows','行数','检查是否读入了全部 CSV 数据。'),
-                                   ('array_sum','总分','对 score 列求和，检查是否重复筛选。')]:
-            if value[field] != EXPECTED[field]:
-                return difference(label, value[field], EXPECTED[field], hint)
+    def number(kind, label, actual, target, action, question):
+        if abs(actual) >= 10**9:
+            issues.append(('range', f'{label}超出练习范围，目标 {target}。请核对数据并重新导出。', question))
+            return
+        numbers[label] = (actual, target)
+        if actual != target:
+            delta = target - actual
+            difference = ('少 ' if delta > 0 else '多 ') + str(abs(delta))
+            issues.append((kind, f'{label}为 {actual}，应为 {target}，{difference}。{action}', question))
+
+    if value is None:
+        issues.append(('missing', '缺项，请完成该组件并补交导出的成果。', '成果中是否包含这个组件的结果？'))
+    elif key == 'notebook':
+        number('rows', '行数', value['rows'], EXPECTED['rows'], '检查 CSV 读入行数和筛选条件。',
+               '不算表头，读入了几行？筛选后还剩几行？')
+        number('sum', '总分', value['array_sum'], EXPECTED['array_sum'], '核对筛选范围，逐行累加 score。',
+               '把三行成绩依次相加，得到多少？')
         totals = value['group_totals']
         if totals.keys() != EXPECTED['group_totals'].keys():
-            return '分组应只有 A 和 B。请按 category 分组。'
+            issues.append(('groups', '分组缺失或含未知分组，应只有 A 和 B。检查分组与筛选条件后重新导出。',
+                           '按 category 分组后，能分别找到 A 和 B 吗？'))
         for group, total in EXPECTED['group_totals'].items():
-            if totals[group] != total:
-                return difference(group+' 组合计', totals[group], total, '检查 groupby 后是否对 score 求和。')
+            if group in totals:
+                number('group_sum', group+' 组合计', totals[group], total, '检查 groupby 后是否对 score 求和。',
+                       f'只看 {group} 组，哪些分数要参与相加？')
     else:
-        if len(value) != len(ROWS) or {row[0] for row in value} != {row[0] for row in ROWS}:
-            return '每组应各有一行。请检查 GROUP BY category 和筛选条件。'
-        for row, (group, count, total) in zip(value, ROWS):
-            if row[0] != group:
-                return '分组顺序应为 A、B。请用 ORDER BY category 升序排列。'
-            if row[1] != count:
-                return difference(group+' 组行数', row[1], count, '检查 COUNT(*) 和筛选条件。')
-            if row[2] != total:
-                return difference(group+' 组合计', row[2], total, '检查是否使用 SUM(score) 计算组内总分。')
+        groups = {group: [r for r in value if r[0] == group] for group, _, _ in ROWS}
+        if any(len(rows) != 1 for rows in groups.values()) or len(value) != len(ROWS):
+            counts = '、'.join(f'{g} 组 {len(rows)} 行' for g, rows in groups.items())
+            if any(r[0] not in groups for r in value):
+                counts += '，另有未知分组'
+            issues.append(('groups', f'{counts}，应每组各一行。检查 GROUP BY category、筛选条件和每组行数后重新导出。',
+                           '对照原表，哪些组缺了一行或多出了一行？'))
+        elif [row[0] for row in value] != list(groups):
+            issues.append(('order', '分组顺序为 B、A，应为 A、B。请用 ORDER BY category 升序排列。',
+                           '第一行应该是哪一组？怎样让输出按组名升序排列？'))
+        for group, count, total in ROWS:
+            if len(groups[group]) != 1:
+                continue
+            _, actual_count, actual_sum = groups[group][0]
+            number('count', group+' 组行数', actual_count, count, '检查 COUNT(*) 的计数范围和筛选条件。',
+                   f'原表中有几行属于 {group} 组？筛选掉了哪一行吗？')
+            action = '检查是否用 SUM(score) 累加了组内所有成绩。'
+            if group == 'A' and actual_sum == 20 and actual_count == count and value[1:] == ROWS[1:] and not issues:
+                action += '20 恰好是这组的最大值，可能只取了最大值（MAX）。未读取 SQL 源码。'
+            number('group_sum', group+' 组合计', actual_sum, total, action,
+                   '把 A 组的 10 和 20 都算进去，应该得到多少？' if group == 'A' else 'B 组只有一条记录，合计应该是多少？')
+        if [issue[0] for issue in issues] == ['order']:
+            kind, message, question = issues[0]
+            issues[0] = kind, message + '两组合计正确，保留原值。', question
+    return issues, numbers
+
+
+def mismatch_hint(key, value):
+    issues, _ = observations(key, value)
+    return ' '.join(message for _, message, _ in issues)
 
 
 def check(spec,submission):
@@ -122,23 +161,21 @@ def check(spec,submission):
     if type(submission['schema']) is not int or submission['schema']!=1 or submission['kind']!='kehang-practice-result':
         return state('invalid','成果格式或schema无效，请使用当前资料中的模板重新导出。')
     if any(not isinstance(submission[key],str) for key in ('practice_id','material_version','dataset_sha256')) or not isinstance(submission['component_task_ids'],dict):
-        return state('invalid','任务、资料或组件身份的字段类型无效，请使用原模板。')
+        return state('invalid','任务、资料或组件身份的字段类型无效，请使用原模板重新导出。')
     if any(submission[key]!=template[key] for key in ('practice_id','material_version','dataset_sha256','component_task_ids')):
         return state('obsolete','成果的任务、资料版本、数据摘要或组件身份与当前要求不一致；重新取得当前资料并实际复做，不能只改标识。')
     nb,sql=submission['notebook'],submission['sqlite']
     if nb is not None and (not isinstance(nb,dict) or set(nb)!=set(EXPECTED) or
         any(type(nb[k]) is not int for k in ('rows','array_sum')) or not isinstance(nb['group_totals'],dict) or
         any(not isinstance(k,str) or type(v) is not int for k,v in nb['group_totals'].items())):
-        return state('invalid','Notebook结果须包含整数rows、array_sum及按组记录整数的group_totals；不能用布尔值或文本代替。')
+        return state('invalid','Notebook结果须包含整数rows、array_sum及按组记录整数的group_totals；请按模板重新导出，不要用布尔值或文本代替。')
     if sql is not None and (not isinstance(sql,list) or any(not isinstance(row,list) or len(row)!=3 or
         not isinstance(row[0],str) or type(row[1]) is not int or type(row[2]) is not int for row in sql)):
         return state('invalid','SQLite结果须为[组名,整数计数,整数合计]的行数组，请按原模板重新导出。')
     for key,value,expected in [('notebook',nb,EXPECTED),('sqlite',sql,ROWS)]:
         status='missing' if value is None else ('pass' if value==expected else 'mismatch')
         hint = '本项提交数值符合固定要求，另存实际操作文件及环境证据。'
-        if status == 'missing':
-            hint = '先完成该项实际操作并导出结果。'
-        elif status == 'mismatch':
+        if status != 'pass':
             hint = mismatch_hint(key, value)
         result['components'][key]=dict(status=status,expected=expected,next_step=hint)
     statuses=[item['status'] for item in result['components'].values()]
@@ -150,53 +187,50 @@ def check(spec,submission):
     return result
 
 
-def explanation(current, previous=None):
-    # Only compare named numeric fields from two rechecked, compatible attempts.
+MODES = {'hint': '给我提示', 'locate': '定位错误', 'review': '学习复盘'}
+TRANSFER = '思考题（不计分） · 如果 A 组再增加一条 5 分记录，总分和最大值各是多少？'
+
+
+def explanation(current, previous=None, mode='locate'):
+    """Recheck both submissions against the same sealed spec. Caller pairs rounds."""
     spec = make_practice()
     result = check(spec, current)
     if not result['components']:
-        return {'状态': '没有可核验的当前数值'}
+        return {'状态': result['next_step'], '范围': '尚未核验组件数值。'}
     prior = check(spec, previous)
-    summary = {}
+    summary, first = {}, None
     for key, title in [('notebook', 'Notebook'), ('sqlite', 'SQLite')]:
-        item = result['components'][key]
-        status = item['status']
-        if status == 'missing':
-            summary[title] = '缺项'
-            continue
-        old = previous[key] if prior['components'] else None
-        value, expected = current[key], item['expected']
-        details = ['数值正确'] if status == 'pass' else []
-
-        def compare(label, actual, target, last):
-            if abs(actual) >= 10**9:
-                return
-            if actual != target:
-                delta = target - actual
-                details.append(f'{label}实际 {actual}，目标 {target}，'+('少 ' if delta > 0 else '多 ')+str(abs(delta)))
-            if last is not None and last != actual and abs(last) < 10**9:
-                details.append(f'{label}变化：从 {last} 改为 {actual}，目标 {target}')
-
-        if key == 'notebook':
-            for field, label in [('rows', '行数'), ('array_sum', '总分')]:
-                compare(label, value[field], expected[field], old[field] if old else None)
-            for group, target in expected['group_totals'].items():
-                if group in value['group_totals']:
-                    compare(group+' 组合计', value['group_totals'][group], target,
-                            old['group_totals'].get(group) if old else None)
-        else:
-            for group, count, total in expected:
-                rows = [row for row in value if row[0] == group]
-                earlier = [row for row in old or [] if row[0] == group]
-                if len(rows) == 1:
-                    for index, label, target in [(1, '组行数', count), (2, '组合计', total)]:
-                        compare(group+' '+label, rows[0][index], target,
-                                earlier[0][index] if len(earlier) == 1 else None)
-        if status == 'mismatch' and not any('实际' in line for line in details):
-            details.insert(0, item['next_step'].rstrip('。'))
-        summary[title] = '。'.join(details)
-    summary['范围'] = '未读取 SQL 源码，MAX 只能作为排查方向。'
+        issues, numbers = observations(key, current[key])
+        if issues and first is None:
+            first = title, issues[0][2]
+        details = [item[1] for item in issues] or ['数值正确。']
+        if prior['components'] and previous[key] is not None and current[key] is not None:
+            old_issues, old_numbers = observations(key, previous[key])
+            for label, (actual, target) in numbers.items():
+                if label in old_numbers and old_numbers[label][0] != actual:
+                    last = old_numbers[label][0]
+                    outcome = '已改对' if actual == target else f'目标 {target}，仍需调整'
+                    details.append(f'{label}变化：从 {last} 改为 {actual}，{outcome}。')
+            for kind, label in [('order', '排序'), ('groups', '分组')]:
+                if any(i[0] == kind for i in old_issues) and not any(i[0] in (kind, 'groups') for i in issues):
+                    details.append(f'{label}已改对。')
+        summary[title] = ' '.join(details)
+    if mode == 'hint':
+        return {'提示': ' · '.join(first) if first else '两项数值正确。为什么只有一条成绩的组无法区分求和与取最大值？'}
+    if first:
+        summary = {'先检查': first[0], **summary}
+    if mode == 'review':
+        summary['下一步'] = TRANSFER
     return summary
+
+
+def tutor_summary(body, mode):
+    session = body.get('session')
+    previous = None
+    if (type(session) is int and session > 0 and type(body.get('previous_session')) is int
+            and body['previous_session'] == session):
+        previous = body.get('previous')
+    return explanation(body.get('current'), previous, mode)
 
 
 def materials_zip(spec):

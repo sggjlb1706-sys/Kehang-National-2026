@@ -31,7 +31,7 @@ FIELDS = {
     'vm-linux': dict(target=dict(label='虚拟化程序 VBoxManage.exe / vmrun.exe', kind='vm', required=True), vm_id=dict(label='VMware 实例 .vmx（VirtualBox 可在下方填 UUID）', kind='vmx', required=False), guest_report=dict(label='同任务同实例的来宾报告（可选）', kind='json', required=False)),
 }
 NOTES = {
-    'python-basics': '检查所选 Python 的版本、requests 与固定导入。也可直接检测已登记的 Python。',
+    'python-basics': '查找候选只列出路径。选定一个 Python 后，点“开始本机检测”检查版本和 requests。',
     'node-basics': '使用所选 node.exe 和同目录 npm，运行已有固定检查。',
     'java-jdk': '核对同源 java / javac，在临时目录编译并运行固定 Java 程序。',
     'notebook-data': '实际启动你选定的内核，核对解释器并完成固定数据计算；随后关闭本次内核。',
@@ -123,7 +123,8 @@ def choose_native(field):
 
 
 class TargetStore:
-    def __init__(self):
+    def __init__(self, python_discovery=None):
+        self.python_discovery = python_discovery
         self.entries = {}
         self.lock = threading.RLock()
         self.picker_lock = threading.Lock()
@@ -153,7 +154,7 @@ class TargetStore:
         value = self.configuration(spec)
         for field, meta in value['fields'].items():
             choices = []
-            if meta['kind'] == 'python': choices = python_choices()
+            if meta['kind'] == 'python': choices = (self.python_discovery or python_choices)()
             elif meta['kind'] == 'node':
                 found = shutil.which('node.exe')
                 if found: choices = [(found, 'PATH 候选')]

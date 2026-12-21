@@ -3,12 +3,17 @@
 const KehangTargets=(()=>{
   let taskId='',serial=0,fields={},selected={},loading=false;
   const status=text=>$('local-target-status').textContent=text;
+  function targetChanged(){
+    if(!RepairGuide.supports(state.task?.scenario))return;
+    document.dispatchEvent(new Event('kehang-target-change'));
+    invalidatePracticeEnvironment();clearReports();
+  }
   function choose(field,id){
-    if(selected[field]!==id&&practiceEnvironmentKey()){
-      invalidatePracticeEnvironment();clearReports();
-    }
+    if(selected[field]!==id)targetChanged();
     selected[field]=id;
   }
+  $('local-vm-uuid').addEventListener('input',targetChanged);
+  $('local-host-only').addEventListener('change',targetChanged);
   function render(){
     const host=$('local-target-fields');host.replaceChildren();
     for(const [field,meta] of Object.entries(fields)){
@@ -21,6 +26,7 @@ const KehangTargets=(()=>{
       select.addEventListener('change',()=>{choose(field,select.value);status('选择已更新；还没有开始检测。');});
       browse.type='button';browse.className='secondary';browse.textContent=meta.kind==='folder'||meta.kind==='jdk'?'选择目录…':'选择文件…';browse.disabled=localState.running;
       browse.addEventListener('click',()=>action(browse,async()=>{
+        document.dispatchEvent(new Event('kehang-target-change'));
         const requestSerial=serial,navigation=guided.navigationEpoch;
         status('请在本机文件窗口选择，或点击取消。');
         const result=await localAPI('/api/local-check/pick',{task:state.task,field});
@@ -59,8 +65,12 @@ const KehangTargets=(()=>{
   function request(){
     if(loading)throw Error('选择项正在读取，请稍候。');
     const selections=Object.fromEntries(Object.entries(selected).filter(([,value])=>value));
-    // Preserve the existing Python multi-environment discovery path as an option.
-    if(state.task.scenario==='python-basics'&&!selections.target)return {};
+    if(state.task.scenario==='python-basics'&&!selections.target){
+      const message='请先选择课程 Python。可以点“查找本机候选”，或点“选择文件”找到 python.exe。';
+      status(message);
+      ($('local-field-target')||$('local-discover')).focus();
+      throw Error(message);
+    }
     for(const [field,meta] of Object.entries(fields))if(meta.required&&!selections[field]){document.getElementById('local-field-'+field)?.focus();throw Error('请先选择'+meta.label);}
     const options={};
     if(state.task.scenario==='pytorch-gpu')options.gpu_run=$('local-gpu').checked;

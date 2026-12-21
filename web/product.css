@@ -21,12 +21,12 @@ h1 {font-size:32px; line-height:1.3; letter-spacing:0}
 h2 {font-size:24px; line-height:1.4}
 h3 {font-size:18px; line-height:1.5}
 p {max-width:74ch}
-header,.welcome-page header {
+header {
   max-width:none; height:80px; padding:0 max(32px,calc((100vw - 1600px)/2));
   gap:24px; background:var(--surface); border-bottom:1px solid var(--line);
 }
-.brand,.welcome-page .brand {font-size:24px; font-weight:600; color:var(--ink); gap:12px}
-.brand span,.welcome-page .brand span {font-size:12px; font-weight:500; color:var(--muted); letter-spacing:0}
+.brand {font-size:24px; font-weight:600; color:var(--ink); gap:12px}
+.brand span {font-size:12px; font-weight:500; color:var(--muted); letter-spacing:0}
 .header-caption {font-size:14px}
 header nav {gap:24px}
 header nav button {font-size:14px}
@@ -37,8 +37,8 @@ button.secondary {color:var(--ink); border-color:var(--line); background:var(--s
 button.secondary:hover {background:var(--soft); border-color:var(--muted)}
 button.text-button {color:var(--muted); padding:8px 0; min-height:40px; font-weight:400}
 button.text-button:hover {color:var(--brand)}
-#chat-toggle,.welcome-page #chat-toggle {min-height:44px; padding:8px 20px; border:1px solid var(--line); color:var(--ink); background:var(--surface)}
-#chat-toggle:hover,.welcome-page #chat-toggle:hover {background:var(--soft); border-color:var(--muted)}
+#chat-toggle {min-height:44px; padding:8px 20px; border:1px solid var(--line); color:var(--ink); background:var(--surface)}
+#chat-toggle:hover {background:var(--soft); border-color:var(--muted)}
 button:disabled {opacity:1; background:var(--soft); color:var(--muted); border-color:var(--line)}
 button.text-button:disabled {background:transparent}
 input:not([type=file]):not([type=checkbox]),select,textarea {font-size:15px; line-height:1.6; padding:10px 12px; border-radius:var(--control-radius); min-height:44px}
@@ -91,7 +91,6 @@ footer {max-width:1600px; padding:20px 0; font-size:12px}
 .python-quick-check p,.python-quick-check button {font-size:14px}
 .course-welcome,#selection-screen .course-welcome {padding:0; margin:0 0 32px}
 .course-welcome h1 {font-size:36px; margin:0; font-weight:500}
-#selection-home {margin-bottom:20px; font-size:14px}
 .library-heading h2 {font-size:18px}
 .library-heading button {font-size:14px}
 .course-filters {gap:8px; margin:20px 0 24px}
@@ -158,30 +157,36 @@ button.course-card {grid-template-columns:36px minmax(0,1fr) 16px; gap:12px; pad
 .remedy p {font-size:15px}
 .learning-chat {top:104px; height:calc(100dvh - 128px); min-height:0; max-height:none; margin:24px 0; border:1px solid var(--line); border-radius:var(--panel-radius); background:var(--surface); box-shadow:none}
 .learning-chat:has(.chat-welcome) {height:auto; max-height:calc(100dvh - 128px)}
-.chat-heading {padding:20px; align-items:center; gap:16px}
-.chat-heading h2 {font-size:18px; font-weight:500}
-.chat-heading p {font-size:13px; margin-top:4px}
+.chat-heading {padding:16px 18px 14px; align-items:center; gap:16px}
+.chat-heading h2 {font-size:18px; font-weight:600}
+.chat-heading p {font-size:13px; margin-top:3px}
 .chat-heading button {font-size:14px; min-height:40px}
-.chat-context {padding:12px 20px; font-size:13px; color:var(--muted)}
-.chat-messages {padding:24px 20px; min-height:96px}
-.chat-messages:has(.chat-welcome) {flex:none}
-.chat-welcome,.chat-message>p {font-size:15px; line-height:1.8}
-.chat-message>strong {font-size:13px; font-weight:500}
-.chat-user {padding:12px; border-radius:var(--control-radius)}
-.chat-suggestions {gap:4px; padding:0 20px 20px}
+.chat-context {padding:10px 16px; font-size:13px; color:var(--muted)}
+.chat-messages {margin:0 16px; padding:14px; min-height:112px; border-radius:var(--control-radius); background:var(--bg); overflow-wrap:anywhere}
+.chat-context:not([hidden]) ~ .chat-messages {margin-top:14px}
+.chat-messages:has(.chat-welcome) {flex:none; display:grid; align-items:center}
+.chat-welcome {font-size:14px; line-height:1.6}
+.chat-welcome strong {display:flex; gap:8px; align-items:center; font-size:15px; color:var(--brand); font-weight:600}
+.chat-welcome p {margin:6px 0 0}
+.chat-message:last-child {margin-bottom:0}
+.chat-message>p {font-size:15px; line-height:1.7}
+.chat-message>strong {font-size:13px; font-weight:600; color:var(--brand)}
+.chat-user {padding:10px 12px; margin-left:16px; border-radius:var(--control-radius); background:var(--surface)}
+.chat-suggestions {gap:4px; padding:8px 16px 0}
 .chat-suggestions button {font-size:14px; min-height:36px; padding:4px 0}
-.chat-status {font-size:13px; padding:0 20px 16px}
-#chat-form {padding:20px; margin:0}
-#chat-form label {font-size:14px; margin-bottom:12px}
-#chat-input {font-size:15px; line-height:1.6; min-height:96px; padding:12px}
-.chat-compose-actions {margin-top:12px; gap:12px}
+.chat-status {font-size:13px; padding:8px 16px 0}
+#chat-form {padding:12px 16px; border:0; margin:0}
+#chat-form label {font-size:14px; margin-bottom:8px}
+#chat-form #chat-attach-option {font-size:13px; color:var(--muted); gap:8px}
+#chat-input {font-size:15px; line-height:1.6; min-height:72px; height:84px; padding:10px 12px}
+.chat-compose-actions {margin-top:10px; gap:12px}
 .chat-compose-actions button {font-size:14px; padding:8px 12px; min-height:40px}
 .chat-preview-panel {padding:0 20px 20px; max-height:260px}
 .chat-preview-panel>p,.chat-preview-panel summary {font-size:13px}
 .chat-confirm-actions button {font-size:13px; min-height:40px; padding:8px 12px}
-#chat-setup {padding:12px 20px; max-height:180px; font-size:13px}
-#chat-setup summary {font-size:13px}
-.chat-note {font-size:12px; padding:0 20px 20px; line-height:1.7}
+#chat-setup {margin:0 16px; padding:0; max-height:180px; font-size:13px}
+#chat-setup summary {font-size:13px; padding:10px 0; margin:0}
+.chat-note {font-size:12px; padding:0 16px 14px; line-height:1.6}
 .practice-heading {margin-bottom:24px; padding-bottom:20px}
 .practice-heading h2 {font-size:20px; font-weight:500}
 .practice-heading p {font-size:15px}
@@ -190,7 +195,7 @@ button.course-card {grid-template-columns:36px minmax(0,1fr) 16px; gap:12px; pad
 .practice-step-list h3 {font-size:18px}
 .practice-step-list p {font-size:15px}
 #teacher-screen {max-width:none; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px; align-items:start}
-#teacher-screen>button,#teacher-screen>h1,#teacher-screen>p,#teacher-share-slot,#teacher-course-panel {grid-column:1/-1}
+#teacher-screen>button,#teacher-screen>h1,#teacher-screen>p,#teacher-share-slot {grid-column:1/-1}
 #teacher-screen>button {justify-self:start}
 #teacher-screen h1 {margin:0}
 #teacher-screen>p {margin:0 0 8px}
@@ -204,41 +209,28 @@ button.course-card {grid-template-columns:36px minmax(0,1fr) 16px; gap:12px; pad
 #teacher-python-options>.inline {gap:24px; align-items:start}
 #teacher-python-options>input {max-width:calc(50% - 12px)}
 #teacher-python-options>label {margin-top:24px}
-/* The welcome is the first surface of the same tool, with a wider optical group. */
-.welcome-page {background:var(--bg); color:var(--ink)}
-.welcome-page:before {content:none; background:none}
-.welcome-page .learning-layout {max-width:1664px; padding:0 32px}
-.welcome-page .learning-layout main {padding:0}
-.welcome-scene {min-height:calc(100svh - 80px); display:flex; flex-direction:row; align-items:center; justify-content:center; gap:112px; padding:0 0 80px}
-.welcome-scene h1 {font-size:96px; font-weight:500; line-height:1.2; letter-spacing:.02em; padding:0; margin:0}
-#welcome-start {min-width:232px; min-height:64px; padding:16px 24px; gap:64px; font-size:18px; font-weight:500; border-radius:var(--control-radius); background:var(--brand); color:white; transition:background-color var(--feedback)}
-#welcome-start:hover {background:var(--brand); filter:brightness(.94); transform:none}
-#welcome-start:active {transform:none}
-.welcome-page .learning-chat {right:max(32px,calc((100vw - 1600px)/2)); top:104px; width:360px; height:auto; max-height:calc(100dvh - 128px); min-height:0; box-shadow:none}
 @media(min-width:1120px) and (max-width:1440px) {
-  header,.welcome-page header {padding-inline:24px}
-  .learning-layout,.welcome-page .learning-layout {padding-inline:24px; gap:24px}
+  header {padding-inline:24px}
+  .learning-layout {padding-inline:24px; gap:24px}
   .chat-open .learning-layout {grid-template-columns:minmax(0,1fr) 320px}
   .chat-open .workspace,.chat-open .practice-panel {padding:0}
-  .course-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
   .chat-open .course-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
-  .welcome-page .learning-chat {right:24px; width:320px}
   .learning-chat {top:96px; margin-top:16px; height:calc(100dvh - 112px)}
   .learning-chat:has(.chat-welcome) {max-height:calc(100dvh - 112px)}
 }
 @media(max-width:1119px) {
   .chat-open .learning-layout {grid-template-columns:minmax(0,1fr)}
-  .learning-chat,.welcome-page .learning-chat {position:fixed; z-index:4; top:auto; right:16px; bottom:16px; width:min(400px,calc(100vw - 32px)); height:min(720px,calc(100dvh - 112px)); min-height:0; max-height:calc(100dvh - 112px); margin:0; box-shadow:0 2px 8px #0002}
+  .learning-chat {position:fixed; z-index:4; top:auto; right:16px; bottom:16px; width:min(400px,calc(100vw - 32px)); height:min(720px,calc(100dvh - 112px)); min-height:0; max-height:calc(100dvh - 112px); margin:0; box-shadow:0 2px 8px #0002}
   .learning-chat:has(.chat-welcome) {height:auto; max-height:calc(100dvh - 112px)}
   .course-grid,.chat-open .course-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media(max-width:760px) {
-  header,.welcome-page header {height:72px; padding:0 20px; gap:12px}
+  header {height:72px; padding:0 20px; gap:12px}
   header nav {gap:12px}
   header nav button {font-size:13px}
-  .brand,.welcome-page .brand {font-size:22px}
-  #chat-toggle,.welcome-page #chat-toggle {padding:8px 12px}
-  .learning-layout,.welcome-page .learning-layout {padding:0 20px; gap:0}
+  .brand {font-size:22px}
+  #chat-toggle {padding:8px 12px}
+  .learning-layout {padding:0 20px; gap:0}
   .learning-layout main,.in-flow .learning-layout main {padding:24px 0 40px}
   .guide-topline {gap:12px; font-size:13px; margin-bottom:20px}
   .guide-heading h1 {font-size:26px}
@@ -261,10 +253,7 @@ button.course-card {grid-template-columns:36px minmax(0,1fr) 16px; gap:12px; pad
   #teacher-screen>details {padding:20px}
   #teacher-form {grid-template-columns:minmax(0,1fr); gap:20px}
   #teacher-python-options>input {max-width:none}
-  .welcome-scene {min-height:calc(100svh - 72px); flex-direction:column; gap:40px; padding:0 0 64px}
-  .welcome-scene h1 {font-size:72px; letter-spacing:.02em}
-  #welcome-start {min-width:248px; min-height:56px; font-size:16px; padding:12px 24px}
-  .learning-chat,.welcome-page .learning-chat {right:12px; bottom:12px; width:calc(100vw - 24px); max-height:calc(100dvh - 96px); height:calc(100dvh - 96px)}
+  .learning-chat {right:12px; bottom:12px; width:calc(100vw - 24px); max-height:calc(100dvh - 96px); height:calc(100dvh - 96px)}
   .learning-chat:has(.chat-welcome) {max-height:calc(100dvh - 96px)}
   .local-target-controls {gap:8px}
   footer {margin:0 20px; padding:20px 0}
@@ -276,7 +265,7 @@ button.course-card {grid-template-columns:36px minmax(0,1fr) 16px; gap:12px; pad
   .course-filters {gap:4px}
 }
 @media(prefers-reduced-motion:reduce) {
-  button,.button,#welcome-start {transition:none; transform:none}
+  button,.button {transition:none; transform:none}
 }
 
 #practice-result:not(:empty),#practice-teacher-review li {
@@ -289,3 +278,259 @@ button.course-card {grid-template-columns:36px minmax(0,1fr) 16px; gap:12px; pad
 #practice-result span span,#practice-teacher-review li strong {font-size:16px; font-weight:600}
 #practice-teacher-review li {background:var(--bg)}
 #practice-attempts li {margin-block:12px}
+
+#tutor {flex:none; border:0; margin:4px 16px 0; padding:0}
+#tutor>summary {padding:10px 0; margin:0; color:var(--brand)}
+#tutor:not([hidden]) ~ #chat-form {padding-top:4px}
+#tutor-modes {display:grid; grid-template-columns:repeat(3,1fr); gap:4px}
+#tutor-modes button {font-size:13px; min-height:40px; padding:6px 0; color:var(--brand); background:var(--soft)}
+#tutor-modes [aria-pressed=true] {background:var(--brand); color:white}
+#tutor-advice {font-size:14px; margin:10px 0; overflow-wrap:anywhere}
+#tutor-advice p {margin:6px 0}
+#demo-advice strong,#tutor-advice strong {color:var(--brand); font-size:13px; font-weight:600}
+@media(max-height:650px) {
+  .chat-heading {padding-block:10px}
+  .chat-messages {min-height:86px; padding:10px 12px}
+  #chat-input {height:72px}
+}
+#import-entry {width:100%; margin-bottom:28px; padding:18px 22px; border:1px solid var(--line); border-radius:var(--panel-radius); background:var(--surface)}
+#import-entry:hover {border-color:var(--brand)}
+#import-entry strong {font-size:18px}
+#import-entry small {display:block; margin-top:4px; font-size:14px; line-height:1.55}
+.lab-check {display:grid; gap:2px; margin:10px 0; padding-bottom:10px; border-bottom:1px solid var(--soft); overflow-wrap:anywhere}
+.lab-check small {font-size:13px}
+@media(max-width:760px) {
+  #import-entry {padding:12px}
+}
+@media(max-width:760px) {
+  #guide-shell:has(#collect-stage:not([hidden])) .flow-footer {position:static}
+}
+
+.course-actions,.tutorial-bar {display:flex; align-items:center; flex-wrap:wrap; gap:8px 18px}
+.course-actions:has(button:not([hidden])) {margin:8px 0 20px}
+.course-actions button {font-size:14px}
+#environment-help {color:var(--brand)}
+body:has(#tutorial[open]) {overflow:hidden}
+#tutorial {width:min(720px,95vw); max-height:94dvh; margin:auto; padding:18px 26px; border:1px solid var(--line); border-radius:16px; color:var(--ink); background:white; overflow-wrap:anywhere; overscroll-behavior:contain}
+#tutorial::backdrop {background:rgb(14 31 30 / 42%)}
+#tutorial button {white-space:normal; overflow-wrap:anywhere}
+.tutorial-bar {justify-content:space-between}
+#tutorial-course {color:var(--brand); flex:1; font-size:17px}
+#tutorial-disclaimer {font-size:13px; color:var(--muted); margin:0}
+#tutorial-steps {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin:16px 0 18px}
+#tutorial-steps button {font-size:14px; padding:8px 0; min-height:40px; color:var(--muted); background:var(--bg); border:0}
+#tutorial-steps button.visited {background:#e1f2ee; color:var(--brand)}
+#tutorial-steps button[aria-pressed=true] {background:var(--brand); color:white}
+.setup-caption {display:flex; align-items:center; gap:12px}
+#tutorial-count {white-space:nowrap; font-size:14px; color:var(--brand); font-weight:600}
+#tutorial-title {font-size:21px; line-height:1.45; margin:0; outline:none}
+#tutorial-body {margin:8px 0 16px; line-height:1.6}
+#tutorial-scene {border-radius:10px; border:1px solid #bccbd7; overflow:hidden; background:#f8fafc; min-height:245px; font-family:"Segoe UI","Microsoft YaHei",sans-serif; color:#1d3045; font-size:14px}
+.setup-top {border-bottom:1px solid #cddae5; display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:40px; padding:6px 14px; font-size:13px; background:#e6eef6; color:#2d4663}
+.setup-top span:last-child {white-space:nowrap}
+#tutorial-window {display:flex; align-items:center; gap:9px}
+#tutorial-window::before {content:''; display:block; flex:0 0 14px; height:14px; background:linear-gradient(90deg,transparent 46%,#e6eef6 46% 54%,transparent 54%),linear-gradient(transparent 46%,#e6eef6 46% 54%,transparent 54%),#246bb8}
+#tutorial-content {padding:18px 22px 22px; position:relative}
+#tutorial-content:empty {display:none}
+.setup-heading {display:block; font-size:18px; line-height:1.5; margin-bottom:10px; font-weight:600}
+#tutorial-scene .setup-row {margin:6px 0; font-size:14px; line-height:1.6}
+#tutorial-scene .setup-action {display:block; position:relative; font-size:14px; margin-top:16px; background:#145ba2; color:white; padding:10px 18px; border:1px solid #10447d; min-height:42px; border-radius:6px; max-width:100%; text-align:left}
+#tutorial-scene .setup-action:hover {background:#0d457b}
+.setup-cue {position:relative; outline:3px solid #eca42d; outline-offset:3px}
+.setup-cue::after {content:''; position:absolute; width:21px; height:28px; right:-5px; bottom:-11px; background:#122e41; clip-path:polygon(0 0,100% 56%,57% 59%,78% 92%,60% 100%,38% 65%,9% 91%); pointer-events:none; animation:setup-point 1.1s ease-out both}
+@keyframes setup-point {0% {transform:translate(46px,24px); opacity:0} 48% {transform:translate(0); opacity:1} 68% {transform:scale(.84)} 100% {transform:scale(1)}}
+#tutorial-scene.playing .setup-cue {animation:setup-ring 2s ease-in-out infinite}
+@keyframes setup-ring {50% {box-shadow:0 0 0 8px #ffd68a99}}
+#tutorial-scene[data-kind=browser] {background:white}
+.setup-url {font:13px/1.5 "Segoe UI",sans-serif; color:#335879; background:#edf2f7; padding:6px 12px; border-radius:14px; margin:-9px -10px 16px}
+.setup-url::before {content:'←　↻　'; color:#62778d}
+[data-kind=browser] .setup-heading {border-bottom:1px solid #dae3ee; padding-bottom:8px}
+[data-kind=browser] .setup-row {color:#365775}
+[data-kind=browser] .setup-action::before {content:'↓　'}
+#tutorial-scene[data-kind=files] {background:white}
+[data-kind=files] .setup-heading::before {content:''; display:inline-block; background:#f8c046; width:24px; height:19px; border-radius:3px; margin-right:10px; clip-path:polygon(0 0,43% 0,55% 20%,100% 20%,100% 100%,0 100%)}
+[data-kind=files] .setup-row {padding:4px 8px; border-bottom:1px solid #e4ebf0}
+#tutorial-scene[data-kind=files] .setup-action,#tutorial-scene[data-kind=search] .setup-action {width:100%; background:#ddebff; color:#133b66; border:1px solid #9bbce6}
+[data-kind=files] .setup-action::before {content:'▣　'; color:#1563ad}
+[data-kind=wizard] #tutorial-content {min-height:214px; padding-left:30%; background:linear-gradient(90deg,#d9eafa 0 25%,white 25%)}
+[data-kind=wizard] #tutorial-content::before {content:'↓'; font:bold 48px/1.1 "Segoe UI",sans-serif; position:absolute; left:7%; top:46px; width:11%; text-align:center; padding-bottom:6px; border-bottom:5px solid; color:#27659f}
+#tutorial-scene[data-kind=wizard] .setup-action {margin-left:auto; min-width:112px; text-align:center}
+[data-kind=search] .setup-heading {padding:8px 12px; background:white; border-bottom:2px solid #4782b4; border-radius:6px}
+[data-kind=search] .setup-heading::before {content:'⌕　'}
+#tutorial-scene[data-kind=terminal] {background:#162235; color:#e2f0ff}
+[data-kind=terminal] .setup-top {background:#253652; color:#edf5ff; border-color:#475b77}
+.setup-command {display:block; font:15px/1.65 Consolas,monospace; white-space:pre-wrap; color:inherit; background:none; padding:4px 0; border:0; overflow-wrap:anywhere}
+[data-kind=terminal] .setup-command::before {content:'PS > '; color:#92d9bc; font-weight:600}
+#tutorial-scene[data-kind=terminal] .setup-row {color:#bfccde; margin:15px 0; font:14px/1.6 Consolas,monospace}
+#tutorial-scene[data-kind=terminal] .setup-action {background:#304765; border:1px solid #849dbf; margin-left:auto}
+[data-kind=notebook] .setup-command {border-left:3px solid #2365a4; padding:4px 12px; background:white}
+[data-kind=form] .setup-row,[data-kind=result] .setup-row {border-radius:6px; background:white; padding:8px 10px; border:1px solid #d7e1ee}
+#tutorial-scene[data-kind=form] .setup-action {background:var(--brand); border-color:var(--brand)}
+[data-kind=pick] #tutorial-content {padding-bottom:0}
+#tutorial-options {padding:2px 20px 18px}
+#tutorial-options button {display:block; width:100%; text-align:left; margin-top:10px; font-size:14px}
+#tutorial-options button[aria-pressed=true] {background:#e3effd; border-color:#4278a7; color:#163c6b}
+#tutorial-note:empty,#tutorial-evidence:empty {display:none}
+#tutorial-note:not(:empty) {margin:12px 18px 16px; color:var(--brand); padding-left:12px; border-left:3px solid var(--brand)}
+#tutorial-evidence:not(:empty) {margin:14px 18px}
+#tutorial-evidence p {margin:6px 0}
+#tutorial-recheck {margin:0 18px 14px}
+.setup-controls {margin-top:18px; gap:6px}
+.setup-controls button,.tutorial-footer button,.tutorial-footer a {font-size:14px}
+#tutorial-play {color:var(--brand)}
+#tutorial-play::before {content:'▶　'; font-size:11px}
+#tutorial-play[aria-pressed=true]::before {content:'Ⅱ　'}
+.tutorial-footer {border-top:1px solid var(--line); margin-top:12px; padding-top:6px; gap:2px 14px}
+.tutorial-footer:has(> :first-child[hidden]):not(:has(button:not([hidden]))) {display:none}
+.tutorial-footer a {color:var(--brand); padding-block:8px; text-decoration:underline}
+@media(max-width:560px) {
+  #tutorial {padding:10px 15px}
+  #tutorial-title,#tutorial-course {font-size:17px}
+  #tutorial-body {font-size:14px; margin:6px 0 12px}
+  #tutorial-steps {margin:10px 0 14px; gap:4px}
+  #tutorial-content {padding:16px}
+  #tutorial-scene {min-height:208px}
+  .setup-heading {font-size:16px}
+  .setup-controls {margin-top:14px}
+  .setup-controls button {font-size:13px; padding:7px}
+  .setup-command {font-size:13px}
+  .tutorial-footer {margin-top:8px; gap:4px 10px}
+  .tutorial-footer button,.tutorial-footer a {font-size:13px}
+  .setup-top {padding-inline:10px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .setup-cue::after,#tutorial-scene.playing .setup-cue {animation:none}
+}
+
+#tutorial-checks {margin:8px 18px; font-size:14px}
+#tutorial-checks summary {color:var(--brand)}
+#tutorial-scene[data-kind=finish] .setup-heading::before {content:'✓'; color:var(--brand); font-weight:700; margin-right:12px}
+[data-kind=finish] .setup-row::after {content:''; display:block; margin:12px 0; border-radius:5px; height:8px; background:#138466; transform-origin:left; animation:setup-progress .85s ease-out both}
+@keyframes setup-progress {from{transform:scaleX(0)}to{transform:scaleX(1)}}
+[data-kind=terminal] .setup-command::after {content:''; display:inline-block; width:.55em; height:1em; margin-left:3px; vertical-align:middle; background:#d2eaff; animation:setup-blink .9s step-end 4}
+@keyframes setup-blink {50% {opacity:0}}
+@media(prefers-reduced-motion:reduce) {
+  [data-kind=finish] .setup-row::after,[data-kind=terminal] .setup-command::after {animation:none}
+}
+
+#tutorial-scene.playing[data-kind=terminal] .setup-row,
+#tutorial-scene.playing[data-kind=notebook] .setup-row {animation:setup-reveal 4.1s both}
+@keyframes setup-reveal {0%,92% {opacity:0} 100% {opacity:1}}
+#tutorial-scene.playing .setup-play-progress {content:''; position:absolute; inset:0 0 auto; height:3px; transform-origin:left; background:#409b85; animation:setup-progress 5.5s linear both}
+#tutorial-scene.playing[data-kind=terminal] .setup-play-progress {animation-duration:7.5s}
+@media(prefers-reduced-motion:reduce) {
+  #tutorial-scene.playing[data-kind=terminal] .setup-row,#tutorial-scene.playing[data-kind=notebook] .setup-row,#tutorial-scene.playing .setup-play-progress {animation:none}
+}
+
+/* Python course player. The PNG and the interactive target share the same zoom. */
+#tutorial.pilot {width:min(1130px,96vw); padding:16px 22px}
+#tutorial.pilot .setup-caption {align-items:baseline}
+#tutorial.pilot #tutorial-count {font-variant-numeric:tabular-nums}
+#tutorial.pilot #tutorial-steps {margin:14px 0}
+#tutorial.pilot #tutorial-scene {min-width:0; align-self:center}
+#tutorial.pilot #tutorial-scene[data-kind=photo] {min-height:0; border-radius:8px; background:#f2f5f6}
+[data-kind=photo] .setup-top {display:none}
+#tutorial.pilot [data-kind=photo] #tutorial-content {padding:0; aspect-ratio:1.6; overflow:clip; display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr); place-items:center; background:#e2eae9}
+.demo-viewport {position:relative; overflow:clip; max-width:100%; max-height:100%}
+.pilot-layer {position:absolute; inset:0; transform-origin:top left}
+.pilot-layer img {width:100%; height:100%; display:block}
+#tutorial .pilot-focus {position:absolute; min-height:0; min-width:0; padding:0; border:0; border-radius:3px; font-size:0; background:transparent; box-shadow:0 0 0 2px #ff970c,0 0 0 3px #fff,0 0 0 9999px #14253330}
+#tutorial .pilot-focus:hover,#tutorial .pilot-focus.press {background:#ffb3303d}
+.pilot-pointer {position:absolute; display:block; width:26px; height:32px; filter:drop-shadow(0 2px 2px #10252499); pointer-events:none; transform-origin:top left}
+.pilot-pointer::before,.pilot-pointer::after {content:''; position:absolute; inset:0; background:white; clip-path:polygon(0 0,100% 57%,57% 63%,78% 92%,53% 100%,34% 71%,5% 94%)}
+.pilot-pointer::after {inset:4px 5px 3px 3px; background:#102c38}
+.pilot-pointer.press {transform:scale(.78); outline:5px solid #ff9a17; outline-offset:11px; border-radius:50%}
+#tutorial.pilot #tutorial-body {font-size:16px; line-height:1.8}
+#pilot-status>div {display:flex; align-items:center; justify-content:space-between; gap:4px; min-height:36px}
+#pilot-status {font-size:13px; color:var(--muted)}
+#pilot-fit {color:var(--brand); text-decoration:underline}
+#pilot-progress {display:block; width:100%; height:6px; border:0; border-radius:8px; overflow:hidden; appearance:none; background:var(--soft)}
+#pilot-progress::-webkit-progress-bar {background:var(--soft)}
+#pilot-progress::-webkit-progress-value {background:#168579}
+#tutorial.pilot .setup-controls {gap:6px; margin-top:14px; display:grid; grid-template-columns:auto 1fr auto}
+#tutorial.pilot .setup-controls button {padding:8px 10px; min-height:42px; font-size:14px}
+#tutorial.pilot #tutorial-play {font-weight:600; background:var(--brand); color:white; border-radius:7px; gap:0; text-decoration:none}
+#tutorial.pilot #tutorial-next {color:var(--brand); background:white; border:1px solid var(--control-line)}
+#tutorial.pilot .tutorial-footer {justify-content:flex-start; gap:4px 18px; padding-top:8px}
+#tutorial.pilot .tutorial-footer a {margin-right:auto}
+#tutorial.pilot .setup-cue::after {display:none}
+#tutorial.pilot .setup-command {min-height:86px; font-size:clamp(14px,1.5vw,18px); white-space:pre-wrap}
+#tutorial.pilot [data-kind=terminal] .setup-row {animation:none}
+#tutorial.pilot .entering .setup-row {visibility:hidden}
+#tutorial.pilot .press.setup-action {background:#147a67; color:white}
+@media (min-width:920px) {
+  #tutorial.pilot[open] {display:grid; grid-template-columns:minmax(0,1fr) 326px; column-gap:24px; grid-template-rows:auto auto auto auto 1fr auto auto auto}
+  #tutorial.pilot .tutorial-bar:not(.setup-controls),#tutorial.pilot #tutorial-disclaimer,#tutorial.pilot #tutorial-steps {grid-column:1/-1}
+  #tutorial.pilot #tutorial-scene {grid-column:1; grid-row:4/8; min-height:315px}
+  #tutorial.pilot .setup-caption,#tutorial.pilot #tutorial-body,#pilot-status,#tutorial.pilot .setup-controls {grid-column:2}
+  #tutorial.pilot .setup-caption {display:block; margin-top:6px}
+  #tutorial.pilot #tutorial-title {margin-top:8px; font-size:23px}
+  #tutorial.pilot .setup-caption+#tutorial-body {margin-top:14px}
+  #tutorial.pilot #tutorial-scene:not([data-kind=photo]) {align-self:stretch; min-height:min(459px,calc(60vw - 246px))}
+  #tutorial.pilot[data-offline] .tutorial-footer {display:flex; min-height:50px}
+  #tutorial.pilot .setup-command {padding-top:30px}
+}
+@media (max-width:919px) {
+  #tutorial.pilot {padding:10px 14px; width:96vw; max-height:96dvh}
+  #tutorial.pilot #tutorial-body {font-size:14px; line-height:1.6; min-height:4.8em}
+  #tutorial.pilot #tutorial-title {font-size:17px}
+  #tutorial.pilot .setup-controls button {padding:7px 6px; font-size:13px}
+  #tutorial.pilot #tutorial-steps {margin:10px 0}
+  #tutorial.pilot .tutorial-footer {gap:2px 10px}
+}
+@media (prefers-reduced-motion:reduce) {
+  .pilot-pointer.press {transform:none}
+}
+
+/* Keep the course action separate from a no-enrolment preview. */
+.course-entry {min-width:0; display:flex; flex-direction:column; border:1px solid var(--line); border-radius:var(--panel-radius); background:var(--surface)}
+.course-entry button.course-card {border:0; width:100%; flex:1; padding:16px 16px 12px; min-height:92px; gap:9px; border-radius:var(--panel-radius) var(--panel-radius) 0 0}
+button.course-watch {margin:0 14px 14px; padding:7px 12px; font-size:14px; line-height:1.5; min-height:40px; color:var(--brand); background:#e4f3f0; border:1px solid #b6d9d1; font-weight:600}
+button.course-watch:hover {background:#cee9e2}
+button.course-watch::before,#tutorial-open::before {content:''; width:12px; height:14px; flex:none; background:currentColor; clip-path:polygon(10% 0,100% 50%,10% 100%)}
+#tutorial-open {min-height:46px; padding:10px 18px; font-size:16px; flex:none; border-radius:10px}
+.guide-heading:has(#tutorial-open:not([hidden])) {flex-wrap:wrap; gap:12px 20px}
+@media(max-width:760px){
+  .course-entry button.course-card {padding:14px 12px 10px}
+  button.course-watch {margin:0 10px 10px; min-height:44px}
+  #tutorial-open {padding:9px 12px; font-size:15px}
+}
+@media(max-width:560px){
+  #tutorial-open {width:100%}
+}
+
+/* First action and the matching crop of a course's 1140 × 710 walkthrough. */
+#repair-guide {display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); align-items:center; gap:18px 32px; background:var(--surface); border:1px solid var(--line); border-radius:var(--panel-radius); padding:clamp(18px,2vw,30px); margin:0 0 18px}
+#task-panel:has(#repair-guide:not([hidden])) {display:flex; flex-direction:column}
+#task-panel:has(#repair-guide:not([hidden])) #review-stage {order:-1; min-width:0}
+#repair-how {margin-left:12px; font-size:14px}
+.course-actions #tutorial-open {font-size:14px; min-height:38px; padding:8px 12px; background:transparent; color:var(--brand); width:auto}
+#repair-guide>div:only-child {grid-column:1/-1}
+#repair-title {margin:0; font-size:23px; font-weight:600; text-wrap:balance}
+.repair-state {font-size:14px; color:#88500c; margin:6px 0 14px}
+#repair-guide ol {margin:0 0 16px; padding:0; list-style:none; counter-reset:step}
+#repair-guide li {display:flex; gap:10px; margin:8px 0; overflow-wrap:anywhere}
+#repair-guide li::before {counter-increment:step; content:counter(step); color:var(--brand); background:#e4f2ee; border-radius:50%; flex:none; width:23px; height:23px; font-size:13px; text-align:center; font-weight:600}
+.repair-next {font-size:13px; color:var(--muted); margin:10px 0 0}
+button.repair-photo {display:block; padding:0; width:100%; background:transparent; color:var(--brand); font-size:14px; border:0}
+button.repair-photo:hover {background:transparent; text-decoration:underline}
+.repair-crop {position:relative; display:block; aspect-ratio:792/207; border-radius:8px; border:1px solid var(--line); overflow:hidden; margin-bottom:10px; background:var(--bg)}
+.repair-crop img {position:absolute; left:0; top:-107%; width:143.94%; max-width:none; height:auto}
+.repair-mark {position:absolute; left:84.6%; top:54%; width:12.9%; height:21.3%; border-radius:4px; box-shadow:0 0 0 2px #e58b14,0 0 0 4px white}
+[data-field=uuid] .repair-mark {left:3%;width:47%}
+[data-field=gpu] .repair-mark {left:2.7%;top:57%;width:30%;height:16%}
+#review-analysis {padding-block:12px; margin-bottom:12px}
+#review-analysis:has(>summary[hidden]) {border:0; padding:0}
+#review-analysis>summary {font-weight:500; color:var(--brand)}
+#review-stage:has(#repair-guide:not([hidden])) #local-result-panel {display:flex; gap:8px 20px; align-items:center; flex-wrap:wrap; padding:0; border:0; margin:10px 0}
+#review-stage #local-environment-details {padding:6px 0}
+#review-stage #local-result-panel .toolbar {margin:0}
+#review-stage #comparison:empty {display:none}
+@media(max-width:840px),(min-width:1120px) and (max-width:1279px){
+  #repair-guide {grid-template-columns:minmax(0,1fr); gap:12px}
+  #repair-title {font-size:20px}
+  #repair-how {margin-left:8px; font-size:13px}
+  #repair-action {padding:10px 12px; font-size:14px}
+  button.repair-photo {max-width:490px; justify-self:center}
+  .repair-photo>span:last-child {font-size:13px}
+}
