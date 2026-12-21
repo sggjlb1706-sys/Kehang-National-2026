@@ -54,6 +54,10 @@ def context(body):
         guidance = plan(spec, 'standard', report=report)
         value['guidance'] = dict(steps=guidance['steps'], links=guidance['links'])
     elif route == 'practice':
+        if step == 3 and 'current' in body:
+            from .practice import explanation
+            return dict(page=route, step=STEPS[route][step],
+                        results=explanation(body['current'], body.get('previous')))
         value['practice'] = 'Notebook＋SQLite连续实训：准备环境、下载资料、分别完成分析与查询、上传实训成果.json核验。'
     else:
         scenarios = COURSES
@@ -95,6 +99,11 @@ class ChatService:
                 self.pending.pop(next(iter(self.pending)))
             self.pending[ticket] = dict(time=now, preview=preview, config=config)
         return dict(token=ticket, preview=preview, ai=dict(config, system=SYSTEM))
+
+    def cancel(self, body):
+        with self.lock:
+            self.pending.pop(body['token'], None)
+        return {'cancelled': True}
 
     def send(self, body):
         if set(body) != {'token', 'consent'} or body['consent'] is not True or not isinstance(body['token'], str):

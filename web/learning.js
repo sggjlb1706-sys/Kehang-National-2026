@@ -43,11 +43,20 @@ const KehangChat = (()=>{
   const desktop=window.matchMedia('(min-width: 1120px)');
   function currentContext(){
     const course=guided.route==='course'&&guided.courseStep>0;
-    return {route:guided.route,step:course?guided.courseStep:guided.route==='practice'?guided.practiceStep:0,task:course?state.task:null,report:course?(state.after||state.before):null,...(guided.route==='extensions'?{extension:KehangExtensions.current()}:{} )};
+    const attached={};
+    if(guided.route==='practice'&&guided.practiceStep===3&&practiceState.current&&$('chat-attach').checked){
+      attached.current=practiceState.current.submission;
+      const previous=practiceState.attempts.at(-2);
+      if(previous?.session===practiceState.session)attached.previous=previous.submission;
+    }
+    return {...attached,route:guided.route,step:course?guided.courseStep:guided.route==='practice'?guided.practiceStep:0,task:course?state.task:null,report:course?(state.after||state.before):null,...(guided.route==='extensions'?{extension:KehangExtensions.current()}:{} )};
   }
   function conversation(){return conversations.get(scope);}
   function setStatus(text,error=false){$('chat-status').textContent=text;$('chat-status').classList.toggle('state-mismatch',error);}
-  function invalidate(){epoch++;preview=null;busy=false;$('chat-preview-panel').hidden=true;updateButtons();}
+  function discard(ticket){
+    if(ticket)api('/api/chat/cancel',{token:ticket.token}).catch(()=>{});
+  }
+  function invalidate(){epoch++;discard(preview);preview=null;busy=false;$('chat-preview').textContent='';$('chat-preview-panel').hidden=true;updateButtons();}
   function updateButtons(){
     $('chat-preview-button').disabled=busy||!state.config||!$('chat-input').value.trim();
     $('chat-send').disabled=busy||!preview?.ai.configured;
@@ -66,11 +75,18 @@ const KehangChat = (()=>{
     }
     box.scrollTop=box.scrollHeight;
   }
+  let attemptEpoch=-1;
   function renderContext(){
-    const value=currentContext(),key=value.route==='course'?'course:'+(value.task?.id||'selection'):value.route==='extensions'?'extensions:'+(value.extension||'index'):value.route;
-    const nextFingerprint=JSON.stringify(value);
+    const canAttach=guided.route==='practice'&&guided.practiceStep===3&&!!practiceState.current;
+    $('practice-explain').disabled=!canAttach;
+    $('chat-attach-option').hidden=!canAttach;
+    if(!canAttach||attemptEpoch!==practiceState.submissionEpoch)$('chat-attach').checked=false;
+    attemptEpoch=practiceState.submissionEpoch;
+    const value=currentContext(),key=value.route==='course'?'course:'+(value.task?.id||'selection'):value.route==='extensions'?'extensions:'+(value.extension||'index'):value.route==='practice'?'practice:'+attemptEpoch+':'+!!value.current:value.route;
+    const nextFingerprint=key+JSON.stringify(value);
     if(nextFingerprint!==fingerprint){
       if(scope&&conversations.has(scope))conversation().draft=$('chat-input').value;
+      if(scope.startsWith('practice:')&&scope!==key)conversations.delete(scope);
       invalidate();fingerprint=nextFingerprint;
       if(key!==scope){scope=key;if(!conversations.has(scope))conversations.set(scope,{messages:[],draft:''});$('chat-input').value=conversation().draft;renderMessages();}
       setStatus('');
@@ -100,6 +116,14 @@ const KehangChat = (()=>{
     setOpen(true,true);
     if(question){invalidate();$('chat-input').value=question;conversation().draft=question;updateButtons();}
   }
+  $('chat-attach').addEventListener('change',()=>{
+    const question=$('chat-input').value;
+    renderContext();$('chat-input').value=question;conversation().draft=question;updateButtons();
+  });
+  $('practice-explain').addEventListener('click',()=>{
+    if(!practiceState.current)return;
+    $('chat-attach').checked=true;renderContext();open('怎么看这次结果？');$('chat-form').requestSubmit();
+  });
   $('chat-toggle').addEventListener('click',()=>setOpen($('learning-chat').hidden,true));
   $('chat-close').addEventListener('click',()=>setOpen(false));
   $('home-chat').addEventListener('click',()=>open('我刚入门，应该选哪门课？'));
@@ -110,10 +134,12 @@ const KehangChat = (()=>{
   $('chat-cancel').addEventListener('click',()=>{invalidate();setStatus('');$('chat-input').focus();});
   $('chat-form').addEventListener('submit',async event=>{
     event.preventDefault();if(busy||!$('chat-input').value.trim())return;
+    invalidate();
     const requestEpoch=++epoch;busy=true;updateButtons();setStatus('正在整理当前步骤与对话…');
     try{
       const value=await api('/api/chat/preview',{...currentContext(),question:$('chat-input').value.trim(),history:conversation().messages.slice(-20)});
-      if(requestEpoch!==epoch)return;
+      if(requestEpoch!==epoch){discard(value);return;}
+      $('chat-preview-panel').querySelector('details').open=!!value.preview.context.results;
       preview=value;$('chat-preview').textContent=JSON.stringify(value.preview,null,2);$('chat-system').textContent=value.ai.system;
       $('chat-destination').textContent=value.ai.configured?'发送至 '+value.ai.destination+' · '+value.ai.model:'尚未连接模型，本次不会发送。';
       $('chat-preview-panel').hidden=false;setStatus(value.ai.configured?'核对后，点击“同意并发送这条”。':'已整理问题与上下文。请先连接模型，随后重试。',!value.ai.configured);

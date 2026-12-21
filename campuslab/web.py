@@ -262,6 +262,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.send(200, dict(preview=json.dumps(preview,ensure_ascii=False,indent=2),ai=configuration()))
             elif self.path == '/api/chat/preview':
                 self.send(200, self.server.chat.preview(body))
+            elif self.path == '/api/chat/cancel':
+                self.send(200, self.server.chat.cancel(body))
             elif self.path == '/api/chat':
                 self.send(200, self.server.chat.send(body))
             elif self.path == '/api/diagnose':

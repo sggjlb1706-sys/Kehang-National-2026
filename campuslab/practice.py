@@ -150,6 +150,53 @@ def check(spec,submission):
     return result
 
 
+def explanation(current, previous=None):
+    # Only compare named numeric fields from two rechecked, compatible attempts.
+    spec = make_practice()
+    result = check(spec, current)
+    if not result['components']:
+        return {'状态': '没有可核验的当前数值'}
+    prior = check(spec, previous)
+    summary = {}
+    for key, title in [('notebook', 'Notebook'), ('sqlite', 'SQLite')]:
+        item = result['components'][key]
+        status = item['status']
+        if status == 'missing':
+            summary[title] = '缺项'
+            continue
+        old = previous[key] if prior['components'] else None
+        value, expected = current[key], item['expected']
+        details = ['数值正确' if status == 'pass' else item['next_step']]
+
+        def compare(label, actual, target, last):
+            if abs(actual) >= 10**9:
+                return
+            if actual != target:
+                delta = target - actual
+                details.append(f'{label}实际 {actual}，目标 {target}，'+('少 ' if delta > 0 else '多 ')+str(abs(delta)))
+            if last is not None and last != actual and abs(last) < 10**9:
+                details.append(f'{label}变化：从 {last} 改为 {actual}，目标 {target}')
+
+        if key == 'notebook':
+            for field, label in [('rows', '行数'), ('array_sum', '总分')]:
+                compare(label, value[field], expected[field], old[field] if old else None)
+            for group, target in expected['group_totals'].items():
+                if group in value['group_totals']:
+                    compare(group+' 组合计', value['group_totals'][group], target,
+                            old['group_totals'].get(group) if old else None)
+        else:
+            for group, count, total in expected:
+                rows = [row for row in value if row[0] == group]
+                earlier = [row for row in old or [] if row[0] == group]
+                if len(rows) == 1:
+                    for index, label, target in [(1, '组行数', count), (2, '组合计', total)]:
+                        compare(group+' '+label, rows[0][index], target,
+                                earlier[0][index] if len(earlier) == 1 else None)
+        summary[title] = '。'.join(details)
+    summary['范围'] = '未读取 SQL 源码，MAX 只能作为排查方向。'
+    return summary
+
+
 def materials_zip(spec):
     validate_practice(spec)
     out=BytesIO()
