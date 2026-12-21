@@ -1,7 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const state = {task:null, course:null, before:null, after:null, analysis:null, epoch:0, importEpoch:0, config:null, hardware:null, needEpoch:0,teacherEpoch:0};
-const practiceState={practice:null,package:null,courses:null,epoch:0,session:0,submissionEpoch:0,reviewEpoch:0,submission:null,attempts:[],environment:{}};
+const practiceState={practice:null,package:null,courses:null,epoch:0,session:0,submissionEpoch:0,reviewEpoch:0,current:null,phase:"尚未提交",attempts:[],environment:{}};
 const guided={route:'home',courseStep:0,practiceStep:0,courseVisited:0,practiceVisited:0,fromPractice:false,navigationEpoch:0,manualCollectorChosen:false};
 const localState={epoch:0,job:null,running:false,items:[],selected:null,limited:false,rechecking:null};
 const labels = {pass:'通过',missing:'缺失',mismatch:'不符合',unknown:'未知'};
@@ -725,7 +725,7 @@ function rememberPracticeEnvironment(source,interrupted=false){
 }
 const practiceLabels={missing:'缺少成果',invalid:'格式无效',obsolete:'任务或资料不匹配',mismatch:'结果不符合',pass:'成果符合要求'};
 function boundedPracticeSubmission(value,spec){
-  const exact=(object,keys)=>object&&typeof object==='object'&&!Array.isArray(object)&&Object.keys(object).sort().join('|')===[...keys].sort().join('|');
+  const exact=(object,keys)=>object&&typeof object==='object'&&!Array.isArray(object)&&Object.keys(object).length===keys.length&&keys.every(key=>Object.hasOwn(object,key));
   if(!exact(value,['schema','kind','practice_id','material_version','dataset_sha256','component_task_ids','notebook','sqlite']))return null;
   if(value.schema!==1||value.kind!=='kehang-practice-result'||value.practice_id!==spec.id||value.material_version!==spec.material_version||value.dataset_sha256!==spec.dataset_sha256)return null;
   if(!exact(value.component_task_ids,['notebook','sqlite'])||Object.entries(spec.component_task_ids).some(([key,id])=>value.component_task_ids[key]!==id))return null;
@@ -744,9 +744,10 @@ function renderPracticeStates(){
   });
   $('practice-environment').textContent='环境固定探针 · '+parts.join('；');
   $('practice-reading-status').textContent='阅读步骤 · '+($('practice-read').checked?'本人已确认阅读':'本人尚未确认');
-  const latest=practiceState.attempts.filter(a=>a.practice_id===practiceState.practice?.id&&a.session===practiceState.session).at(-1);
-  $('practice-artifact-status').textContent='实训成果 · '+(latest?practiceLabels[latest.result.status]||'未通过':'尚未提交');
+  const latest=practiceState.current;
+  $('practice-artifact-status').textContent='实训成果 · '+(latest?practiceLabels[latest.result.status]:practiceState.phase);
   $('practice-completion').disabled=!practiceState.practice||!latest;
+  $('practice-check').disabled=!practiceState.practice||!$('practice-submission').files.length||practiceState.phase==='核验中';
   renderGuide();
 }
 function renderPractice(value){
@@ -754,7 +755,7 @@ function renderPractice(value){
   practiceState.session++;
   practiceState.practice=value.practice;practiceState.package=value.package;practiceState.courses=value.courses||null;
   practiceState.environment={};practiceState.reviewEpoch++;$('practice-teacher-review').replaceChildren();
-  practiceState.submission=null;practiceState.submissionEpoch++;$('practice-submission').value='';$('practice-read').checked=false;
+  practiceState.current=null;practiceState.phase='尚未提交';practiceState.submissionEpoch++;$('practice-submission').value='';$('practice-read').checked=false;
   $('practice-result').textContent='';
   const spec=value.practice;
   $('practice-heading').textContent=spec.title;
@@ -798,7 +799,7 @@ $('practice-package').addEventListener('change',e=>action(null,async()=>{
   practiceState.reviewEpoch++;
   $('practice-teacher-review').replaceChildren();
   $('practice-completion-file').value='';
-  practiceState.practice=null;practiceState.package=null;practiceState.courses=null;practiceState.environment={};practiceState.submission=null;practiceState.submissionEpoch++;
+  practiceState.practice=null;practiceState.package=null;practiceState.courses=null;practiceState.environment={};practiceState.current=null;practiceState.phase='尚未提交';practiceState.submissionEpoch++;
   $('practice-read').checked=false;$('practice-submission').value='';$('practice-result').textContent='';$('practice-published').textContent='尚未取得有效实训包';
   for(const id of ['practice-notebook','practice-sqlite','practice-export-package','practice-check','practice-completion'])$(id).disabled=true;
   $('practice-description').textContent='正在核对资料包。旧实训结果已隔离；原提交记录可在本次会话中保留。';renderPracticeStates();
@@ -827,33 +828,50 @@ function practiceFeedback(result,review=false){
   if(!review||!Object.keys(result.components).length)box.append(result.next_step);
   return box;
 }
-$('practice-submission').addEventListener('change',()=>{
-  practiceState.submissionEpoch++;practiceState.submission=null;$('practice-result').className='';$('practice-result').textContent='已选择新文件，等待本次核验。';
-});
-$('practice-check').addEventListener('click',e=>action(e.target,async()=>{
-  const spec=practiceState.practice;if(!spec)throw Error('请先取得有效实训资料');
-  const epoch=practiceState.epoch,serial=++practiceState.submissionEpoch,file=$('practice-submission').files[0];
-  let submission=null,fileError=null;
-  let sourceSha256=null;
-  if(file){
-    if(file.size>200000)throw Error('成果JSON须小于200KB，请选择资料中的限定数据结果');
-    const raw=await file.arrayBuffer();sourceSha256=[...new Uint8Array(await crypto.subtle.digest('SHA-256',raw))].map(n=>n.toString(16).padStart(2,'0')).join('');
-    try{submission=JSON.parse(new TextDecoder().decode(raw).replace(/^\uFEFF/,''));}catch(error){fileError='不是有效JSON';submission={invalid_json:true};}
-  }
-  if(epoch!==practiceState.epoch||serial!==practiceState.submissionEpoch)return;
-  const result=await api('/api/practice/check',{practice:spec,submission});
-  if(epoch!==practiceState.epoch||serial!==practiceState.submissionEpoch)return;
-  const retained=boundedPracticeSubmission(submission,spec);
-  const attempt={practice_id:spec.id,session:practiceState.session,source_sha256:sourceSha256,file_error:fileError,submission:retained,
-    submission_omitted:submission!==null&&retained===null,result};
-  practiceState.attempts.push(attempt);practiceState.submission=submission;
-  const item=document.createElement('li');item.textContent='第'+practiceState.session+'轮 · '+(result.checked_at||new Date().toISOString());item.append(practiceFeedback(result,true));
+function resetSubmission(phase){
+  practiceState.submissionEpoch++;practiceState.current=null;practiceState.phase=phase;
+  $('practice-result').className='';$('practice-result').textContent='';
+  renderPracticeStates();
+}
+function appendAttempt(attempt){
+  practiceState.attempts.push(attempt);
+  const item=document.createElement('li');item.textContent='第'+attempt.session+'轮 · '+attempt.result.checked_at;
+  item.append(practiceFeedback(attempt.result,true));
   $('practice-attempts').append(item);$('practice-attempts-panel').hidden=false;
-  $('practice-result').replaceChildren(practiceFeedback(result));
-  $('practice-result').className=result.passed?'state-pass':'state-mismatch';renderPracticeStates();
-}));
+}
+function displayAttempt(attempt){
+  practiceState.current=attempt;practiceState.phase='';
+  $('practice-result').replaceChildren(practiceFeedback(attempt.result));
+  $('practice-result').className=attempt.result.passed?'state-pass':'state-mismatch';
+  renderPracticeStates();
+}
+$('practice-submission').addEventListener('change',()=>resetSubmission($('practice-submission').files.length?'等待核验':'请重新选择文件'));
+$('practice-check').addEventListener('click',async()=>{
+  const spec=practiceState.practice,file=$('practice-submission').files[0];
+  if(!spec||!file)return;
+  resetSubmission('核验中');
+  const serial=practiceState.submissionEpoch,epoch=practiceState.epoch;
+  const active=()=>epoch===practiceState.epoch&&serial===practiceState.submissionEpoch;
+  try{
+    if(file.size>200000)throw Error('成果超过 200 KB');
+    const raw=await file.arrayBuffer();
+    const sourceSha256=[...new Uint8Array(await crypto.subtle.digest('SHA-256',raw))].map(n=>n.toString(16).padStart(2,'0')).join('');
+    const submission=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw));
+    if(!active())return;
+    const result=await api('/api/practice/check',{practice:spec,submission});
+    if(!active())return;
+    const retained=boundedPracticeSubmission(submission,spec);
+    const attempt={practice_id:spec.id,session:practiceState.session,source_sha256:sourceSha256,
+      submission:retained,submission_omitted:!retained,result};
+    appendAttempt(attempt);
+    if(retained)displayAttempt(attempt);
+    else resetSubmission(practiceLabels[result.status]+'，请重新选择限定格式的成果');
+  }catch(error){
+    if(active())resetSubmission('读取或核验失败，请检查网络和成果 JSON（最多 200 KB）后重试');
+  }
+});
 $('practice-completion').addEventListener('click',()=>{
-  if(!practiceState.practice)return;
+  if(!practiceState.practice||!practiceState.current)return;
   save('Kehang-practice-completion.json',{schema:1,kind:'kehang-practice-completion',exported_at:new Date().toISOString(),practice:practiceState.practice,current_session:practiceState.session,
     reading_self_declared:$('practice-read').checked,environment:practiceState.environment,
     attempts:practiceState.attempts.filter(a=>a.practice_id===practiceState.practice.id),
