@@ -279,5 +279,13 @@ button.course-card {grid-template-columns:36px minmax(0,1fr) 16px; gap:12px; pad
   button,.button,#welcome-start {transition:none; transform:none}
 }
 
-#practice-result:not(:empty),#practice-teacher-review li{white-space:pre-line;line-height:1.8;padding:14px 18px;border-left:3px solid currentColor;background:var(--surface);margin-block:12px}
-#practice-attempts li{white-space:pre-line;margin-block:12px}
+#practice-result:not(:empty),#practice-teacher-review li {
+  line-height:1.8; padding:14px 18px; margin-block:12px; background:var(--surface);
+  border-left:3px solid var(--line); color:var(--ink); max-width:90ch
+}
+#practice-result.state-pass {border-color:var(--success)}
+#practice-result.state-mismatch {border-color:var(--error)}
+#practice-result span,#practice-teacher-review li span,#practice-attempts li span {display:block}
+#practice-result span span,#practice-teacher-review li strong {font-size:16px; font-weight:600}
+#practice-teacher-review li {background:var(--bg)}
+#practice-attempts li {margin-block:12px}
