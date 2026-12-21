@@ -792,8 +792,15 @@ $('practice-package').addEventListener('change',e=>action(null,async()=>{
   renderPractice(value);$('practice-published').textContent='当前固定资料已导入本机。请通过可信渠道向教师核对实训和两项任务摘要。';
   showRoute('practice',0);
 }));
+function practiceFeedback(result,review=false){
+  const lines=Object.entries(result.components).map(([key,item])=>{
+    const name=key==='notebook'?'Notebook':'SQLite';
+    return name+' · '+(item.status==='pass'?'数值符合要求':item.next_step);
+  });
+  return (review&&lines.length?lines:[...lines,result.next_step]).join('\n');
+}
 $('practice-submission').addEventListener('change',()=>{
-  practiceState.submissionEpoch++;practiceState.submission=null;$('practice-result').textContent='已选择新文件，等待本次核验。';
+  practiceState.submissionEpoch++;practiceState.submission=null;$('practice-result').className='';$('practice-result').textContent='已选择新文件，等待本次核验。';
 });
 $('practice-check').addEventListener('click',e=>action(e.target,async()=>{
   const spec=practiceState.practice;if(!spec)throw Error('请先取得有效实训资料');
@@ -812,10 +819,9 @@ $('practice-check').addEventListener('click',e=>action(e.target,async()=>{
   const attempt={practice_id:spec.id,session:practiceState.session,source_sha256:sourceSha256,file_error:fileError,submission:retained,
     submission_omitted:submission!==null&&retained===null,result};
   practiceState.attempts.push(attempt);practiceState.submission=submission;
-  const item=document.createElement('li');item.textContent='第'+practiceState.session+'轮 · '+(result.checked_at||new Date().toISOString())+' · '+(practiceLabels[result.status]||result.status)+' · '+result.next_step;
+  const item=document.createElement('li');item.textContent='第'+practiceState.session+'轮 · '+(result.checked_at||new Date().toISOString())+' · '+(practiceLabels[result.status]||result.status)+' · '+practiceFeedback(result);
   $('practice-attempts').append(item);$('practice-attempts-panel').hidden=false;
-  const componentStates=Object.entries(result.components).map(([key,c])=>(key==='notebook'?'Notebook':'SQLite')+'：'+practiceLabels[c.status]);
-  $('practice-result').textContent=[(practiceLabels[result.status]||result.status)+'。'+result.next_step,...componentStates].join(' ');
+  $('practice-result').textContent=practiceFeedback(result);
   $('practice-result').className=result.passed?'state-pass':'state-mismatch';renderPracticeStates();
 }));
 $('practice-completion').addEventListener('click',()=>{
@@ -831,7 +837,7 @@ $('practice-completion-file').addEventListener('change',e=>action(null,async()=>
   const file=e.target.files[0];if(!file||file.size>2000000)throw Error('请选择小于2MB的完成物JSON');
   const completion=JSON.parse(await file.text());
   if(completion.kind!=='kehang-practice-completion'||completion.schema!==1||!Array.isArray(completion.attempts)||completion.attempts.length>100||completion.practice?.id!==spec.id)throw Error('完成物格式或实训身份不匹配，请核对当前资料与学生原件');
-  const verified=[];
+  const verified=[];let checked=0;
   for(const attempt of completion.attempts){
     if(epoch!==practiceState.epoch||serial!==practiceState.reviewEpoch)return;
     if(!attempt||attempt.practice_id!==spec.id)throw Error('完成物包含其他任务的提交，请核对原件');
@@ -839,10 +845,11 @@ $('practice-completion-file').addEventListener('change',e=>action(null,async()=>
     const safe=boundedPracticeSubmission(attempt.submission,spec);
     if(attempt.submission!==null&&!safe)throw Error('完成物含限定格式之外的数据，请让学生提交原始限定成果');
     const result=await api('/api/practice/check',{practice:spec,submission:safe});
-    verified.push('本次重新核验：'+(practiceLabels[result.status]||result.status)+'。'+result.next_step);
+    checked++;
+    verified.push((practiceLabels[result.status]||result.status)+' · '+practiceFeedback(result,true));
   }
   if(epoch!==practiceState.epoch||serial!==practiceState.reviewEpoch)return;
-  const intro=document.createElement('p');intro.textContent='已重新核验 '+verified.length+' 条历史记录中的可用成果。环境报告与阅读声明需分别核对，不作为数值成果通过依据。';box.append(intro);
+  const intro=document.createElement('p');intro.textContent='已重新核验 '+checked+' 条，共 '+verified.length+' 条记录。环境报告与阅读声明需分别核对，不作为数值成果通过依据。';box.append(intro);
   const list=document.createElement('ol');for(const text of verified){const li=document.createElement('li');li.textContent=text;list.append(li);}box.append(list);
 }));
 api('/api/practice').then(value=>{if(practiceState.epoch===0)renderPractice(value);}).catch(e=>{if(practiceState.epoch===0){$('practice-description').textContent='实训资料读取失败，请重新打开本页。';notice(e.message,true);}});

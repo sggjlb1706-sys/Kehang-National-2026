@@ -77,6 +77,35 @@ def submission_template(spec):
                 component_task_ids=spec['component_task_ids'].copy(),notebook=None,sqlite=None)
 
 
+def mismatch_hint(key, value):
+    # Only echo bounded counts/scores and the fixed labels from the exercise.
+    def difference(label, actual, expected, hint):
+        shown = str(actual) if abs(actual) < 10**9 else '超出练习范围的数值'
+        return f'{label}为 {shown}，应为 {expected}。{hint}'
+
+    if key == 'notebook':
+        for field, label, hint in [('rows','行数','检查是否读入了全部 CSV 数据。'),
+                                   ('array_sum','总分','对 score 列求和，检查是否重复筛选。')]:
+            if value[field] != EXPECTED[field]:
+                return difference(label, value[field], EXPECTED[field], hint)
+        totals = value['group_totals']
+        if totals.keys() != EXPECTED['group_totals'].keys():
+            return '分组应只有 A 和 B。请按 category 分组。'
+        for group, total in EXPECTED['group_totals'].items():
+            if totals[group] != total:
+                return difference(group+' 组合计', totals[group], total, '检查 groupby 后是否对 score 求和。')
+    else:
+        if len(value) != len(ROWS) or {row[0] for row in value} != {row[0] for row in ROWS}:
+            return '每组应各有一行。请检查 GROUP BY category 和筛选条件。'
+        for row, (group, count, total) in zip(value, ROWS):
+            if row[0] != group:
+                return '分组顺序应为 A、B。请用 ORDER BY category 升序排列。'
+            if row[1] != count:
+                return difference(group+' 组行数', row[1], count, '检查 COUNT(*) 和筛选条件。')
+            if row[2] != total:
+                return difference(group+' 组合计', row[2], total, '检查是否使用 SUM(score) 计算组内总分。')
+
+
 def check(spec,submission):
     validate_practice(spec)
     result=dict(practice_id=spec['id'],checked_at=datetime.now(timezone.utc).isoformat(),
@@ -106,12 +135,15 @@ def check(spec,submission):
         return state('invalid','SQLite结果须为[组名,整数计数,整数合计]的行数组，请按原模板重新导出。')
     for key,value,expected in [('notebook',nb,EXPECTED),('sqlite',sql,ROWS)]:
         status='missing' if value is None else ('pass' if value==expected else 'mismatch')
-        result['components'][key]=dict(status=status,expected=expected,
-            next_step={'missing':'先完成该项实际操作并导出结果。','mismatch':'回该项模板检查CSV、分组/排序和数值，复算后重新提交；保留本次记录。',
-                       'pass':'本项提交数值符合固定要求；另外保存实际操作文件及独立环境证据。'}[status])
+        hint = '本项提交数值符合固定要求，另存实际操作文件及环境证据。'
+        if status == 'missing':
+            hint = '先完成该项实际操作并导出结果。'
+        elif status == 'mismatch':
+            hint = mismatch_hint(key, value)
+        result['components'][key]=dict(status=status,expected=expected,next_step=hint)
     statuses=[item['status'] for item in result['components'].values()]
     if 'mismatch' in statuses:
-        return state('mismatch','结果有误：按下方对应组件重新计算并再次提交，保留本次错误记录。')
+        return state('mismatch','请回到练习文件复算，再导出成果重新提交。')
     if 'missing' in statuses:
         return state('missing','缺少部分成果：完成标明缺失的组件后重新提交。')
     result.update(status='pass',passed=True,next_step='两项成果数值符合要求。保存Notebook、CSV、SQLite文件和全部提交记录；分别完成两组件同目标环境复检后导出完成物。')
