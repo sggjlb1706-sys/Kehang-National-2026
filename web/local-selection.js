@@ -3,6 +3,12 @@
 const KehangTargets=(()=>{
   let taskId='',serial=0,fields={},selected={},loading=false;
   const status=text=>$('local-target-status').textContent=text;
+  function choose(field,id){
+    if(selected[field]!==id&&practiceEnvironmentKey()){
+      invalidatePracticeEnvironment();clearReports();
+    }
+    selected[field]=id;
+  }
   function render(){
     const host=$('local-target-fields');host.replaceChildren();
     for(const [field,meta] of Object.entries(fields)){
@@ -12,7 +18,7 @@ const KehangTargets=(()=>{
       const empty=document.createElement('option');empty.value='';empty.textContent=meta.required?'请选择…':'暂不选择';select.append(empty);
       for(const choice of meta.choices){const option=document.createElement('option');option.value=choice.id;option.textContent=choice.path;option.title=choice.source;select.append(option);}
       select.value=selected[field]||'';select.disabled=localState.running;
-      select.addEventListener('change',()=>{selected[field]=select.value;status('选择已更新；还没有开始检测。');});
+      select.addEventListener('change',()=>{choose(field,select.value);status('选择已更新；还没有开始检测。');});
       browse.type='button';browse.className='secondary';browse.textContent=meta.kind==='folder'||meta.kind==='jdk'?'选择目录…':'选择文件…';browse.disabled=localState.running;
       browse.addEventListener('click',()=>action(browse,async()=>{
         const requestSerial=serial,navigation=guided.navigationEpoch;
@@ -21,7 +27,7 @@ const KehangTargets=(()=>{
         if(requestSerial!==serial||navigation!==guided.navigationEpoch)return;
         if(!result.selected){status('已取消选择；未开始检测。');return;}
         if(!meta.choices.some(item=>item.id===result.selected.id))meta.choices.push(result.selected);
-        selected[field]=result.selected.id;render();$('local-field-'+field).focus();status('已选择；点击“开始本机检测”后才运行。');
+        choose(field,result.selected.id);render();$('local-field-'+field).focus();status('已选择；点击“开始本机检测”后才运行。');
       }));
       const controls=document.createElement('div');controls.className='local-target-controls';controls.append(select,browse);row.append(label,controls);host.append(row);
       if(meta.required&&!meta.choices.length){const hint=document.createElement('p');hint.className='muted';hint.textContent='尚未选择。可查找候选，或用文件窗口选择。';row.append(hint);}
