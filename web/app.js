@@ -493,7 +493,7 @@ function showRoute(route,step=0){
   }
   guided.navigationEpoch++;guided.route=route;
   if(route==='course'){guided.courseStep=step;guided.courseVisited=Math.max(guided.courseVisited,step);}
-  if(route==='practice'){guided.practiceStep=step;guided.practiceVisited=Math.max(guided.practiceVisited,step);}
+  if(route==='practice'){guided.practiceStep=step;guided.practiceVisited=Math.max(guided.practiceVisited,step);cacheProgress();}
   $('notice').hidden=true;renderGuide();
   if(interrupted)notice('本次检测未完成，已取消。');
   const title=route==='home'?$('welcome-title'):route==='selection'?$('selection-title'):route==='teacher'?$('teacher-heading'):route==='extensions'?$('extensions-title'):$('guide-title');
@@ -736,6 +736,7 @@ function boundedPracticeSubmission(value,spec){
 }
 function renderPracticeStates(){
   $('practice-parts').replaceChildren();
+  cacheProgress();
   const parts=['notebook','sqlite'].map(key=>{
     const item=practiceState.environment[key],label=key==='notebook'?'Notebook':'SQLite';
     if(!item)return label+'：无当前报告，请检测或导入';
@@ -754,6 +755,7 @@ function renderPracticeStates(){
 function renderPractice(value){
   if(practiceEnvironmentKey())clearReports();
   practiceState.session++;
+  $('practice-progress').textContent='';
   practiceState.practice=value.practice;practiceState.package=value.package;practiceState.courses=value.courses||null;
   practiceState.environment={};practiceState.reviewEpoch++;$('practice-teacher-review').replaceChildren();
   practiceState.current=null;practiceState.phase='尚未提交';practiceState.submissionEpoch++;$('practice-submission').value='';$('practice-read').checked=false;
@@ -930,7 +932,109 @@ $('practice-completion-file').addEventListener('change',e=>action(null,async()=>
   const intro=document.createElement('p');intro.textContent='已重新核验 '+checked+' 条，共 '+verified.length+' 条记录。环境报告与阅读声明需分别核对，不作为数值成果通过依据。';box.append(intro);
   const list=document.createElement('ol');for(const entry of verified){const li=document.createElement('li');li.append(entry);list.append(li);}box.append(list);
 }));
-api('/api/practice').then(value=>{if(practiceState.epoch===0)renderPractice(value);}).catch(e=>{if(practiceState.epoch===0){$('practice-description').textContent='实训资料读取失败，请重新打开本页。';notice(e.message,true);}});
+const progressKey='kehang.practice.v1';
+let restoreEpoch=0;
+function progressData(){
+  const {practice,session,attempts,current,phase}=practiceState;
+  return {kind:'kehang-progress',schema:1,practice_id:practice.id,material_version:practice.material_version,
+    dataset_sha256:practice.dataset_sha256,component_task_ids:practice.component_task_ids,
+    session,step:guided.practiceStep,reading:$('practice-read').checked,
+    pending:!current&&phase!=='尚未提交',
+    attempts:attempts.map(a=>({session:a.session,submission:a.submission}))};
+}
+function progressMessage(text){$('practice-progress').textContent=text;}
+function cacheProgress(){
+  restoreEpoch++;
+  try{
+    sessionStorage.removeItem(progressKey);
+    if(practiceState.practice&&(guided.practiceStep||practiceState.attempts.length||$('practice-read').checked))
+      sessionStorage.setItem(progressKey,JSON.stringify(progressData()));
+  }catch(error){progressMessage('浏览器无法暂存，刷新前请手动保存进度文件。');}
+}
+async function progressDigest(data){
+  const bytes=new TextEncoder().encode(JSON.stringify(data));
+  return [...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(n=>n.toString(16).padStart(2,'0')).join('');
+}
+$('practice-save').addEventListener('click',async()=>{
+  const serial=restoreEpoch;
+  try{
+    const data=progressData(),sha256=await progressDigest(data);
+    if(serial!==restoreEpoch)return;
+    save('Kehang-progress.json',{data,sha256});
+    progressMessage('已发起进度下载，请在下载列表确认 Kehang-progress.json 已保存。未核验的文件需重新选择。');
+  }catch(error){progressMessage('保存失败，当前进度仍在，请重试。');}
+});
+function replaceProgress(value){
+  practiceState.epoch++;
+  practiceState.attempts=[];$('practice-attempts').replaceChildren();$('practice-attempts-panel').hidden=true;
+  guided.practiceVisited=guided.practiceStep=0;
+  renderPractice(value);
+}
+async function restoreProgress(file,cached){
+  const serial=++restoreEpoch,spec=practiceState.practice,navigation=guided.navigationEpoch;
+  const active=()=>serial===restoreEpoch&&navigation===guided.navigationEpoch&&spec===practiceState.practice;
+  try{
+    let data;
+    if(file){
+      const packet=JSON.parse(await file.text());
+      data=packet.data;
+      if(packet.sha256!==await progressDigest(data))throw Error();
+    }else data=JSON.parse(cached);
+    if(!active())return;
+    const current=progressData();
+    for(const key of ['kind','schema','practice_id','material_version','dataset_sha256','component_task_ids'])
+      if(JSON.stringify(data[key])!==JSON.stringify(current[key]))throw Error();
+    if(!Number.isSafeInteger(data.session)||data.session<1||![0,1,2,3].includes(data.step)||
+       typeof data.reading!=='boolean'||typeof data.pending!=='boolean'||!Array.isArray(data.attempts))throw Error();
+    const attempts=[];
+    progressMessage('正在按当前规则重新核验进度…');
+    for(const row of data.attempts){
+      if(!Number.isSafeInteger(row.session)||row.session<(attempts.at(-1)?.session||1)||row.session>data.session)throw Error();
+      const submission=boundedPracticeSubmission(row.submission,spec);
+      if(!submission&&row.submission!==null)throw Error();
+      const result=await api('/api/practice/check',{practice:spec,submission});
+      if(!active())return;
+      if(!submission)result.next_step='未保留原值，无法重核。';
+      attempts.push({practice_id:spec.id,session:row.session,submission,submission_omitted:!submission,result});
+    }
+    if(file&&(current.attempts.length||current.reading||current.pending||Object.keys(practiceState.environment).length)&&
+       !confirm('恢复将替换当前实训进度并清空环境报告。需要保留现有进度请先取消并保存。继续恢复？')){
+      progressMessage('已取消恢复。');return;
+    }
+    replaceProgress(practiceState);
+    practiceState.session=data.session;
+    $('practice-read').checked=data.reading;
+    for(const attempt of attempts)appendAttempt(attempt);
+    const latest=attempts.at(-1);
+    if(data.pending)resetSubmission('请重新选择文件并核验');
+    else if(latest?.session===data.session&&latest.submission)displayAttempt(latest);
+    else renderPracticeStates();
+    showRoute('practice',data.step);
+    progressMessage('已恢复 '+attempts.length+' 条记录。请重新检测或导入环境报告。'+(data.pending?'未核验的文件请重新选择。':''));
+  }catch(error){
+    if(active())progressMessage('恢复失败，请检查进度文件、任务资料版本和本机服务。当前记录未替换。');
+  }
+}
+$('practice-load').addEventListener('click',()=>$('practice-restore').click());
+$('practice-restore').addEventListener('change',event=>{
+  const file=event.target.files[0];event.target.value='';
+  if(file)restoreProgress(file);
+});
+$('practice-clear').addEventListener('click',()=>{
+  if(!practiceState.practice||!confirm('清除本标签的实训记录、阅读声明和环境结果？下载的文件仍会保留。'))return;
+  replaceProgress(practiceState);practiceState.session=1;
+  showRoute('practice',0);progressMessage('本标签的实训进度已清除。');
+});
+api('/api/practice').then(value=>{
+  if(practiceState.epoch!==0)return;
+  let cached;
+  try{
+    if(performance.getEntriesByType('navigation')[0]?.type==='reload'&&!courseFromURL)
+      cached=sessionStorage.getItem(progressKey);
+  }catch(error){}
+  renderPractice(value);
+  if(cached)restoreProgress(null,cached);
+}).catch(e=>{if(practiceState.epoch===0){$('practice-description').textContent='实训资料读取失败，请重新打开本页。';notice(e.message,true);}});
 Object.assign(names,{'torch:import':'PyTorch 实际导入','torch:cpu':'固定 CPU 张量','torch:cuda-build':'框架 CUDA 构建','torch:gpu-available':'GPU 可用性','torch:gpu-identity':'GPU 设备身份','torch:gpu-run':'实际 GPU 张量','host:virtualization':'宿主虚拟化条件','vm:software':'所选虚拟化软件','vm:instance':'所选虚拟机实例','vm:running':'实例运行证据','guest:identity':'来宾身份','guest:linux':'Linux 系统证据','guest:run':'来宾固定程序'});
 api('/api/catalog').then(catalog=>{for(const item of catalog){
   const d=document.createElement('div');d.className='catalog-item';const h=document.createElement('h3');h.textContent=item.label;
