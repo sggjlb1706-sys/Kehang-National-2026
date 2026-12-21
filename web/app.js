@@ -236,6 +236,11 @@ function render(a){
 function validateSelectedReport(spec,report){
   if(!report||typeof report!=='object'||report.share_only)throw Error('请选择原始采集报告；脱敏分享副本不能导入');
   const samePath=(a,b)=>typeof a==='string'&&typeof b==='string'&&a.replaceAll('/','\\').replace(/\\+$/,'').toLowerCase()===b.replaceAll('/','\\').replace(/\\+$/,'').toLowerCase();
+  if(practiceEnvironmentKey()){
+    const target=KehangTargets.path('target'),kernel=KehangTargets.path('kernel_spec');
+    if((target&&!samePath(target,report.target?.requested))||(kernel&&!samePath(kernel,report.facts?.kernel?.spec_path)))
+      throw Error('与本机选择的目标或内核不同，请先清空选择或重新初检');
+  }
   if($('target').value.trim()&&!samePath($('target').value.trim(),report.target?.requested))throw Error('报告与当前选择的目标不同，请重新初检');
   const fields=spec.scenario==='notebook-data'?[['kernel-spec',report.facts?.kernel?.spec_path]]:spec.scenario.startsWith('dsh-')?[['dsh-workspace',report.facts?.workspace?.requested],...(spec.scenario==='dsh-cli'?[['dsh-package',report.facts?.installation?.package_json]]:[])]:[];
   for(const [id,value] of fields)if($(id).value.trim()&&!samePath($(id).value.trim(),value))throw Error('报告与当前所选组件不同，请重新初检');
@@ -372,7 +377,7 @@ function renderLocalEnvironments(){
     const status=document.createElement('span');status.textContent=item.error?'未完成 · 未知':item.analysis.passed?'本课程检查通过':'需要处理或确认';
     status.className=item.analysis?.passed?'state-pass':'state-unknown';
     const button=document.createElement('button');button.className='secondary';button.textContent=item.id===localState.selected?.id?'当前查看':'查看这个环境';
-    button.disabled=localState.running;button.setAttribute('aria-pressed',String(item.id===localState.selected?.id));
+    button.disabled=localState.running||item.id===localState.selected?.id;button.setAttribute('aria-pressed',String(item.id===localState.selected?.id));
     button.addEventListener('click',()=>action(button,()=>selectLocal(item)));
     row.append(path,status,button);$('local-environments').append(row);
   }
@@ -488,9 +493,7 @@ function syncCollector(){
 
 function showRoute(route,step=0){
   const interrupted=localState.running&&(route!=='course'||step!==2);
-  if(interrupted){
-    resetLocal();
-  }
+  if(interrupted)resetLocal();
   guided.navigationEpoch++;guided.route=route;
   if(route==='course'){guided.courseStep=step;guided.courseVisited=Math.max(guided.courseVisited,step);}
   if(route==='practice'){guided.practiceStep=step;guided.practiceVisited=Math.max(guided.practiceVisited,step);cacheProgress();}
@@ -571,11 +574,14 @@ function renderGuide(){
       $('review-hint').textContent=state.after?'已对同一目标再次检测，下面分别列出结果与变化。':state.analysis?.passed?'这个环境已满足本次课程检查要求。需要时可再检测一次。':'查看具体差异和处理指引；处理后点击“重新检测当前环境”。';
       if(index===3)next.textContent='返回选课';
     }
-    if(practiceState.environment[practiceEnvironmentKey()]?.interrupted&&state.before)
-      $('review-hint').textContent='本次未完成。以下为上次报告，请重新检测或导入。';
+    if(practiceState.environment[practiceEnvironmentKey()]?.interrupted&&state.before){
+      $('review-title').textContent='本次未完成，以下为上次报告';
+      $('review-hint').textContent='请重新检测或导入。';
+      $('progress-recheck').textContent='③ 本次未完成';
+    }
   }else if(practice){
     next.textContent=['下一步：准备环境 →','下一步：下载并跟做 →','下一步：提交成果 →','返回学习首页'][index];
-    next.disabled=index<3&&!practiceState.practice;
+    next.disabled=index<3&&(!practiceState.practice||restoringCache);
   }
   document.dispatchEvent(new Event('kehang-context'));
 }
@@ -753,7 +759,8 @@ function renderPracticeStates(){
   renderGuide();
 }
 function renderPractice(value){
-  if(practiceEnvironmentKey())clearReports();
+  if(value!==practiceState&&practiceState.session)restoringCache=false;
+  if(practiceEnvironmentKey()){clearTask();KehangTargets.reset();}
   practiceState.session++;
   $('practice-progress').textContent='';
   practiceState.practice=value.practice;practiceState.package=value.package;practiceState.courses=value.courses||null;
@@ -933,7 +940,7 @@ $('practice-completion-file').addEventListener('change',e=>action(null,async()=>
   const list=document.createElement('ol');for(const entry of verified){const li=document.createElement('li');li.append(entry);list.append(li);}box.append(list);
 }));
 const progressKey='kehang.practice.v1';
-let restoreEpoch=0;
+let restoreEpoch=0,restoringCache=false;
 function progressData(){
   const {practice,session,attempts,current,phase}=practiceState;
   return {kind:'kehang-progress',schema:1,practice_id:practice.id,material_version:practice.material_version,
@@ -945,6 +952,7 @@ function progressData(){
 function progressMessage(text){$('practice-progress').textContent=text;}
 function cacheProgress(){
   restoreEpoch++;
+  if(restoringCache)return;
   try{
     sessionStorage.removeItem(progressKey);
     if(practiceState.practice&&(guided.practiceStep||practiceState.attempts.length||$('practice-read').checked))
@@ -956,6 +964,7 @@ async function progressDigest(data){
   return [...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(n=>n.toString(16).padStart(2,'0')).join('');
 }
 $('practice-save').addEventListener('click',async()=>{
+  if(restoringCache)return progressMessage('请先刷新并完成恢复。');
   const serial=restoreEpoch;
   try{
     const data=progressData(),sha256=await progressDigest(data);
@@ -965,6 +974,7 @@ $('practice-save').addEventListener('click',async()=>{
   }catch(error){progressMessage('保存失败，当前进度仍在，请重试。');}
 });
 function replaceProgress(value){
+  restoringCache=false;
   practiceState.epoch++;
   practiceState.attempts=[];$('practice-attempts').replaceChildren();$('practice-attempts-panel').hidden=true;
   guided.practiceVisited=guided.practiceStep=0;
@@ -1012,7 +1022,7 @@ async function restoreProgress(file,cached){
     showRoute('practice',data.step);
     progressMessage('已恢复 '+attempts.length+' 条记录。请重新检测或导入环境报告。'+(data.pending?'未核验的文件请重新选择。':''));
   }catch(error){
-    if(active())progressMessage('恢复失败，请检查进度文件、任务资料版本和本机服务。当前记录未替换。');
+    if(active())progressMessage(file?'恢复失败，请检查进度文件、任务资料版本和本机服务。当前记录未替换。':'恢复失败，原暂存仍在。请检查本机服务后刷新重试，或清除后开始新实训。');
   }
 }
 $('practice-load').addEventListener('click',()=>$('practice-restore').click());
@@ -1032,8 +1042,12 @@ api('/api/practice').then(value=>{
     if(performance.getEntriesByType('navigation')[0]?.type==='reload'&&!courseFromURL)
       cached=sessionStorage.getItem(progressKey);
   }catch(error){}
+  restoringCache=!!cached;
   renderPractice(value);
-  if(cached)restoreProgress(null,cached);
+  if(cached){
+    showRoute('practice',0);
+    restoreProgress(null,cached);
+  }
 }).catch(e=>{if(practiceState.epoch===0){$('practice-description').textContent='实训资料读取失败，请重新打开本页。';notice(e.message,true);}});
 Object.assign(names,{'torch:import':'PyTorch 实际导入','torch:cpu':'固定 CPU 张量','torch:cuda-build':'框架 CUDA 构建','torch:gpu-available':'GPU 可用性','torch:gpu-identity':'GPU 设备身份','torch:gpu-run':'实际 GPU 张量','host:virtualization':'宿主虚拟化条件','vm:software':'所选虚拟化软件','vm:instance':'所选虚拟机实例','vm:running':'实例运行证据','guest:identity':'来宾身份','guest:linux':'Linux 系统证据','guest:run':'来宾固定程序'});
 api('/api/catalog').then(catalog=>{for(const item of catalog){

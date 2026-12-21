@@ -166,7 +166,7 @@ def explanation(current, previous=None):
             continue
         old = previous[key] if prior['components'] else None
         value, expected = current[key], item['expected']
-        details = ['数值正确' if status == 'pass' else item['next_step']]
+        details = ['数值正确'] if status == 'pass' else []
 
         def compare(label, actual, target, last):
             if abs(actual) >= 10**9:
@@ -192,6 +192,8 @@ def explanation(current, previous=None):
                     for index, label, target in [(1, '组行数', count), (2, '组合计', total)]:
                         compare(group+' '+label, rows[0][index], target,
                                 earlier[0][index] if len(earlier) == 1 else None)
+        if status == 'mismatch' and not any('实际' in line for line in details):
+            details.insert(0, item['next_step'].rstrip('。'))
         summary[title] = '。'.join(details)
     summary['范围'] = '未读取 SQL 源码，MAX 只能作为排查方向。'
     return summary

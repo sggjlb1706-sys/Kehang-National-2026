@@ -68,5 +68,11 @@ const KehangTargets=(()=>{
     if(state.task.scenario==='vm-linux'){options.vm_uuid=$('local-vm-uuid').value.trim();options.host_only=$('local-host-only').checked;}
     return {selections,options};
   }
-  sync();return Object.freeze({sync,request,render});
+  function reset(){
+    serial++;taskId='';fields={};selected={};loading=false;status('');render();
+  }
+  function path(field){
+    if(taskId===state.task?.id)return fields[field]?.choices.find(item=>item.id===selected[field])?.path;
+  }
+  sync();return Object.freeze({sync,request,render,reset,path});
 })();
