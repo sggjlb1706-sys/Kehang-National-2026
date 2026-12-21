@@ -1,0 +1,28 @@
+{
+  "file": "web/python-demo.js",
+  "previous": "2c10a67b3eb513b37d3f5625a40bef50fe3d3335347d18d6947c8874ab960ee9",
+  "revision": "0c1e8bf960a09b389fbccec45e723acabea98f029fa38fdc866d177d6d698023",
+  "edits": [
+    [
+      "这是 Oracle 手册中的导入步骤。",
+      "课航按 Oracle 手册示意导入步骤。"
+    ],
+    [
+      "这是 Jupyter 官方手册的文件页。",
+      "课航按 Jupyter 手册示意文件页。"
+    ],
+    [
+      "在官方示例的菜单栏里找到 Kernel。",
+      "在课航示意图中找到 Kernel 菜单。"
+    ],
+    [
+      "图中是 Python 手册的示例。",
+      "课航按 Python 手册绘制示例。"
+    ],
+    [
+      "画面取自官网，CUDA 13.2 仅供示范。",
+      "课航按官网选项绘图，CUDA 13.2 仅供示范。"
+    ]
+  ],
+  "byte_reverse_match": true
+}

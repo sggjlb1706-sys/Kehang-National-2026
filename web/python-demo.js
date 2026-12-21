@@ -93,7 +93,7 @@ const CoursePlayer=(()=>{
         cmd('找到 JDK 根目录','对照安装位置，找到 javac.exe。检测时选择 bin 的上一级目录。','where.exe javac','路径示例　…\\jdk-21…\\bin\\javac.exe');
       }else{
         picture(2,'site','ova',[483,98,358,90,1.65],'导入老师提供的 OVA',
-          '这是 Oracle 手册中的导入步骤。打开管理器，点 Home → Import，选择老师给的 .ova，核对设置和磁盘空间后导入。','查看导入步骤','ova').pointOnly=true;
+          '课航按 Oracle 手册示意导入步骤。打开管理器，点 Home → Import，选择老师给的 .ova，核对设置和磁盘空间后导入。','查看导入步骤','ova').pointOnly=true;
         cmd('找到虚拟机的编号','在 PowerShell 用安装目录中的 VBoxManage 列出已登记实例。找到课程虚拟机，记下花括号中的完整 UUID。',
           '& "C:\\Program Files\\Oracle\\VirtualBox\\VBoxManage.exe" list vms','示例　"ClassLinux" {…实例 UUID…}');
       }
@@ -116,12 +116,12 @@ const CoursePlayer=(()=>{
           python+' -m ipykernel install --user --name kehang-data --display-name "Course Data"\n.\\.venv\\Scripts\\jupyter.exe kernelspec list','本课要选该目录中的 kernel.json');
         cmd('启动 Notebook','在同一个 PowerShell 中启动，保留窗口。浏览器打开后再新建笔记本。',python+' -m notebook','浏览器将进入 Notebook 文件页');
         picture(2,'desk','dashboard',[569,60,32,19,2.7],'点 New 新建笔记本',
-          '这是 Jupyter 官方手册的文件页。点 New，选择 Notebook。如果出现内核选择窗口，选刚注册的 Course Data。','New','nbHelp');
+          '课航按 Jupyter 手册示意文件页。点 New，选择 Notebook。如果出现内核选择窗口，选刚注册的 Course Data。','New','nbHelp');
         picture(2,'cell','cell',[190,42,43,23,1.12],'确认正在用哪个内核',
-          '在官方示例的菜单栏里找到 Kernel。要切换时点 Kernel → Change Kernel，选择 Course Data。','Kernel','nbHelp');
+          '在课航示意图中找到 Kernel 菜单。要切换时点 Kernel → Change Kernel，选择 Course Data。','Kernel','nbHelp');
       }else if(key==='sqlite'){
         picture(2,'site','sqlite',[338,355,333,50,1.65],'Python 自带 sqlite3 接口',
-          '图中是 Python 手册的示例。这里无需额外安装数据库服务器。课程要用专用练习库，不要照抄手册里的 tutorial.db。','查看 sqlite3 模块','sqlite').pointOnly=true;
+          '课航按 Python 手册绘制示例。这里无需额外安装数据库服务器。课程要用专用练习库，不要照抄手册里的 tutorial.db。','查看 sqlite3 模块','sqlite').pointOnly=true;
         cmd('查看 SQLite 版本','在 PowerShell 输入这一行，课程要求 SQLite 至少 3.35。再回到课航准备用于本课的练习库。',
           'python -c "import sqlite3; print(sqlite3.sqlite_version)"','示例　3.45.3');
         cmd('找到工具 Python 的完整路径','如果课航工具包没有独立运行时，稍后填写下方命令在你电脑上输出的路径。',
@@ -132,7 +132,7 @@ const CoursePlayer=(()=>{
           '在 PyTorch 官网选择 Stable、Windows、Pip、Python。下一行 Compute Platform 决定安装哪种计算版本。','Windows','torch');
         picture(2,'site',gpu?'torch-cuda':'torch-cpu',gpu?[543,351,96,58,1.55]:[994,361,70,38,1.65],
           gpu?'按设备和驱动选择 CUDA':'点选 CPU',
-          gpu?'画面取自官网，CUDA 13.2 仅供示范。先确认显卡和驱动支持哪一档，再按自己页面生成的命令操作。':'点 Compute Platform 最右侧的 CPU。下方命令会切换为 CPU 版本。','选择计算平台','torch');
+          gpu?'课航按官网选项绘图，CUDA 13.2 仅供示范。先确认显卡和驱动支持哪一档，再按自己页面生成的命令操作。':'点 Compute Platform 最右侧的 CPU。下方命令会切换为 CPU 版本。','选择计算平台','torch');
         cmd('安装到刚建好的 .venv',gpu?'用项目 Python 替换官网的 pip3。下方地址来自取景时的示例，实际请使用适配你设备的官网参数。':'用项目 Python 安装 CPU 版 torch。本例明确指定官方 CPU 包来源。',
           python+' -m pip install torch --index-url https://download.pytorch.org/whl/'+(gpu?'cu132':'cpu'),'安装结束，确认没有报错再继续');
         cmd('检查 torch 能否导入',gpu?'这里只展示查看版本的命令。实际 GPU 运算需在正式检测里由你另行授权。':'版本至少为 2.2。能导入后，还需由课航验证固定的 CPU 张量运算。',

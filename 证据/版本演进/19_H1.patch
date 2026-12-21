@@ -1,0 +1,177 @@
+diff --git a/campuslab/local_check.py b/campuslab/local_check.py
+index 54114d09c25669dd358f16a2295552c57ee25257..8fcd39805481b73c191bc7332bdd509902211cf4 100644
+--- a/campuslab/local_check.py
++++ b/campuslab/local_check.py
+@@ -10,7 +10,6 @@ import tempfile
+ import threading
+ import time
+ 
+-from .launcher import discover_python
+ from .rules import absolute, analyze, compare, validate_task
+ from .owned_process import OwnedProcess
+ from .local_targets import FIELDS, TargetStore
+@@ -59,9 +58,8 @@ class LocalCheckService:
+     def __init__(self, discover=None, runner=None):
+         self.token = secrets.token_hex(32)
+         self.available = platform.system() == 'Windows'
+-        self.discover = discover or (lambda: discover_python(ROOT))
+         self.runner = runner
+-        self.targets = TargetStore()
++        self.targets = TargetStore(python_discovery=discover)
+         self.lock = threading.RLock()
+         self.jobs = {}
+         self.active = None
+@@ -79,7 +77,9 @@ class LocalCheckService:
+     def start(self, body):
+         recheck_fields = {'task', 'consent', 'previous_job', 'target_id'}
+         recheck_body = recheck_fields <= set(body) <= recheck_fields | {'execution_consent', 'execution'}
+-        if set(body) not in ({'task', 'consent'}, {'task', 'consent', 'selections', 'options'}) and not recheck_body:
++        if set(body) == {'task', 'consent'}:
++            raise ValueError('请先选择当前课程的检测目标')
++        if set(body) != {'task', 'consent', 'selections', 'options'} and not recheck_body:
+             raise ValueError('本机检测只接受固定任务和本次点击同意')
+         spec = deepcopy(validate_task(body['task']))
+         if spec['scenario'] not in FIELDS or body['consent'] is not True or not self.available:
+@@ -107,10 +107,8 @@ class LocalCheckService:
+                     previous['options'] = dict(previous.get('options', {}), **execution)
+                 if any(previous.get('options', {}).get(k) for k in ('gpu_run', 'infer')) and body.get('execution_consent') is not True:
+                     raise ValueError('本次复检需要重新同意实际 GPU 计算或模型推理')
+-            elif 'selections' in body:
++            else:
+                 selected = self.targets.resolve(spec, body['selections'], body['options'])
+-            elif spec['scenario'] != 'python-basics':
+-                raise ValueError('请先选择当前课程的检测目标')
+             while len(self.jobs) >= MAX_JOBS:
+                 del self.jobs[next(iter(self.jobs))]
+             identity = secrets.token_hex(16)
+@@ -157,31 +155,12 @@ class LocalCheckService:
+ 
+     def _work(self, job, previous, selected):
+         try:
++            # Discovery only populates the chooser. A job owns exactly one confirmed target.
+             if previous:
+                 choices = [(previous['target'], previous['source'], previous.get('options', {}))]
+-            elif selected:
++            else:
+                 options = dict(selected)
+                 choices = [(options.pop('target'), '本人确认的课程目标', options)]
+-            else:
+-                choices, seen = [], set()
+-                for target, source in self.discover():
+-                    if job['cancel'].is_set():
+-                        break
+-                    try:
+-                        key = absolute(target)
+-                        path = Path(target).resolve()
+-                        # Never test another downloaded tool's embedded runtime either.
+-                        if path.name.lower() not in ('python.exe', 'python3.exe') or (path.parent / '.campuslab-tool-runtime').exists():
+-                            continue
+-                        if key in seen:
+-                            continue
+-                        seen.add(key)
+-                        choices.append((target, source, {}))
+-                    except (ValueError, OSError):
+-                        continue
+-                with self.lock:
+-                    job['limited'] = len(choices) > MAX_CANDIDATES
+-                choices = choices[:MAX_CANDIDATES]
+             with self.lock:
+                 job['total'] = len(choices)
+             for target, source, options in choices:
+diff --git a/campuslab/local_targets.py b/campuslab/local_targets.py
+index 1fd8ff99088b12689489c5a6d4af141dd23157b0..f67a8503639898c2ba98edff9379c9be57d2634c 100644
+--- a/campuslab/local_targets.py
++++ b/campuslab/local_targets.py
+@@ -31,7 +31,7 @@ FIELDS = {
+     'vm-linux': dict(target=dict(label='虚拟化程序 VBoxManage.exe / vmrun.exe', kind='vm', required=True), vm_id=dict(label='VMware 实例 .vmx（VirtualBox 可在下方填 UUID）', kind='vmx', required=False), guest_report=dict(label='同任务同实例的来宾报告（可选）', kind='json', required=False)),
+ }
+ NOTES = {
+-    'python-basics': '检查所选 Python 的版本、requests 与固定导入。也可直接检测已登记的 Python。',
++    'python-basics': '查找候选只列出路径。选定一个 Python 后，点“开始本机检测”检查版本和 requests。',
+     'node-basics': '使用所选 node.exe 和同目录 npm，运行已有固定检查。',
+     'java-jdk': '核对同源 java / javac，在临时目录编译并运行固定 Java 程序。',
+     'notebook-data': '实际启动你选定的内核，核对解释器并完成固定数据计算；随后关闭本次内核。',
+@@ -123,7 +123,8 @@ def choose_native(field):
+ 
+ 
+ class TargetStore:
+-    def __init__(self):
++    def __init__(self, python_discovery=None):
++        self.python_discovery = python_discovery
+         self.entries = {}
+         self.lock = threading.RLock()
+         self.picker_lock = threading.Lock()
+@@ -153,7 +154,7 @@ class TargetStore:
+         value = self.configuration(spec)
+         for field, meta in value['fields'].items():
+             choices = []
+-            if meta['kind'] == 'python': choices = python_choices()
++            if meta['kind'] == 'python': choices = (self.python_discovery or python_choices)()
+             elif meta['kind'] == 'node':
+                 found = shutil.which('node.exe')
+                 if found: choices = [(found, 'PATH 候选')]
+diff --git a/web/app.js b/web/app.js
+index 237034cc34fc3705dfb9b81d3a74345c53c868db..9df7e7cad49a6594258d865a5d2d6b2dede5f697 100644
+--- a/web/app.js
++++ b/web/app.js
+@@ -654,7 +654,10 @@ for(const id of ['home-link','back-home','teacher-home','home-nav'])$(id).addEve
+ $('local-course-entry').addEventListener('click',()=>showRoute('course',2));
+ $('teacher-nav').addEventListener('click',()=>{guided.fromPractice=false;showRoute('teacher');});
+ $('choose-course').addEventListener('click',()=>{guided.fromPractice=false;showRoute('course',0);});
+-$('start-python').addEventListener('click',e=>action(e.target,()=>startLocal()));
++$('start-python').addEventListener('click',()=>{
++  showRoute('course',2);
++  ($('local-field-target')||$('local-discover')).focus();
++});
+ $('start-practice').addEventListener('click',()=>showRoute('practice',0));
+ $('back-practice').addEventListener('click',()=>showRoute('practice',1));
+ $('import-entry').addEventListener('click',()=>{guided.fromPractice=false;showRoute('course',0);$('student-import').open=true;$('student-import').scrollIntoView({block:'nearest'});});
+@@ -712,7 +715,15 @@ function preparationCommand(module,argument,value){
+     '& '+ps(runner)+' -B -m '+module+' '+argument+' '+ps(value)+(module==='campuslab.dsh_course'?' --task '+ps(root+'\\task.json'):''),
+     "if ($LASTEXITCODE -ne 0) { throw '准备未完成，已有文件不覆盖' }"].join('\n');
+ }
+-$('prepare-sqlite').addEventListener('click',()=>{try{$('prepare-script').textContent=preparationCommand('campuslab.sqlite_course','--prepare-demo',requirePath($('target').value.trim(),'新演示数据库'));}catch(e){notice(e.message,true);}});
++function clearPreparationScript(){$('prepare-script').textContent='';}
++for(const id of ['tool-dir','tool-python','target'])$(id).addEventListener('input',clearPreparationScript);
++$('prepare-sqlite').addEventListener('click',()=>{
++  clearPreparationScript();
++  try{
++    const database=requirePath($('target').value.trim(),'新演示数据库');
++    $('prepare-script').textContent=preparationCommand('campuslab.sqlite_course','--prepare-demo',database);
++  }catch(e){notice(e.message,true);}
++});
+ $('prepare-dsh').addEventListener('click',()=>{try{$('prepare-script').textContent=preparationCommand('campuslab.dsh_course','--prepare-workspace',requirePath($('dsh-workspace').value.trim(),'新练习目录'));}catch(e){notice(e.message,true);}});
+ async function routes(){
+   if(!state.task)return;
+diff --git a/web/index.html b/web/index.html
+index d734da3b6efff2239a3760e1af2b79a69395103c..249b27c8442d6504268063366dc9efae6fcc3166 100644
+--- a/web/index.html
++++ b/web/index.html
+@@ -38,7 +38,7 @@
+         <button id="environment-help" class="text-button" hidden>环境诊断与提示 →</button>
+       </div>
+       <section id="preparation"><h2 id="prepare-title">先准备好要用的软件</h2><p id="prepare-intro">按课程要求准备，再检查实际使用的环境。</p><div id="prepare-summary" class="requirements"></div>
+-        <div id="python-quick-check" class="python-quick-check" hidden><div><strong>已经装好 Python？</strong><p>直接检查本机版本和基础依赖，结果会自动回到这里。</p></div><button id="start-python">检测本机 Python →</button></div>
++        <div id="python-quick-check" class="python-quick-check" hidden><div><strong>已经装好 Python？</strong><p>先选择上课用的 Python，确认后只检查这一项。</p></div><button id="start-python">选择课程 Python →</button></div>
+         <button id="local-course-entry" hidden>选择目标并检测 →</button>
+         <p id="web-course-note" class="muted" hidden>这门课是网页提问练习，没有适用的本机环境检测。请按下方学习步骤进入 DeepSeek 官方网页；本人记录与成果核对不代表登录或模型连接证明。</p>
+         <label for="prepared">你的电脑准备到哪一步了？</label><select id="prepared"><option value="unsure">不确定，先看看需要什么</option><option value="missing">还没安装，需要操作指引</option><option value="installed">已经安装，准备检测</option></select><p id="prepared-hint" class="muted"></p>
+diff --git a/web/local-selection.js b/web/local-selection.js
+index 51e96fc8973bc8b4d12d515d284e7a30678bc6c1..e493f5c50ae0a90b20369824da8f08a8a1df3118 100644
+--- a/web/local-selection.js
++++ b/web/local-selection.js
+@@ -65,8 +65,12 @@ const KehangTargets=(()=>{
+   function request(){
+     if(loading)throw Error('选择项正在读取，请稍候。');
+     const selections=Object.fromEntries(Object.entries(selected).filter(([,value])=>value));
+-    // Preserve the existing Python multi-environment discovery path as an option.
+-    if(state.task.scenario==='python-basics'&&!selections.target)return {};
++    if(state.task.scenario==='python-basics'&&!selections.target){
++      const message='请先选择课程 Python。可以点“查找本机候选”，或点“选择文件”找到 python.exe。';
++      status(message);
++      ($('local-field-target')||$('local-discover')).focus();
++      throw Error(message);
++    }
+     for(const [field,meta] of Object.entries(fields))if(meta.required&&!selections[field]){document.getElementById('local-field-'+field)?.focus();throw Error('请先选择'+meta.label);}
+     const options={};
+     if(state.task.scenario==='pytorch-gpu')options.gpu_run=$('local-gpu').checked;

@@ -1,0 +1,941 @@
+{
+  "release": "J1-R2",
+  "J1_source_manifest": "23bc1817c01cd2d43e36e9e9107e08ccb3d3d08ea632d4288bf977b4bea58cbd",
+  "base": "e2dae24544f660690d3ed52aa2d52814c6c98d6c",
+  "directory_hash": "6570ca593da7523f7e7424330aaaec1fe0b3362ae2df8edc5ee85099fe678c50",
+  "mode": "评审源码",
+  "files": {
+    ".env.example": {
+      "用途": "J1 启动、工具与测试",
+      "sha256": "38b28090fc8806de788d0ea3902feac4e59b91d6afb867559b606308c5593472"
+    },
+    ".gitattributes": {
+      "用途": "R2 版本核对及图稿",
+      "sha256": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da"
+    },
+    ".gitignore": {
+      "用途": "R2 版本核对及图稿",
+      "sha256": "751db13e63ea1534c8fdd74f698143ab0797b3eb98ff40ea12fdccfa4a32c3b1"
+    },
+    "00_先读导览.html": {
+      "用途": "本轮导览与说明",
+      "sha256": "6dcfb8825d6a9fcf201d51f5e4ead706b2ff71f8fd7fd585206ebc510f9afc28"
+    },
+    "DEPENDENCIES.md": {
+      "用途": "J1 启动、工具与测试",
+      "sha256": "9f1af6d22c91f8d43b15b09333ca5e66f8539017fb982fcd2ac51b2b403931e6"
+    },
+    "README.md": {
+      "用途": "本轮导览与说明",
+      "sha256": "60a17d5ea84f4e8bd6d5f32fe72e7902ae13c030866412959a63787e0660f4a6"
+    },
+    "Start-Web.ps1": {
+      "用途": "J1 启动、工具与测试",
+      "sha256": "c32efe68b05a795b82ed6635ea4cd1b5fa74e5c871ff6c277351708892082d4c"
+    },
+    "Start.cmd": {
+      "用途": "J1 启动、工具与测试",
+      "sha256": "aaef97e412acf29987c1c0faba1950a4c9ed97600130a56fc408e430b119d5cc"
+    },
+    "THIRD_PARTY_NOTICES.md": {
+      "用途": "J1 启动、工具与测试",
+      "sha256": "d71271e2cc8cf03e95fc9117baa615b97389ebad64fe0f4ae2aab90f01f48177"
+    },
+    "campuslab/__init__.py": {
+      "用途": "J1 服务与课程数据",
+      "sha256": "3cbe4563ec75ae5207d8d0f01d1f512eaeb749b460c8da7d6d40d2c2ed1751cb"
+    },
+    "campuslab/ai_course.py": {
+      "用途": "J1 服务与课程数据",
+      "sha256": "d1472c60b8699ba4d2066052fa5f60c2bd042936687936514bf138a4c4026979"
+    },
+    "campuslab/ai_probe.py": {
+      "用途": "J1 服务与课程数据",
+      "sha256": "8e2f544d8d66aeb4194b12b908e01d4843b2faf562037af687a520b6beeeebca"
+    },
+    "campuslab/chat.py": {
+      "用途": "J1 服务与课程数据",
+      "sha256": "9fb7185de57730e8080b7a9527fdd2ff6c39e500877aa2a3c786363cba77f7da"
+    },
+    "campuslab/collect.py": {
+      "用途": "J1 服务与课程数据",
+      "sha256": "a8f4567c39ad58f993c46546bafeea8e51cf51134820fa4c9679a9967090bf3a"
+    },
+    "campuslab/courses.py": {
+      "用途": "J1 服务与课程数据",
+      "sha256": "b53fe99ecdb91ab7d99845d665db892daa7809089224025972f3dabdc4c59690"
+    },
+    "campuslab/data/notebook_scores.csv": {
+      "用途": "J1 服务与课程数据",
+      "sha256": "37039948a897bcc319d0ca03d3c775fd1c09bb1a82a33adf43c0ad02baf51e7d"
+    },
+    "campuslab/data/practice/01_Notebook练习.ipynb": {
+      "用途": "J1 服务与课程数据",
+      "sha256": "769224ae5d3c30e74530dfe1ec7d0990a88a10cbea4b67260abe6015864ec951"
+    },
+    "campuslab/data/practice/02_SQLite练习.py": {
+      "用途": "J1 服务与课程数据",
+      "sha256": "7a979bda6fffc11ff5f24069d2be80ace842dd8a4ede475b1b65b7817cc2a16c"
+    },
+    "campuslab/data/practice/README.md": {
+      "用途": "J1 服务与课程数据",
+      "sha256": "54b56976f2c5dc1b19f5e79ef58f9eac958970e78bcc5e51ec005602f8c80700"
+    },
+    "campuslab/diagnosis.py": {
+      "用途": "J1 服务与课程数据",
+      "sha256": "d4c8dfbd6e95416516599a8ccb5c7cbe30496c8d5bd24890ff9a76791f5fdec1"
+    },
+    "campuslab/dsh_course.py": {
+      "用途": "J1 服务与课程数据",
+      "sha256": "f472ec7872a108f25d694bce02073d0ad2c6b861c71f5ab88f8dc5f3e4db60af"
+    },
+    "campuslab/environment.py": {
+      "用途": "J1 服务与课程数据",
+      "sha256": "b1650ad694fa9c3ae13165d3d5b87495519a3c362f4913c67adf60c734a41d05"
+    },
+    "campuslab/extensions.py": {
+      "用途": "J1 服务与课程数据",
+      "sha256": "0eda50e4b051e44918c3271c509d97ad93ec6d3c532e8765ea64fb82cfac8fe9"
+    },
+    "campuslab/guest_probe.py": {
+      "用途": "J1 服务与课程数据",
+      "sha256": "edabe7c83bb2b9584b4b886e4f2420bb542e961a2f1a7f36d9c44d460b5b24f6"
+    },
+    "campuslab/guidance.py": {
+      "用途": "J1 服务与课程数据",
+      "sha256": "3c661236d37f4adb803892b2e05f7f933467eb3e76e67d8a57766039a37b09cc"
+    },
+    "campuslab/java_course.py": {
+      "用途": "J1 服务与课程数据",
+      "sha256": "b60a785485918cd9d1aadec2fc1188ff574d0f29fe7704d555c1579a32e31178"
+    },
+    "campuslab/launcher.py": {
+      "用途": "J1 服务与课程数据",
+      "sha256": "ddb32073fd213c456a1e2dfaaf612e8f13d2888ec760b53f867ba5a5533ca07f"
+    },
+    "campuslab/local_check.py": {
+      "用途": "J1 服务与课程数据",
+      "sha256": "940ef3d56441395b549492d9709784fe5a17219faa65799a5319d132d65f4462"
+    },
+    "campuslab/local_runner.py": {
+      "用途": "J1 服务与课程数据",
+      "sha256": "f4e0e3531cf8cce69bbe1119b4ab0ff4bc8d79417e74890c41d1a64b771f917c"
+    },
+    "campuslab/local_targets.py": {
+      "用途": "J1 服务与课程数据",
+      "sha256": "b6bced4d4f44025ba9c4f186e1979c1569f34cce66e40a86b5918ae7d4c765d5"
+    },
+    "campuslab/node_collect.py": {
+      "用途": "J1 服务与课程数据",
+      "sha256": "806bb5b6c69a2440331f4a3ce77b947c028c4670fbde54f8be7c30f9775df09a"
+    },
+    "campuslab/node_probe.js": {
+      "用途": "J1 服务与课程数据",
+      "sha256": "08caccbacaff7d5e4dd7df31f323b118ee38935227bb1a115bbb60f25ac5f7ed"
+    },
+    "campuslab/notebook_course.py": {
+      "用途": "J1 服务与课程数据",
+      "sha256": "dc2b88d1e1bc292503f7f7ef8b8386cbcbff54757d44633594c54b86e37c8e4b"
+    },
+    "campuslab/notebook_probe.py": {
+      "用途": "J1 服务与课程数据",
+      "sha256": "adee144b7dc81de4442d9a8b24547b0323557c6075b3b384b37d0dd7857fdc44"
+    },
+    "campuslab/owned_process.py": {
+      "用途": "J1 服务与课程数据",
+      "sha256": "39d6690c6232db2cb6aba4bc495c3fc97718ae9511950608af00d58e50d69675"
+    },
+    "campuslab/portable.py": {
+      "用途": "J1 服务与课程数据",
+      "sha256": "516e63381e4f279f89c7bb0b97d62251700ebd3bebe16f78c31d0d66b9155ee3"
+    },
+    "campuslab/practice.py": {
+      "用途": "J1 服务与课程数据",
+      "sha256": "49c1ec5c105366ce0fa003165b9ac8e3f3517e6dddada67009b0b5e5cf99132a"
+    },
+    "campuslab/preparation.py": {
+      "用途": "J1 服务与课程数据",
+      "sha256": "555be8db7d8ade705c0034cfe376cafd13efa0e2bbc6537eb897992aa2239ec9"
+    },
+    "campuslab/probe.py": {
+      "用途": "J1 服务与课程数据",
+      "sha256": "c656051b79cb8af756505c768758e966a332321403affd23df2bb773d364f079"
+    },
+    "campuslab/rules.py": {
+      "用途": "J1 服务与课程数据",
+      "sha256": "41f95844c39cb3bb74f5b222033ab5e46ab8e8b56877a521e0c22d53ce767603"
+    },
+    "campuslab/sqlite_course.py": {
+      "用途": "J1 服务与课程数据",
+      "sha256": "6bf49c5db6cde5068ddcb300e6f80c3c156ae15a3e1c949d7e39b66e415d4f8e"
+    },
+    "campuslab/teaching.py": {
+      "用途": "J1 服务与课程数据",
+      "sha256": "1d604cf293adebfc070ec34b8ea61b4ea1faa06cbb12a705f2bd184e7dfa552a"
+    },
+    "campuslab/torch_course.py": {
+      "用途": "J1 服务与课程数据",
+      "sha256": "49370ea0e27d9d723e1c60726129628e62b64074261381d4c2bee66771528ccb"
+    },
+    "campuslab/torch_probe.py": {
+      "用途": "J1 服务与课程数据",
+      "sha256": "3786426242f9e31cf442f08ef46dae9804e9c26f30441a3ef249151c7313b028"
+    },
+    "campuslab/vm_course.py": {
+      "用途": "J1 服务与课程数据",
+      "sha256": "b5ec7df93ea22e86abe6492a96bd126e3c3f197a4e6fc5075a0e5246bfe2f6a0"
+    },
+    "campuslab/web.py": {
+      "用途": "J1 服务与课程数据",
+      "sha256": "fb169f0952560e48225fe2292adcfc954cb1a42aae3bb16359c4ab7727df85bb"
+    },
+    "docs/reuse.json": {
+      "用途": "本轮导览与说明",
+      "sha256": "f01da63933b69ec460b094b21b4981221edf4b7afa38ab9c7d26dc59cf427842"
+    },
+    "docs/third-party/dsh-reviewed/LICENSE": {
+      "用途": "J1 依赖与声明",
+      "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+    },
+    "docs/third-party/dsh-reviewed/manifest.json": {
+      "用途": "J1 依赖与声明",
+      "sha256": "ad78f963148b0276b19b8700c56abddcb015b4fb284a55d8976edb6b6bdac107"
+    },
+    "docs/third-party/educates/ADAPTATION.md": {
+      "用途": "J1 依赖与声明",
+      "sha256": "f1e7668291bdf561680cc71cc3f24c5c183578867e1c2dd6ecfb6de8ec0243a6"
+    },
+    "docs/third-party/educates/LICENSE": {
+      "用途": "J1 依赖与声明",
+      "sha256": "e0c01e71eb67453430e43947b628a40d2cca58ed7154bc33339fc3b0f3189671"
+    },
+    "docs/third-party/educates/NOTICE": {
+      "用途": "J1 依赖与声明",
+      "sha256": "b334b02f26ec33e030ae0a71f0092da5786d0680aee4b0369fc583e88921a4c6"
+    },
+    "docs/third-party/educates/manifest.json": {
+      "用途": "J1 依赖与声明",
+      "sha256": "5bb3afe3616695fa47b8dba9bbd974d7dfed61c767f10ddb10ff7de4f0d4f818"
+    },
+    "docs/third-party/python/LICENSE.txt": {
+      "用途": "R2 版本核对及图稿",
+      "sha256": "62bec384df47b0328307db41455ff6ea2559e5546b394ac69148561b21703120"
+    },
+    "docs/third-party/selection-reviewed/manifest.json": {
+      "用途": "J1 依赖与声明",
+      "sha256": "f465ec695c3201e38a6960b64acafe3d06a06d4ef1c4a75696a773d836dadf69"
+    },
+    "docs/开源选型与二次开发-20261109.md": {
+      "用途": "开源选型与适配说明",
+      "sha256": "f52d8bc8f8533b3daf6e5f1773eb29395b0945f5e48d0ca19c7cbfce4a51aced"
+    },
+    "docs/第四轮指南来源.md": {
+      "用途": "拓展工具指南与来源",
+      "sha256": "f5c6eb706bda7567f794ad0f881a441d76fa9820410d239dff47fe9b5e452afc"
+    },
+    "samples/01_MAX.json": {
+      "用途": "J1 样例",
+      "sha256": "2a9bffd71abee739d11186d72a20817d637524b8f52e46914c415595c2818cad"
+    },
+    "samples/02_SUM.json": {
+      "用途": "J1 样例",
+      "sha256": "2d82d22f0a2e4caec2ad2695141bf626b9afea130d548c64fe1337682a04a209"
+    },
+    "samples/Notebook示例/report-A.json": {
+      "用途": "本轮受控样例",
+      "sha256": "49f10783985815983324ff2e7034e7d9d9b87898bff48ebc769558fa6b51927f"
+    },
+    "tests/__init__.py": {
+      "用途": "J1 启动、工具与测试",
+      "sha256": "81f68021068a7d41a2e55133b6818263f6570fc939e11fe4c6106a50ca7371a0"
+    },
+    "tests/test_practice.py": {
+      "用途": "J1 启动、工具与测试",
+      "sha256": "f2364ee85c1c09aea630b470f59c2ccee08bc2ad24bd61e9d0fc5c03ac96980c"
+    },
+    "tools/Start-ConnectedModel.ps1": {
+      "用途": "J1 启动、工具与测试",
+      "sha256": "c229491d6e8fca163d2eb5921ea158ffc5e8e7685b4275a94c98d2b0a216ba3e"
+    },
+    "web/app.js": {
+      "用途": "J1 课程前端",
+      "sha256": "7476982cff663c9afc2547255f5db8d880e4f35211afa80e8dbede369aefdf68"
+    },
+    "web/demos/cell.png": {
+      "用途": "J1-R2 自制操作示意图",
+      "sha256": "438c4a7875661148d138b6de2177e5c835d251b70766b83882a8ce6285fb3982"
+    },
+    "web/demos/cpu-browse.png": {
+      "用途": "J1 课程前端",
+      "sha256": "02de6a74c7b3fd9153f96a04ad7c02b624d664de559d8f05ad24b391ca9494a9"
+    },
+    "web/demos/cpu-check.png": {
+      "用途": "J1 课程前端",
+      "sha256": "f23c9ed340e08f0a2bb13760db8bbbe8cd8e9163aedea011ac14437aed5997ee"
+    },
+    "web/demos/cpu-prepare.png": {
+      "用途": "J1 课程前端",
+      "sha256": "2d5bdf41b745a5697b556e3a322e5ccbf5f8cc2ba444f3dd8274b70ee4ad4379"
+    },
+    "web/demos/dashboard.png": {
+      "用途": "J1-R2 自制操作示意图",
+      "sha256": "53315fddf2df241b3a991ce0c4d444a235acf413cdb47e7592b53105297abf6e"
+    },
+    "web/demos/gpu-browse.png": {
+      "用途": "J1 课程前端",
+      "sha256": "09cfec7c4748eca2da4c44c4dd6012f6b0ac1d40c9b74576890acdfad64c24dd"
+    },
+    "web/demos/gpu-check.png": {
+      "用途": "J1 课程前端",
+      "sha256": "8315577cc41fae55394ddfff0eec18224f3314ae7929b2d88205813d64f6b1d8"
+    },
+    "web/demos/gpu-consent.png": {
+      "用途": "J1 课程前端",
+      "sha256": "6db077cbf35338233db2dbdaef2f7e1a3cfd5d4fa96df22ed4f670d3de96fab3"
+    },
+    "web/demos/gpu-prepare.png": {
+      "用途": "J1 课程前端",
+      "sha256": "a4d775defe610972d610efabdda203db2b88eb7c8951756fd899fbd53ac85e00"
+    },
+    "web/demos/jdk-browse.png": {
+      "用途": "J1 课程前端",
+      "sha256": "d34d541ff5a2055c2c1e78a8e1e36b9fcd5f17899de7658fe8a9c95fd5dfb314"
+    },
+    "web/demos/jdk-check.png": {
+      "用途": "J1 课程前端",
+      "sha256": "f75c6a5365c33688835fb2066937217bd2856bb7ee05639706d6d3e8a0833ebb"
+    },
+    "web/demos/jdk-custominstallscope.png": {
+      "用途": "J1-R2 自制操作示意图",
+      "sha256": "c6cbda23013a7478ac4b64adcc6e58358bb0622db63e9313502cde7e6d507375"
+    },
+    "web/demos/jdk-file.png": {
+      "用途": "J1-R2 自制操作示意图",
+      "sha256": "0d667ec3174bb5282b24fea41d82f6acd4d305003ca449cfdc2b618a1659873e"
+    },
+    "web/demos/jdk-filters.png": {
+      "用途": "J1-R2 自制操作示意图",
+      "sha256": "3a614a13c7c1cc2b174c845b2cccaa6be01bb2893685ec05b9a2e6f320e717b3"
+    },
+    "web/demos/jdk-licenseagreement.png": {
+      "用途": "J1-R2 自制操作示意图",
+      "sha256": "7df843dc1cd6f19c2b9811613c53a84088548e89c462082dc2632d5e1109309a"
+    },
+    "web/demos/jdk-prepare.png": {
+      "用途": "J1 课程前端",
+      "sha256": "b8556747add3a4935b33dabd620ec5af55ed98d2bf64f7bef4da00b61f4a12f4"
+    },
+    "web/demos/jdk-site.png": {
+      "用途": "J1-R2 自制操作示意图",
+      "sha256": "436bed4c6910bee1ad8a496d4083bee752ac4eb0a74014f1f2ee634a58156eb8"
+    },
+    "web/demos/jdk-verifyready.png": {
+      "用途": "J1-R2 自制操作示意图",
+      "sha256": "823b5a7987c9501d56f1b37e32903204f68d963a57ec34dbe2ff128f39b09eef"
+    },
+    "web/demos/jdk-welcome.png": {
+      "用途": "J1-R2 自制操作示意图",
+      "sha256": "75b2caa6cd703c8590277bcb11072cee3ffa5a207fc12854e1f4e392b86a4627"
+    },
+    "web/demos/jupyter.png": {
+      "用途": "J1-R2 自制操作示意图",
+      "sha256": "c8ce2eb6d34657f4f6a8841d834033568be8c5217a9664a9266733bab57eefed"
+    },
+    "web/demos/node-browse.png": {
+      "用途": "J1 课程前端",
+      "sha256": "057f2b51b953ad2442070e27fde88b81162833aeba9dbd0bdead2158173c9b9a"
+    },
+    "web/demos/node-check.png": {
+      "用途": "J1 课程前端",
+      "sha256": "222c8ec12cc8eef92c162b9d588d31ef8090f68814c0e8fea77d9ec59b1245bc"
+    },
+    "web/demos/node-file.png": {
+      "用途": "J1-R2 自制操作示意图",
+      "sha256": "e08844ce8c46136413b39f3cb0d5a4a1e939f400939bce697c30da1610f2531b"
+    },
+    "web/demos/node-licenseagreement.png": {
+      "用途": "J1-R2 自制操作示意图",
+      "sha256": "f1cb15d936c7a517480b3702617942df347f4c3e00a4fef807997314091ef79a"
+    },
+    "web/demos/node-nativetools.png": {
+      "用途": "J1-R2 自制操作示意图",
+      "sha256": "925274e6845f45ad828faa6907a6621aae76c89399cd988a77934d82ce735a24"
+    },
+    "web/demos/node-prepare.png": {
+      "用途": "J1 课程前端",
+      "sha256": "b155db8a27c34c3789ed94b4162e783d7dd68d42ffeb0df79b0c19ab9d1eee23"
+    },
+    "web/demos/node-site.png": {
+      "用途": "J1-R2 自制操作示意图",
+      "sha256": "b74033bd26e51faa11c10a4b5beb235a3a211fc397211c08e2419f721b432721"
+    },
+    "web/demos/node-verifyready.png": {
+      "用途": "J1-R2 自制操作示意图",
+      "sha256": "f67b7c9152205d375bcd79f41de5df21b79827b71163dacb24e278eb53cfb34d"
+    },
+    "web/demos/node-welcome.png": {
+      "用途": "J1-R2 自制操作示意图",
+      "sha256": "943af379d5001f206a87b69edda5c02f8f5efb1b58a0f5d18b81d2d3f92d9323"
+    },
+    "web/demos/notebook-browse.png": {
+      "用途": "J1 课程前端",
+      "sha256": "12257327cbaf62836b4e0cd14dd6d17dc3aa1d8f16bb46689c2e1a543833a9e4"
+    },
+    "web/demos/notebook-check.png": {
+      "用途": "J1 课程前端",
+      "sha256": "ae5990466dd29c90ad478e97138a5850b0a128765ba385098cdba7efc0620182"
+    },
+    "web/demos/notebook-kernel.png": {
+      "用途": "J1 课程前端",
+      "sha256": "8378f399807f1993a92b4993c54da91a3ce9c9f02e44cb606b040e2781da7dc2"
+    },
+    "web/demos/notebook-prepare.png": {
+      "用途": "J1 课程前端",
+      "sha256": "afee24452678843063a4ba73d0c3b4701421784ef80e5fc8409e77c27a6205c7"
+    },
+    "web/demos/ova.png": {
+      "用途": "J1-R2 自制操作示意图",
+      "sha256": "a8a0fb90e3ff4fb099f6d24792b57db7734efcd697d0db186650f4f32c8b32d3"
+    },
+    "web/demos/py-browse.png": {
+      "用途": "J1 课程前端",
+      "sha256": "b95b5a955b2a7ef5d8f2a971f539874080c7ae01bca745e64e46e977533eb4aa"
+    },
+    "web/demos/py-check.png": {
+      "用途": "J1 课程前端",
+      "sha256": "d500ad008f1b9b5fda52f64e1d2be4cd696beb8d21ee6d2a80897a2050bd9e09"
+    },
+    "web/demos/py-prepare.png": {
+      "用途": "J1 课程前端",
+      "sha256": "7bed0448d830bc3a9ca64f1421bf0d32dad83026002420e100c380d2ec95b78b"
+    },
+    "web/demos/sqlite-browse.png": {
+      "用途": "J1 课程前端",
+      "sha256": "c7d14416fbdceaca052710928184a1d1c8863d39b96f0498742d974b76612758"
+    },
+    "web/demos/sqlite-check.png": {
+      "用途": "J1 课程前端",
+      "sha256": "ce1a58daa0be4bece082aa231a2a0c404f43bb7a0ea4d695e182c81f963a538e"
+    },
+    "web/demos/sqlite-create.png": {
+      "用途": "J1 课程前端",
+      "sha256": "05d80956855852971bca052a6acc0bd52d0ed850690d0cb35c833b89694c1645"
+    },
+    "web/demos/sqlite-manual.png": {
+      "用途": "J1 课程前端",
+      "sha256": "b867fe2a83dcf6e5ac28c0fc454de719b204d769d8190a4f37db353628c0bbad"
+    },
+    "web/demos/sqlite-prepare.png": {
+      "用途": "J1 课程前端",
+      "sha256": "ec415b9b48ae8a8370d7e2443386d0915bc45f7f2fa71fb77a219539036993db"
+    },
+    "web/demos/sqlite-runtime.png": {
+      "用途": "J1 课程前端",
+      "sha256": "76d700a857dfed8c1e220c03a8bda8e3f64642f70f8e45867b6dc2c36707a2bd"
+    },
+    "web/demos/sqlite-script.png": {
+      "用途": "J1 课程前端",
+      "sha256": "cfcd79ff4ba29c7794b377bd135439c03e6f8d8720be74faf4d2c0748eb319ba"
+    },
+    "web/demos/sqlite-tool.png": {
+      "用途": "J1 课程前端",
+      "sha256": "2c13f29a9407c07a7cac00ab26ef79da394be9ec350667b2133247d229db5302"
+    },
+    "web/demos/sqlite.png": {
+      "用途": "J1-R2 自制操作示意图",
+      "sha256": "f200b271685a20f93a1c6cbcafd2add7fe7ed6800801477713b5b5a96f7d507a"
+    },
+    "web/demos/torch-choice.png": {
+      "用途": "J1-R2 自制操作示意图",
+      "sha256": "f5c400ebc809d7f05f8ba53d94af552d3c338f8e60123a83247f2bc5d48b0b6e"
+    },
+    "web/demos/torch-cpu.png": {
+      "用途": "J1-R2 自制操作示意图",
+      "sha256": "f347d745504c81d969312d7135539bfd5cce3a33bc29b84b576ad0fe0d06f65d"
+    },
+    "web/demos/torch-cuda.png": {
+      "用途": "J1-R2 自制操作示意图",
+      "sha256": "279e16f0a4645faa59fdaedf6c1979de7156573bb0af4e0c98c6fbf8b657a928"
+    },
+    "web/demos/torch-win.png": {
+      "用途": "J1-R2 自制操作示意图",
+      "sha256": "80e8b91474735d3c680caacaabfa010a7290aa615dc22f261fa4b0d9c0f5c5e4"
+    },
+    "web/demos/vm-browse.png": {
+      "用途": "J1 课程前端",
+      "sha256": "937bd3a9b6b2a4cc0cf6d81351b61c34c5771e53c3cafeafe8574879f1e06842"
+    },
+    "web/demos/vm-check.png": {
+      "用途": "J1 课程前端",
+      "sha256": "f2c6d90e5ffc51fec7d8275b8597127869a4b06da050e039d0b5506a49ffe78a"
+    },
+    "web/demos/vm-customize2.png": {
+      "用途": "J1-R2 自制操作示意图",
+      "sha256": "fa80042e306bf999a4b4b92986bde3b98cef121b9fca7acbcad3558d99221c02"
+    },
+    "web/demos/vm-file.png": {
+      "用途": "J1-R2 自制操作示意图",
+      "sha256": "e5f2f794a8f3d834aa28485f867d1a1efb6d1202b6c253cc1476d196e6b32c0a"
+    },
+    "web/demos/vm-licenseagreement.png": {
+      "用途": "J1-R2 自制操作示意图",
+      "sha256": "55f4e385a83a9128bbcfff2cdbad73d3748312f913efae25ad8401ca8fd5d217"
+    },
+    "web/demos/vm-prepare.png": {
+      "用途": "J1 课程前端",
+      "sha256": "a5a902294b2b5e23178a3a077b23ab36721e2a63a7765e661b8deec987b8112f"
+    },
+    "web/demos/vm-site.png": {
+      "用途": "J1-R2 自制操作示意图",
+      "sha256": "408253490b2bd590503a819156f97d5b860bcb0948e90ed5411744a845238fca"
+    },
+    "web/demos/vm-uuid.png": {
+      "用途": "J1 课程前端",
+      "sha256": "8f0b88548841175f8928b23f536c2dae39ba1ebe08909002c517d43397acf54a"
+    },
+    "web/demos/vm-verifyready.png": {
+      "用途": "J1-R2 自制操作示意图",
+      "sha256": "1385d22a73563eb4b93e6c54da3b5136dd73b0a44dc8b887c4e84284fe256982"
+    },
+    "web/demos/vm-warndisconnetifaces.png": {
+      "用途": "J1-R2 自制操作示意图",
+      "sha256": "0ca6baf535e4539e25f0cf40faf562b1fdf398d2d14919456b442c4bd6236775"
+    },
+    "web/demos/vm-warnpython.png": {
+      "用途": "J1-R2 自制操作示意图",
+      "sha256": "fcf63d5d959b58e25137a0fbe7c6b76a5e517be1e771880c9fdd204e14f8145e"
+    },
+    "web/demos/vm-welcome.png": {
+      "用途": "J1-R2 自制操作示意图",
+      "sha256": "105cc16f94a040f23a3f969d3f4d117d72f914c14d5e2a59f2bc7f587e0bf8dd"
+    },
+    "web/extensions.js": {
+      "用途": "J1 课程前端",
+      "sha256": "eba7d8005242358dc3881959c71df50f36ad3aedaa10c60d988ee087c2f9aed6"
+    },
+    "web/index.html": {
+      "用途": "J1 课程前端",
+      "sha256": "ea73b1df4d038ed02fe18fd9cd51fbf9fc99a8021dc76044db23141f4448cc69"
+    },
+    "web/learning.css": {
+      "用途": "J1 课程前端",
+      "sha256": "3216b3cb12649cb46e2a869db473ef75757b0a71e3096a76528d4b93e5c81ad3"
+    },
+    "web/learning.js": {
+      "用途": "J1 课程前端",
+      "sha256": "cfd9e363cd0a5f7e00b66b4980dc7ec797fcc06b56d7ce2faca72b4632988e97"
+    },
+    "web/local-selection.js": {
+      "用途": "J1 课程前端",
+      "sha256": "747af44671df49e7b50a5bb662d068ace9e9e316c0291df764c5df4bbe7f22b1"
+    },
+    "web/product.css": {
+      "用途": "J1 课程前端",
+      "sha256": "485aefc25bf5ae02f6b269912db278d963735e9ba5c007d5c576f8bad374d417"
+    },
+    "web/python-demo.js": {
+      "用途": "更正五处图源文字，逻辑不变",
+      "sha256": "0c1e8bf960a09b389fbccec45e723acabea98f029fa38fdc866d177d6d698023"
+    },
+    "web/python/browse.png": {
+      "用途": "J1 课程前端",
+      "sha256": "fc9a33e0bae8e82c8e21821fb252e2fa13cea54ac901f7c9bde67d5f5a6954c8"
+    },
+    "web/python/check.png": {
+      "用途": "J1 课程前端",
+      "sha256": "8e1959a822406d4b4c40725e652371c25ce56c202ff9776805c658b8456df8a6"
+    },
+    "web/python/downloads.png": {
+      "用途": "J1-R2 自制操作示意图",
+      "sha256": "704870b4865f297d4ea0ed3417150aab6ce975e4cbaa3dc5ecdda1c80e1c9701"
+    },
+    "web/python/home.png": {
+      "用途": "J1-R2 自制操作示意图",
+      "sha256": "3abccfa0e75a43b7339398c2a6ee9dca9639c80b41fccc7918ad253bf490bad7"
+    },
+    "web/python/menu.png": {
+      "用途": "J1-R2 自制操作示意图",
+      "sha256": "8d2727f9b164c2158cbe3daebd57c0855a2cbc8a265a4d85a117c01f127ab963"
+    },
+    "web/python/path.png": {
+      "用途": "J1-R2 自制操作示意图",
+      "sha256": "7be1aa4cee93f584e709b7de89794f60bc27f0ff24bd108d3368354600a24d44"
+    },
+    "web/python/prepare.png": {
+      "用途": "J1 课程前端",
+      "sha256": "a01fce67420a52eb53831a376d586feeb4a05d72777f23333c95e1fc6588ee8a"
+    },
+    "web/python/start.png": {
+      "用途": "J1-R2 自制操作示意图",
+      "sha256": "bc081d5f5e89fbe30704e53dcf390fe9d3e160dc7c89ae13f7c2192812431fe2"
+    },
+    "web/python/windows.png": {
+      "用途": "J1-R2 自制操作示意图",
+      "sha256": "be1478136a80120db9d25a70983b337d294da28e16becacf3309ec7184358e7d"
+    },
+    "web/repair.js": {
+      "用途": "J1 课程前端",
+      "sha256": "ecae3c32ca892c1a7b5dfd12ac68f3d4611ad3c791236779ba308a9bc1f7d104"
+    },
+    "web/style.css": {
+      "用途": "J1 课程前端",
+      "sha256": "615166e6eb8f444d9dc155c5b657a4ffdca15cb4ad7af719544cbb60d4ddaa95"
+    },
+    "web/tutorial.js": {
+      "用途": "J1 课程前端",
+      "sha256": "c220c60e1aeff1a3fc5f6a2b6f83bd38b520e1dd95f7ec6a579d707fbfcbf819"
+    },
+    "web/visual-guides.js": {
+      "用途": "J1 课程前端",
+      "sha256": "48e6bf0db124b6a5ecf853d87563a10584171bab38380bc01367d7a8a12cc030"
+    },
+    "web/windows-guides.css": {
+      "用途": "J1 课程前端",
+      "sha256": "ee21b90bf102e51c9e3ff6b4bd6832b739d23553593411845a53f07c51dac9db"
+    },
+    "取景与许可.md": {
+      "用途": "本轮导览与说明",
+      "sha256": "7a17b4a2bfd54b810337e6ae152dca1dbad2dd3988dd235ff6403ec224a3ff26"
+    },
+    "材料/作品介绍.html": {
+      "用途": "作品介绍与技术说明",
+      "sha256": "98f94d196b2bab4084ca73dee169ca438e1348100547808dcbd83867f6e797c8"
+    },
+    "材料/课航_J1-R2_作品介绍_送审版.docx": {
+      "用途": "作品介绍与实测画面",
+      "sha256": "dccd855280970891e5b0e2d32b66eb14a3f20d3863f228708f6b9a4cb65e4091"
+    },
+    "材料/课航_J1-R2_作品介绍与技术文档_送审版.pdf": {
+      "用途": "技术文档与实测说明",
+      "sha256": "aacdd5ff75d77015dd726b9e152669e5b8ea16336f4467d82622d96b3de37812"
+    },
+    "证据/02-验证.json": {
+      "用途": "脱敏证据",
+      "sha256": "eaf72270cfae70831996cd324a33e2f0f0afcafebd33c765760572699a206584"
+    },
+    "证据/02.html": {
+      "用途": "脱敏证据",
+      "sha256": "820bc0a467b7fe9f45cf645843a8521e1f012547b393c45095f089b76cd1f4c2"
+    },
+    "证据/02.md": {
+      "用途": "脱敏证据",
+      "sha256": "7d18f8cf02b80562634a3b830a46ac599d5f4320540653353877fef83fab39c8"
+    },
+    "证据/03-验证.json": {
+      "用途": "脱敏证据",
+      "sha256": "b09d737eadaa5530c35d755e3489850d7714e096532bb1c3600cf4d1043034dd"
+    },
+    "证据/03.html": {
+      "用途": "脱敏证据",
+      "sha256": "511ffbe3e35c25f93a1b64347768063c2345eaf5d43a408c87b4d6d9b58084b8"
+    },
+    "证据/03.md": {
+      "用途": "脱敏证据",
+      "sha256": "269250d4f99bcb1ce18780801362ec4e7396ab71082ffe2c1036a58d3bc38e68"
+    },
+    "证据/05.html": {
+      "用途": "脱敏证据",
+      "sha256": "e15775a4d71c23245bd9320304239c829a7ad35fb5dc3cb1f9408a6393df3da7"
+    },
+    "证据/05.md": {
+      "用途": "脱敏证据",
+      "sha256": "e8bfdb05fe9d289d15174e5616598e221f374f66b372ff0582b5b27c8a776f36"
+    },
+    "证据/06.html": {
+      "用途": "脱敏证据",
+      "sha256": "3c39f2f9702c8894e86e616678c86876fd3c9297873e7caa72389b5e16450c1f"
+    },
+    "证据/06.md": {
+      "用途": "脱敏证据",
+      "sha256": "309823b35c637fb5b38dfb34db1fac62837382a58f68d129184fb32e3611de48"
+    },
+    "证据/06读本.html": {
+      "用途": "脱敏证据",
+      "sha256": "f2898dbf1ce20ef62ffe311c61ab0bf36319f11280207e711d6c5b4e09e4ff67"
+    },
+    "证据/08-repair.png": {
+      "用途": "脱敏证据",
+      "sha256": "0321b83d07b4e88febb57e0d3928754ab4bb06ce4b0759832915f5cfdfee7af6"
+    },
+    "证据/09-how.png": {
+      "用途": "脱敏证据",
+      "sha256": "fff37d9bc1a79a5275a049166068530f093e02baa81f5da19da28d74d439f16b"
+    },
+    "证据/10-kernel.png": {
+      "用途": "脱敏证据",
+      "sha256": "6087a4f423f71853b60794272050de3dc432f1bcd61323e6b88d921039ed6465"
+    },
+    "证据/16-teacher.png": {
+      "用途": "脱敏证据",
+      "sha256": "0af0edfd7a0b83516a031f74644223fe75fd615868a96e65d5a437afcd8a5f89"
+    },
+    "证据/原文定位.json": {
+      "用途": "脱敏证据",
+      "sha256": "49c6798e56998eca5a2b3622c161c2171806d90d4dd29414e66b2d9c3428bcd9"
+    },
+    "证据/版本演进/01_eea3574e.patch": {
+      "用途": "可回放的产品差异，原下载页图已排除",
+      "sha256": "869c0bb469a282ba7f203677d76d9402274a028e42add80f052cf879f54867e9"
+    },
+    "证据/版本演进/02_aab67faa.patch": {
+      "用途": "可回放的产品差异，原下载页图已排除",
+      "sha256": "217fa51f3c34763d203c073bd4b921b9a73cb7f74d66efd3bf94e33c43e4c5f6"
+    },
+    "证据/版本演进/03_2d649bd1.patch": {
+      "用途": "可回放的产品差异，原下载页图已排除",
+      "sha256": "c4d43e45f2fd7cf9992bc4835ac89d3933bf34329de55a39adc369cf19d279df"
+    },
+    "证据/版本演进/05_56c012a5.patch": {
+      "用途": "可回放的产品差异，原下载页图已排除",
+      "sha256": "c4dd833c89f47590d777c31c3aecf77c23c6bbf5f9e39ffe12b1c8050cb557d3"
+    },
+    "证据/版本演进/06_6c98ac00.patch": {
+      "用途": "可回放的产品差异，原下载页图已排除",
+      "sha256": "688871bdc1b2f88ae961b43a6e6df1d24661704b5f1336e50ea674904dd6ee88"
+    },
+    "证据/版本演进/07_2764668e.patch": {
+      "用途": "可回放的产品差异，原下载页图已排除",
+      "sha256": "8c513c2b0870e196780440b4b279d7243656b99bfe7e98c447172d8643800c2b"
+    },
+    "证据/版本演进/08_f012a4fe.patch": {
+      "用途": "可回放的产品差异，原下载页图已排除",
+      "sha256": "4ba4fb380cf8b89b9a25e04aa396da1a3e00b141dc4e1f3d5a998c6d942474c4"
+    },
+    "证据/版本演进/09_c3047a00.patch": {
+      "用途": "可回放的产品差异，原下载页图已排除",
+      "sha256": "b7354f31f1f479a6aadaa1e304c1771a0804e72eca135fcb7247b20b688426a4"
+    },
+    "证据/版本演进/10_1b78aadb.patch": {
+      "用途": "可回放的产品差异，原下载页图已排除",
+      "sha256": "987dd2757eadeafe0e0f925f7665a0ed99b538fb865a263b85e72d7b3accf831"
+    },
+    "证据/版本演进/11_e2dae245.patch": {
+      "用途": "可回放的产品差异，原下载页图已排除",
+      "sha256": "ff67bf9effd52e1b7716a6477cbc513384e6bde6b9750c308eaba6bcef6d5f0b"
+    },
+    "证据/版本演进/12_C2.patch": {
+      "用途": "可回放的产品差异，原下载页图已排除",
+      "sha256": "f130f8de7bfccfe6c05f3c5fb1790227c12cef95fc0c349dec78553de156c57a"
+    },
+    "证据/版本演进/13_E2.patch": {
+      "用途": "可回放的产品差异，原下载页图已排除",
+      "sha256": "cce6fbd70e8051c5944122ed380c9a34e975bef9f3bcc6ae6fe17db8bcdc785a"
+    },
+    "证据/版本演进/14_T2.patch": {
+      "用途": "可回放的产品差异，原下载页图已排除",
+      "sha256": "0e720a9c5a5f40f6a6542a00418ad86e2b2523d50a678b5ae5bd0e1496c20879"
+    },
+    "证据/版本演进/15_V1.patch": {
+      "用途": "可回放的产品差异，原下载页图已排除",
+      "sha256": "8a6a580795c8763652adbf874363c0090ea88f43de812369f4d691536f01a83b"
+    },
+    "证据/版本演进/16_P2.patch": {
+      "用途": "可回放的产品差异，原下载页图已排除",
+      "sha256": "3ad9aa7157fe72894b9861f4fc18cb5d45a174084ac66211373ecf1ae7592ef2"
+    },
+    "证据/版本演进/17_A2.patch": {
+      "用途": "可回放的产品差异，原下载页图已排除",
+      "sha256": "3df0315e3557315670a7f454f29e423851efac12eed6f25a63daee47e344f79c"
+    },
+    "证据/版本演进/18_G2.patch": {
+      "用途": "可回放的产品差异，原下载页图已排除",
+      "sha256": "424c6eb449be5566b69a013e1fa972d781b354b492c7387980081aebfaee13e9"
+    },
+    "证据/版本演进/19_H1.patch": {
+      "用途": "可回放的产品差异，原下载页图已排除",
+      "sha256": "0759aa85392c1af196d9e6f2727143bc5262b39767da54672edf6dcc48915321"
+    },
+    "证据/版本演进/20_J1.patch": {
+      "用途": "可回放的产品差异，原下载页图已排除",
+      "sha256": "cef549521f5832b702d3c1c18caff7c702ce6a22040d1f38ab390a312d568dbe"
+    },
+    "证据/版本演进/21_R1.patch": {
+      "用途": "可回放的产品差异，原下载页图已排除",
+      "sha256": "a806172cc0b2767f038c4f8d991aa1ad2096e4807f309879c27444dc2901acd4"
+    },
+    "证据/版本演进/22_R2.patch": {
+      "用途": "可回放的产品差异，原下载页图已排除",
+      "sha256": "46d0b44daf054cee27de01c95c76991de25fd95289f8d306d3243a0ee51f72ca"
+    },
+    "证据/版本演进/R2图稿.json": {
+      "用途": "R2 版本核对及图稿",
+      "sha256": "78b5bb1f9fb4bcfea8e94a86972d7163fea77f0be102c0b81a483e39eabf7290"
+    },
+    "证据/版本演进/R2图稿/cell.svg.txt": {
+      "用途": "R2 版本核对及图稿",
+      "sha256": "dd4edd4422a7cf005d873d73d412d33ddbc757f69822a2cfd08fad00225f92ef"
+    },
+    "证据/版本演进/R2图稿/dashboard.svg.txt": {
+      "用途": "R2 版本核对及图稿",
+      "sha256": "690010cc358a2c383ba4f5299c85d887b77cc57c71a27dba66432ade97dce0d1"
+    },
+    "证据/版本演进/R2图稿/home.svg.txt": {
+      "用途": "R2 版本核对及图稿",
+      "sha256": "5efe3af9db3230e945c8db3112c067dd1e1740628a06dedb81404131b84ae00a"
+    },
+    "证据/版本演进/R2图稿/jdk-custominstallscope.svg.txt": {
+      "用途": "R2 版本核对及图稿",
+      "sha256": "ceca4af8edffd85374bf0c18eb78d38808a86ce24e37b64ec0a59f58c0f96799"
+    },
+    "证据/版本演进/R2图稿/jdk-filters.svg.txt": {
+      "用途": "R2 版本核对及图稿",
+      "sha256": "164dc3319d3422bbabb39c528f53863a39dc596c3b5ff3ac0c373291ecdd2fb6"
+    },
+    "证据/版本演进/R2图稿/jdk-licenseagreement.svg.txt": {
+      "用途": "R2 版本核对及图稿",
+      "sha256": "64c8e796e9df3cfabfad4f99b02c4b3aaa51c5c9b33bdb2a0a29d79bf35961b8"
+    },
+    "证据/版本演进/R2图稿/jdk-site.svg.txt": {
+      "用途": "R2 版本核对及图稿",
+      "sha256": "ec96fce462caa4d4921fb0bbf6173f337770628723e40021fe3e52aed6a73529"
+    },
+    "证据/版本演进/R2图稿/jdk-verifyready.svg.txt": {
+      "用途": "R2 版本核对及图稿",
+      "sha256": "a8b0d3b78c916b62bf8414546e4e421c2e1627118a2e47800bc800e7a2262fde"
+    },
+    "证据/版本演进/R2图稿/jdk-welcome.svg.txt": {
+      "用途": "R2 版本核对及图稿",
+      "sha256": "137624bdb45e7c1e313070557a868b913583f823e71c212f6134e10c92017f6c"
+    },
+    "证据/版本演进/R2图稿/jupyter.svg.txt": {
+      "用途": "R2 版本核对及图稿",
+      "sha256": "571a9634da31c3d7c80910e230234afda0b3dfd1cd794f59a18bc704dde53c14"
+    },
+    "证据/版本演进/R2图稿/menu.svg.txt": {
+      "用途": "R2 版本核对及图稿",
+      "sha256": "bab7f88cd69001fd87084e716bc5ba190e2f3aaa3e7d913c9999c65ee1d1530f"
+    },
+    "证据/版本演进/R2图稿/node-licenseagreement.svg.txt": {
+      "用途": "R2 版本核对及图稿",
+      "sha256": "8fb0be83f4820e1ee546f610cfb97f3e80a5560916afdd06ca20690880cd4a91"
+    },
+    "证据/版本演进/R2图稿/node-nativetools.svg.txt": {
+      "用途": "R2 版本核对及图稿",
+      "sha256": "60a67f3eb5df6d7e7db6a97242920dba24f8071c93d938268cfadc3a98335595"
+    },
+    "证据/版本演进/R2图稿/node-site.svg.txt": {
+      "用途": "R2 版本核对及图稿",
+      "sha256": "bb6fbda14aeb60629965bbb341e19fac6c76c2f4dd82dcd749f05e2e4b5f2655"
+    },
+    "证据/版本演进/R2图稿/node-verifyready.svg.txt": {
+      "用途": "R2 版本核对及图稿",
+      "sha256": "0e5ec4c677cee8e99cf53079046ac3458d6be02ab340e62f58191d2149881e2f"
+    },
+    "证据/版本演进/R2图稿/node-welcome.svg.txt": {
+      "用途": "R2 版本核对及图稿",
+      "sha256": "e846bfd039f5df60d36295fc10ea5c0b9cb583cfb50555d4e4085571a2a1155a"
+    },
+    "证据/版本演进/R2图稿/ova.svg.txt": {
+      "用途": "R2 版本核对及图稿",
+      "sha256": "b8dd36a9ceac55cd633263014a86feb417b9947828d7c6890c32bc93343b24cf"
+    },
+    "证据/版本演进/R2图稿/path.svg.txt": {
+      "用途": "R2 版本核对及图稿",
+      "sha256": "3a79325a3530289af2b17345790076735ef6184d4ae44e0004e77773ca64c7fd"
+    },
+    "证据/版本演进/R2图稿/sqlite.svg.txt": {
+      "用途": "R2 版本核对及图稿",
+      "sha256": "4bcb14527e7d8f9cc6ec5d62a83b2f7b6b6c2ec7e9157de3364b2ba2f43ba08a"
+    },
+    "证据/版本演进/R2图稿/start.svg.txt": {
+      "用途": "R2 版本核对及图稿",
+      "sha256": "f94a6d7ca856542d7125b2c66b4163fb22eaea0a9e3e9c6854d2be3f6a1fc891"
+    },
+    "证据/版本演进/R2图稿/torch-choice.svg.txt": {
+      "用途": "R2 版本核对及图稿",
+      "sha256": "fb7815d84006d5d18ae1cc80c1678a1dc0b3ac405d1da797c9e67f11ea8efa98"
+    },
+    "证据/版本演进/R2图稿/torch-cpu.svg.txt": {
+      "用途": "R2 版本核对及图稿",
+      "sha256": "8b5723a4a67ce8fbaf4cd4b4ce3d929be8322bc548d54635a9f47a71b4ee30cb"
+    },
+    "证据/版本演进/R2图稿/torch-cuda.svg.txt": {
+      "用途": "R2 版本核对及图稿",
+      "sha256": "cd5945a21ce2f09e5fbf97111f6b21a09fb0907f6f881606d66d7497f5b7443b"
+    },
+    "证据/版本演进/R2图稿/torch-win.svg.txt": {
+      "用途": "R2 版本核对及图稿",
+      "sha256": "7e2dd8a40886b46d3f0fc0402dd6b882a8b09fc414cea01f7922e0951365c5cd"
+    },
+    "证据/版本演进/R2图稿/vm-customize2.svg.txt": {
+      "用途": "R2 版本核对及图稿",
+      "sha256": "e31b4dc1d6d5083d7dea01ea22bf4343c4b93e1436d18a21c733a4a9a0f29a28"
+    },
+    "证据/版本演进/R2图稿/vm-licenseagreement.svg.txt": {
+      "用途": "R2 版本核对及图稿",
+      "sha256": "3c89a5f2f87dee847cbef054ffdd9616b8c0b7c536c71fc84f5dd0745b5116b0"
+    },
+    "证据/版本演进/R2图稿/vm-site.svg.txt": {
+      "用途": "R2 版本核对及图稿",
+      "sha256": "bc0efaf380195389098a544696124908d06d39c44c0b79bacca3498a99fee216"
+    },
+    "证据/版本演进/R2图稿/vm-verifyready.svg.txt": {
+      "用途": "R2 版本核对及图稿",
+      "sha256": "91020ad02f0976092e78a7cf51d96abbf8a3d419b340f01ca8091f8dd1fc8771"
+    },
+    "证据/版本演进/R2图稿/vm-warndisconnetifaces.svg.txt": {
+      "用途": "R2 版本核对及图稿",
+      "sha256": "1b7afa5e7cf46b449a23d0c41a78986938a7e839621d7fb8ee8abd3ea38fceee"
+    },
+    "证据/版本演进/R2图稿/vm-warnpython.svg.txt": {
+      "用途": "R2 版本核对及图稿",
+      "sha256": "7c21229060e7771abc00e3f3ab14fa23654a2fc721f842f5a5644eba5b8404b7"
+    },
+    "证据/版本演进/R2图稿/vm-welcome.svg.txt": {
+      "用途": "R2 版本核对及图稿",
+      "sha256": "823f2e4bf8de470514f0f8b9d4b31a8ca07c3f4b8a537fd48d5d44ac5ac6d4f4"
+    },
+    "证据/版本演进/R2图稿/windows.svg.txt": {
+      "用途": "R2 版本核对及图稿",
+      "sha256": "7ba61959fdde86d14b34195819e052345040897e0ac43706ee622933d6bb4902"
+    },
+    "证据/版本演进/五处来源文字.json": {
+      "用途": "R2 版本核对及图稿",
+      "sha256": "b20cbac679ad3a44f81db6fe4be9ce939c45bb681886b7233d0c460493d0a277"
+    },
+    "证据/版本演进/原创图稿/downloads.html.txt": {
+      "用途": "R2 版本核对及图稿",
+      "sha256": "9afdd9d111bf7e7cd2fb23693de156f4a719fb02e7ddfe07e511ba22cba17903"
+    },
+    "证据/版本演进/原创图稿/jdk-file.html.txt": {
+      "用途": "R2 版本核对及图稿",
+      "sha256": "b78eb0369e3f2c2e19cbc7f39b65a5e967e8b5ff31b56c93eaa9a861bd9498a8"
+    },
+    "证据/版本演进/原创图稿/node-file.html.txt": {
+      "用途": "R2 版本核对及图稿",
+      "sha256": "e1f23c2bd2c0b7067a6de942891aad9326b5c399cc7d5f4dff6441e07692f4ff"
+    },
+    "证据/版本演进/原创图稿/vm-file.html.txt": {
+      "用途": "R2 版本核对及图稿",
+      "sha256": "9db3f3f0b88221b6ba6aa196ccf7ebf16f51c0e57c41190dd63f8d36a140c061"
+    },
+    "证据/版本演进/原始提交映射.json": {
+      "用途": "R2 版本核对及图稿",
+      "sha256": "cb3002b7890ac21b1d428b9104c0f433cfd19cb895ad305e6c6ef7676160b38c"
+    },
+    "证据/版本演进/启动脚本处理.json": {
+      "用途": "R2 版本核对及图稿",
+      "sha256": "561e6599c60468007f4646201355e7a7259c8e175d0587895a1c4a2f6a4f16ff"
+    },
+    "证据/版本演进/四图来源.json": {
+      "用途": "R2 版本核对及图稿",
+      "sha256": "5ddcb56ec6b7f12222e8dde0428d44ccc7a52521c70288fea5462a26d13fde50"
+    },
+    "证据/版本演进/差异索引.json": {
+      "用途": "版本核对材料（仅产品目录差异与提交时间线）",
+      "sha256": "9b59c5d1e66a8f48861ee38ff43dc20dfd18f002f61bc94f8a8b1b4729ceeb2a"
+    },
+    "证据/版本演进/提交时间线.txt": {
+      "用途": "版本核对材料（仅产品目录差异与提交时间线）",
+      "sha256": "bc83ccf557e9eadf10ef9602ce511243d46e27279f02547d42cb7cc83d6babdd"
+    },
+    "证据/版本演进/核对说明.html": {
+      "用途": "版本核对材料（仅产品目录差异与提交时间线）",
+      "sha256": "cb0a1fe79755a2c7d6040e088a20a56f51601a81c80b0782bbfb4dbd1621cee9"
+    },
+    "证据/索引.html": {
+      "用途": "脱敏证据",
+      "sha256": "137fd95781bd95f77110ba1bc563275f36d0fc9590abe82b2d2743b0a3425a80"
+    }
+  }
+}

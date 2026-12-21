@@ -1,0 +1,646 @@
+{
+  "edition": "J1-R2",
+  "details": "课航操作示意。原稿均为独立 SVG 文本，以 .txt 保存。尺寸、橙框位置为播放器的逻辑坐标。",
+  "assets": [
+    {
+      "path": "web/python/home.png",
+      "source": "R2图稿/home.svg.txt",
+      "source_sha256": "5efe3af9db3230e945c8db3112c067dd1e1740628a06dedb81404131b84ae00a",
+      "new": "3abccfa0e75a43b7339398c2a6ee9dca9639c80b41fccc7918ad253bf490bad7",
+      "layout": [
+        1220,
+        760
+      ],
+      "size": [
+        1708,
+        1064
+      ],
+      "focus": [
+        268,
+        162,
+        131,
+        53
+      ]
+    },
+    {
+      "path": "web/python/menu.png",
+      "source": "R2图稿/menu.svg.txt",
+      "source_sha256": "bab7f88cd69001fd87084e716bc5ba190e2f3aaa3e7d913c9999c65ee1d1530f",
+      "new": "8d2727f9b164c2158cbe3daebd57c0855a2cbc8a265a4d85a117c01f127ab963",
+      "layout": [
+        1220,
+        760
+      ],
+      "size": [
+        1708,
+        1064
+      ],
+      "focus": [
+        268,
+        299,
+        228,
+        42
+      ]
+    },
+    {
+      "path": "web/python/windows.png",
+      "source": "R2图稿/windows.svg.txt",
+      "source_sha256": "7ba61959fdde86d14b34195819e052345040897e0ac43706ee622933d6bb4902",
+      "new": "be1478136a80120db9d25a70983b337d294da28e16becacf3309ec7184358e7d",
+      "layout": [
+        1220,
+        760
+      ],
+      "size": [
+        1708,
+        1064
+      ],
+      "focus": [
+        141,
+        681,
+        170,
+        25
+      ]
+    },
+    {
+      "path": "web/demos/node-site.png",
+      "source": "R2图稿/node-site.svg.txt",
+      "source_sha256": "bb6fbda14aeb60629965bbb341e19fac6c76c2f4dd82dcd749f05e2e4b5f2655",
+      "new": "b74033bd26e51faa11c10a4b5beb235a3a211fc397211c08e2419f721b432721",
+      "layout": [
+        1220,
+        760
+      ],
+      "size": [
+        1525,
+        950
+      ],
+      "focus": [
+        124,
+        365,
+        156,
+        29
+      ]
+    },
+    {
+      "path": "web/demos/jdk-filters.png",
+      "source": "R2图稿/jdk-filters.svg.txt",
+      "source_sha256": "164dc3319d3422bbabb39c528f53863a39dc596c3b5ff3ac0c373291ecdd2fb6",
+      "new": "3a614a13c7c1cc2b174c845b2cccaa6be01bb2893685ec05b9a2e6f320e717b3",
+      "layout": [
+        1220,
+        760
+      ],
+      "size": [
+        1525,
+        950
+      ],
+      "focus": [
+        428,
+        356,
+        363,
+        48
+      ]
+    },
+    {
+      "path": "web/demos/jdk-site.png",
+      "source": "R2图稿/jdk-site.svg.txt",
+      "source_sha256": "ec96fce462caa4d4921fb0bbf6173f337770628723e40021fe3e52aed6a73529",
+      "new": "436bed4c6910bee1ad8a496d4083bee752ac4eb0a74014f1f2ee634a58156eb8",
+      "layout": [
+        1220,
+        760
+      ],
+      "size": [
+        1525,
+        950
+      ],
+      "focus": [
+        57,
+        358,
+        134,
+        44
+      ]
+    },
+    {
+      "path": "web/demos/vm-site.png",
+      "source": "R2图稿/vm-site.svg.txt",
+      "source_sha256": "bc0efaf380195389098a544696124908d06d39c44c0b79bacca3498a99fee216",
+      "new": "408253490b2bd590503a819156f97d5b860bcb0948e90ed5411744a845238fca",
+      "layout": [
+        1220,
+        760
+      ],
+      "size": [
+        1525,
+        950
+      ],
+      "focus": [
+        215,
+        363,
+        124,
+        33
+      ]
+    },
+    {
+      "path": "web/demos/ova.png",
+      "source": "R2图稿/ova.svg.txt",
+      "source_sha256": "b8dd36a9ceac55cd633263014a86feb417b9947828d7c6890c32bc93343b24cf",
+      "new": "a8a0fb90e3ff4fb099f6d24792b57db7734efcd697d0db186650f4f32c8b32d3",
+      "layout": [
+        1220,
+        760
+      ],
+      "size": [
+        1525,
+        950
+      ],
+      "focus": [
+        483,
+        98,
+        358,
+        90
+      ]
+    },
+    {
+      "path": "web/demos/jupyter.png",
+      "source": "R2图稿/jupyter.svg.txt",
+      "source_sha256": "571a9634da31c3d7c80910e230234afda0b3dfd1cd794f59a18bc704dde53c14",
+      "new": "c8ce2eb6d34657f4f6a8841d834033568be8c5217a9664a9266733bab57eefed",
+      "layout": [
+        1220,
+        760
+      ],
+      "size": [
+        1525,
+        950
+      ],
+      "focus": [
+        264,
+        364,
+        167,
+        30
+      ]
+    },
+    {
+      "path": "web/demos/sqlite.png",
+      "source": "R2图稿/sqlite.svg.txt",
+      "source_sha256": "4bcb14527e7d8f9cc6ec5d62a83b2f7b6b6c2ec7e9157de3364b2ba2f43ba08a",
+      "new": "f200b271685a20f93a1c6cbcafd2add7fe7ed6800801477713b5b5a96f7d507a",
+      "layout": [
+        1220,
+        760
+      ],
+      "size": [
+        1525,
+        950
+      ],
+      "focus": [
+        338,
+        355,
+        333,
+        50
+      ]
+    },
+    {
+      "path": "web/demos/torch-win.png",
+      "source": "R2图稿/torch-win.svg.txt",
+      "source_sha256": "7e2dd8a40886b46d3f0fc0402dd6b882a8b09fc414cea01f7922e0951365c5cd",
+      "new": "80e8b91474735d3c680caacaabfa010a7290aa615dc22f261fa4b0d9c0f5c5e4",
+      "layout": [
+        1220,
+        760
+      ],
+      "size": [
+        1525,
+        950
+      ],
+      "focus": [
+        946,
+        363,
+        96,
+        35
+      ]
+    },
+    {
+      "path": "web/demos/torch-choice.png",
+      "source": "R2图稿/torch-choice.svg.txt",
+      "source_sha256": "fb7815d84006d5d18ae1cc80c1678a1dc0b3ac405d1da797c9e67f11ea8efa98",
+      "new": "f5c400ebc809d7f05f8ba53d94af552d3c338f8e60123a83247f2bc5d48b0b6e",
+      "layout": [
+        1220,
+        760
+      ],
+      "size": [
+        1525,
+        950
+      ],
+      "focus": [
+        994,
+        361,
+        70,
+        38
+      ]
+    },
+    {
+      "path": "web/demos/torch-cpu.png",
+      "source": "R2图稿/torch-cpu.svg.txt",
+      "source_sha256": "8b5723a4a67ce8fbaf4cd4b4ce3d929be8322bc548d54635a9f47a71b4ee30cb",
+      "new": "f347d745504c81d969312d7135539bfd5cce3a33bc29b84b576ad0fe0d06f65d",
+      "layout": [
+        1220,
+        760
+      ],
+      "size": [
+        1525,
+        950
+      ],
+      "focus": [
+        994,
+        361,
+        70,
+        38
+      ]
+    },
+    {
+      "path": "web/demos/torch-cuda.png",
+      "source": "R2图稿/torch-cuda.svg.txt",
+      "source_sha256": "cd5945a21ce2f09e5fbf97111f6b21a09fb0907f6f881606d66d7497f5b7443b",
+      "new": "279e16f0a4645faa59fdaedf6c1979de7156573bb0af4e0c98c6fbf8b657a928",
+      "layout": [
+        1220,
+        760
+      ],
+      "size": [
+        1525,
+        950
+      ],
+      "focus": [
+        543,
+        351,
+        96,
+        58
+      ]
+    },
+    {
+      "path": "web/python/start.png",
+      "source": "R2图稿/start.svg.txt",
+      "source_sha256": "f94a6d7ca856542d7125b2c66b4163fb22eaea0a9e3e9c6854d2be3f6a1fc891",
+      "new": "bc081d5f5e89fbe30704e53dcf390fe9d3e160dc7c89ae13f7c2192812431fe2",
+      "layout": [
+        670,
+        422
+      ],
+      "size": [
+        670,
+        422
+      ],
+      "focus": [
+        190,
+        377,
+        176,
+        23
+      ]
+    },
+    {
+      "path": "web/python/path.png",
+      "source": "R2图稿/path.svg.txt",
+      "source_sha256": "3a79325a3530289af2b17345790076735ef6184d4ae44e0004e77773ca64c7fd",
+      "new": "7be1aa4cee93f584e709b7de89794f60bc27f0ff24bd108d3368354600a24d44",
+      "layout": [
+        670,
+        422
+      ],
+      "size": [
+        670,
+        422
+      ],
+      "focus": [
+        197,
+        178,
+        126,
+        29
+      ]
+    },
+    {
+      "path": "web/demos/node-welcome.png",
+      "source": "R2图稿/node-welcome.svg.txt",
+      "source_sha256": "e846bfd039f5df60d36295fc10ea5c0b9cb583cfb50555d4e4085571a2a1155a",
+      "new": "943af379d5001f206a87b69edda5c02f8f5efb1b58a0f5d18b81d2d3f92d9323",
+      "layout": [
+        509,
+        399
+      ],
+      "size": [
+        509,
+        399
+      ],
+      "focus": [
+        322,
+        355,
+        74,
+        22
+      ]
+    },
+    {
+      "path": "web/demos/node-licenseagreement.png",
+      "source": "R2图稿/node-licenseagreement.svg.txt",
+      "source_sha256": "8fb0be83f4820e1ee546f610cfb97f3e80a5560916afdd06ca20690880cd4a91",
+      "new": "f1cb15d936c7a517480b3702617942df347f4c3e00a4fef807997314091ef79a",
+      "layout": [
+        509,
+        399
+      ],
+      "size": [
+        509,
+        399
+      ],
+      "focus": [
+        30,
+        307,
+        238,
+        23
+      ]
+    },
+    {
+      "path": "web/demos/node-verifyready.png",
+      "source": "R2图稿/node-verifyready.svg.txt",
+      "source_sha256": "0e5ec4c677cee8e99cf53079046ac3458d6be02ab340e62f58191d2149881e2f",
+      "new": "f67b7c9152205d375bcd79f41de5df21b79827b71163dacb24e278eb53cfb34d",
+      "layout": [
+        509,
+        399
+      ],
+      "size": [
+        509,
+        399
+      ],
+      "focus": [
+        290,
+        355,
+        106,
+        22
+      ]
+    },
+    {
+      "path": "web/demos/jdk-welcome.png",
+      "source": "R2图稿/jdk-welcome.svg.txt",
+      "source_sha256": "137624bdb45e7c1e313070557a868b913583f823e71c212f6134e10c92017f6c",
+      "new": "75b2caa6cd703c8590277bcb11072cee3ffa5a207fc12854e1f4e392b86a4627",
+      "layout": [
+        509,
+        399
+      ],
+      "size": [
+        509,
+        399
+      ],
+      "focus": [
+        322,
+        355,
+        74,
+        22
+      ]
+    },
+    {
+      "path": "web/demos/jdk-licenseagreement.png",
+      "source": "R2图稿/jdk-licenseagreement.svg.txt",
+      "source_sha256": "64c8e796e9df3cfabfad4f99b02c4b3aaa51c5c9b33bdb2a0a29d79bf35961b8",
+      "new": "7df843dc1cd6f19c2b9811613c53a84088548e89c462082dc2632d5e1109309a",
+      "layout": [
+        509,
+        399
+      ],
+      "size": [
+        509,
+        399
+      ],
+      "focus": [
+        30,
+        307,
+        238,
+        23
+      ]
+    },
+    {
+      "path": "web/demos/jdk-verifyready.png",
+      "source": "R2图稿/jdk-verifyready.svg.txt",
+      "source_sha256": "a8b0d3b78c916b62bf8414546e4e421c2e1627118a2e47800bc800e7a2262fde",
+      "new": "823b5a7987c9501d56f1b37e32903204f68d963a57ec34dbe2ff128f39b09eef",
+      "layout": [
+        509,
+        399
+      ],
+      "size": [
+        509,
+        399
+      ],
+      "focus": [
+        290,
+        355,
+        106,
+        22
+      ]
+    },
+    {
+      "path": "web/demos/vm-welcome.png",
+      "source": "R2图稿/vm-welcome.svg.txt",
+      "source_sha256": "823f2e4bf8de470514f0f8b9d4b31a8ca07c3f4b8a537fd48d5d44ac5ac6d4f4",
+      "new": "105cc16f94a040f23a3f969d3f4d117d72f914c14d5e2a59f2bc7f587e0bf8dd",
+      "layout": [
+        509,
+        399
+      ],
+      "size": [
+        509,
+        399
+      ],
+      "focus": [
+        322,
+        355,
+        74,
+        22
+      ]
+    },
+    {
+      "path": "web/demos/vm-licenseagreement.png",
+      "source": "R2图稿/vm-licenseagreement.svg.txt",
+      "source_sha256": "3c89a5f2f87dee847cbef054ffdd9616b8c0b7c536c71fc84f5dd0745b5116b0",
+      "new": "55f4e385a83a9128bbcfff2cdbad73d3748312f913efae25ad8401ca8fd5d217",
+      "layout": [
+        509,
+        399
+      ],
+      "size": [
+        509,
+        399
+      ],
+      "focus": [
+        36,
+        279,
+        248,
+        20
+      ]
+    },
+    {
+      "path": "web/demos/vm-verifyready.png",
+      "source": "R2图稿/vm-verifyready.svg.txt",
+      "source_sha256": "91020ad02f0976092e78a7cf51d96abbf8a3d419b340f01ca8091f8dd1fc8771",
+      "new": "1385d22a73563eb4b93e6c54da3b5136dd73b0a44dc8b887c4e84284fe256982",
+      "layout": [
+        509,
+        399
+      ],
+      "size": [
+        509,
+        399
+      ],
+      "focus": [
+        322,
+        355,
+        74,
+        22
+      ]
+    },
+    {
+      "path": "web/demos/node-nativetools.png",
+      "source": "R2图稿/node-nativetools.svg.txt",
+      "source_sha256": "60a67f3eb5df6d7e7db6a97242920dba24f8071c93d938268cfadc3a98335595",
+      "new": "925274e6845f45ad828faa6907a6621aae76c89399cd988a77934d82ce735a24",
+      "layout": [
+        509,
+        399
+      ],
+      "size": [
+        509,
+        399
+      ],
+      "focus": [
+        322,
+        355,
+        74,
+        22
+      ]
+    },
+    {
+      "path": "web/demos/jdk-custominstallscope.png",
+      "source": "R2图稿/jdk-custominstallscope.svg.txt",
+      "source_sha256": "ceca4af8edffd85374bf0c18eb78d38808a86ce24e37b64ec0a59f58c0f96799",
+      "new": "c6cbda23013a7478ac4b64adcc6e58358bb0622db63e9313502cde7e6d507375",
+      "layout": [
+        509,
+        399
+      ],
+      "size": [
+        509,
+        399
+      ],
+      "focus": [
+        31,
+        104,
+        190,
+        21
+      ]
+    },
+    {
+      "path": "web/demos/vm-warndisconnetifaces.png",
+      "source": "R2图稿/vm-warndisconnetifaces.svg.txt",
+      "source_sha256": "1b7afa5e7cf46b449a23d0c41a78986938a7e839621d7fb8ee8abd3ea38fceee",
+      "new": "0ca6baf535e4539e25f0cf40faf562b1fdf398d2d14919456b442c4bd6236775",
+      "layout": [
+        509,
+        399
+      ],
+      "size": [
+        509,
+        399
+      ],
+      "focus": [
+        322,
+        355,
+        74,
+        22
+      ]
+    },
+    {
+      "path": "web/demos/vm-warnpython.png",
+      "source": "R2图稿/vm-warnpython.svg.txt",
+      "source_sha256": "7c21229060e7771abc00e3f3ab14fa23654a2fc721f842f5a5644eba5b8404b7",
+      "new": "fcf63d5d959b58e25137a0fbe7c6b76a5e517be1e771880c9fdd204e14f8145e",
+      "layout": [
+        509,
+        399
+      ],
+      "size": [
+        509,
+        399
+      ],
+      "focus": [
+        322,
+        355,
+        74,
+        22
+      ]
+    },
+    {
+      "path": "web/demos/vm-customize2.png",
+      "source": "R2图稿/vm-customize2.svg.txt",
+      "source_sha256": "e31b4dc1d6d5083d7dea01ea22bf4343c4b93e1436d18a21c733a4a9a0f29a28",
+      "new": "fa80042e306bf999a4b4b92986bde3b98cef121b9fca7acbcad3558d99221c02",
+      "layout": [
+        509,
+        399
+      ],
+      "size": [
+        509,
+        399
+      ],
+      "focus": [
+        322,
+        355,
+        74,
+        22
+      ]
+    },
+    {
+      "path": "web/demos/dashboard.png",
+      "source": "R2图稿/dashboard.svg.txt",
+      "source_sha256": "690010cc358a2c383ba4f5299c85d887b77cc57c71a27dba66432ade97dce0d1",
+      "new": "53315fddf2df241b3a991ce0c4d444a235acf413cdb47e7592b53105297abf6e",
+      "layout": [
+        724,
+        408
+      ],
+      "size": [
+        724,
+        408
+      ],
+      "focus": [
+        569,
+        60,
+        32,
+        19
+      ]
+    },
+    {
+      "path": "web/demos/cell.png",
+      "source": "R2图稿/cell.svg.txt",
+      "source_sha256": "dd4edd4422a7cf005d873d73d412d33ddbc757f69822a2cfd08fad00225f92ef",
+      "new": "438c4a7875661148d138b6de2177e5c835d251b70766b83882a8ce6285fb3982",
+      "layout": [
+        724,
+        214
+      ],
+      "size": [
+        724,
+        214
+      ],
+      "focus": [
+        190,
+        42,
+        43,
+        23
+      ]
+    }
+  ]
+}

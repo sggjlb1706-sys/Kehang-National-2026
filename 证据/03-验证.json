@@ -1,0 +1,62 @@
+{
+  "scope": "11 月 14 日当时的课程范围。检查按计划完成不代表每个环境通过。controlled 与边界日志中的受控场景只验证功能分支。",
+  "records": [
+    {
+      "source": "records/round2/20261114T071517Z/acceptance.json",
+      "source_sha256": "6810ddb49bdcef19f3e205933848afb68d055d30c9ae5494e01686f2d975d528",
+      "record": {
+        "started": "2026-11-14T07:15:17.148525+00:00",
+        "checks": [
+          "Welcome, refresh, keyboard Start, optional chat and focus return; no collector or model request on navigation.",
+          "Real web initial/recheck: python-basics => stable-pass",
+          "Real web initial/recheck: node-basics => stable-pass",
+          "Real web initial/recheck: java-jdk => stable-pass",
+          "Real web initial/recheck: notebook-data => stable-pass",
+          "Real web initial/recheck: sqlite-basics => stable-pass",
+          "Real web initial/recheck: pytorch-cpu => stable-pass",
+          "Real web initial/recheck: pytorch-gpu => incomplete",
+          "Real web initial/recheck: local-qwen => incomplete",
+          "Real web initial/recheck: deepseek-api => incomplete",
+          "Real web initial/recheck: dsh-desktop => incomplete",
+          "Real web initial/recheck: vm-linux => incomplete",
+          "320/390/768/1120/1280/1440 welcome/selection/course reflow; per-page AI defaults; reduced-motion setting; no horizontal overflow."
+        ],
+        "controlled": [
+          "SQLite target chosen from explicitly controlled candidate; native dialog proof runs separately.",
+          "No discovery candidates: honest empty state and native fallback, no report.",
+          "Cancel running collector: no manufactured report; owned real process-tree cancellation is separately unit-tested.",
+          "Late local-check acknowledgement after Home never changes page; returned job receives cancel."
+        ],
+        "scope": "Same-computer agent browser; real fixed collectors. Target candidate injection, native automation, controlled failures and protocol fixtures are explicitly identified. No user acceptance, paid API call, GPU computation consent, model inference consent, Agent task or guest execution claimed.",
+        "actual_model_configuration": {
+          "configured": false,
+          "destination": null,
+          "model": null
+        },
+        "passed": true,
+        "finished": "2026-11-14T07:16:15.736600+00:00"
+      }
+    },
+    {
+      "source": "records/round2/edges-test-2.log",
+      "source_sha256": "4dff90e5d42e5698da13277ee0cd0c51f037d23bdd047f835e661150ed40b856",
+      "record": {
+        "checks": [
+          "Controlled recheck failure retains real original report and allows retry.",
+          "Cancel same-target recheck preserves original report in result view.",
+          "Target disappears after choice: server refuses execution; no report or job.",
+          "Late picker response after Home cannot replace current fields or reopen chat.",
+          "Responsive policy cannot undo an explicit chat click; manual target editing leaves the fallback open.",
+          "Controlled GPU preparation A upgrades to explicitly confirmed execution B; dismiss sends no job; target and original preserved. No GPU was actually executed."
+        ],
+        "scope": "Controlled failures/races, plus a real Python baseline to verify original retention. Not real GPU/model/Agent evidence.",
+        "passed": true
+      }
+    },
+    {
+      "source": "records/round2/final-unit-tests-2.txt",
+      "source_sha256": "ff723c06b62746d4491eae55ad97c1d6ee0f381f7c0e9ae0022926ffa338d6e0",
+      "record": ".............................................................................................................................................................................\n----------------------------------------------------------------------\nRan 173 tests in 5.389s\n\nOK"
+    }
+  ]
+}

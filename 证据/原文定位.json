@@ -1,0 +1,632 @@
+[
+  {
+    "file": "02",
+    "source": "接入排查",
+    "line": 771,
+    "role": "user",
+    "time_utc": "2026-11-15T05:20:43.492Z",
+    "original_visible_text_sha256": "7440faed1a0a7cd821091c630642cdb0e7b991d957160641fa0cb7359de64c7f",
+    "in_1118_excerpts": true
+  },
+  {
+    "file": "02",
+    "source": "接入排查",
+    "line": 774,
+    "role": "assistant",
+    "time_utc": "2026-11-15T05:28:13.804Z",
+    "original_visible_text_sha256": "1f5fe7b55b7f8adbe73fe003a3faaa2eeb3b87fdb0f41fd4123e953f510cd519",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "02",
+    "source": "接入排查",
+    "line": 806,
+    "role": "assistant",
+    "time_utc": "2026-11-15T05:30:00.884Z",
+    "original_visible_text_sha256": "5fa6ff38562d7b54a557ba5d9a9af5fc54cdcb039221e116f5848beb2f6b7cce",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "02",
+    "source": "接入排查",
+    "line": 830,
+    "role": "assistant",
+    "time_utc": "2026-11-15T05:31:57.217Z",
+    "original_visible_text_sha256": "27196667c646e161857e177365d6c4e44c7e7427a5b2deb07f4a016298e1d530",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "02",
+    "source": "接入排查",
+    "line": 837,
+    "role": "user",
+    "time_utc": "2026-11-15T06:14:52.914Z",
+    "original_visible_text_sha256": "94f9e2fda582ecc3f6d51557c3ae5c357d6477ca4e67d26820e73b6b956c2cf4",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "02",
+    "source": "接入排查",
+    "line": 842,
+    "role": "assistant",
+    "time_utc": "2026-11-15T06:17:52.377Z",
+    "original_visible_text_sha256": "af0ff97469b9c3d27d0e7eea90509953e4c8301dfa44778f666b86354e8ebc6c",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "02",
+    "source": "接入排查",
+    "line": 851,
+    "role": "user",
+    "time_utc": "2026-11-15T06:21:31.824Z",
+    "original_visible_text_sha256": "5a8a0c0b2b7f949c0de2ae420e9f4a788955ed53fe3bfa1e8a0e634f68ecf61e",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "02",
+    "source": "接入排查",
+    "line": 854,
+    "role": "assistant",
+    "time_utc": "2026-11-15T06:21:36.977Z",
+    "original_visible_text_sha256": "939a6b7c43fc8aa8fb991aea9847eb1402ecce2da6a08cac2b9c617d1cbaf653",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "02",
+    "source": "接入排查",
+    "line": 872,
+    "role": "assistant",
+    "time_utc": "2026-11-15T06:22:43.759Z",
+    "original_visible_text_sha256": "b8bd6950de2d028eb44e1df8c3451d35b62497143d59456501ab69b52e65a44d",
+    "in_1118_excerpts": true
+  },
+  {
+    "file": "02",
+    "source": "接入排查",
+    "line": 889,
+    "role": "user",
+    "time_utc": "2026-11-15T06:23:52.999Z",
+    "original_visible_text_sha256": "6ac11581cba2cb125728632a3ed73e74dc8c51267a6faf31ed4cdddabe6a007e",
+    "in_1118_excerpts": true
+  },
+  {
+    "file": "02",
+    "source": "接入排查",
+    "line": 901,
+    "role": "assistant",
+    "time_utc": "2026-11-15T06:24:29.765Z",
+    "original_visible_text_sha256": "833d6ebd5b5389502a551f49f455c796adb78248e34d2555394a1b283d9b3d11",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "02",
+    "source": "接入排查",
+    "line": 918,
+    "role": "assistant",
+    "time_utc": "2026-11-15T06:25:39.107Z",
+    "original_visible_text_sha256": "ca3d739413787aaeee27792e5bc231dd02db1f8d9196c7d38a69d9885292ac93",
+    "in_1118_excerpts": true
+  },
+  {
+    "file": "02",
+    "source": "接入排查",
+    "line": 944,
+    "role": "assistant",
+    "time_utc": "2026-11-15T06:39:33.835Z",
+    "original_visible_text_sha256": "5c45b0910de61ef68744f86764f865fcc68ca8bd3b22be544ad26c4883548de8",
+    "in_1118_excerpts": true
+  },
+  {
+    "file": "02",
+    "source": "接入排查",
+    "line": 979,
+    "role": "user",
+    "time_utc": "2026-11-15T06:45:48.466Z",
+    "original_visible_text_sha256": "f1f8b485448ec4a0df4792a2395add97ac132584f7cecee64e50519af1b4d51a",
+    "in_1118_excerpts": true
+  },
+  {
+    "file": "02",
+    "source": "接入排查",
+    "line": 984,
+    "role": "assistant",
+    "time_utc": "2026-11-15T06:47:50.588Z",
+    "original_visible_text_sha256": "cfdf02f7a42132e533d0419cb7672c37d13219f58da30648c81eb7a178961956",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "02",
+    "source": "接入排查",
+    "line": 1018,
+    "role": "assistant",
+    "time_utc": "2026-11-15T06:57:12.826Z",
+    "original_visible_text_sha256": "f6af2358b201436830b3e6127286eb0d743307da30853182af785ee1fe836b49",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "02",
+    "source": "接入修复",
+    "line": 13,
+    "role": "user",
+    "time_utc": "2026-11-15T06:57:34.014Z",
+    "original_visible_text_sha256": "f8a3a2285ae5bda006c75e54cee4bd1fe4c9e8ed180420d1024641ae2b9e517e",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "02",
+    "source": "接入修复",
+    "line": 16,
+    "role": "assistant",
+    "time_utc": "2026-11-15T06:57:39.716Z",
+    "original_visible_text_sha256": "8d839956024c846bd3c0464ec78b81f5e39210fa3db8585abb2b85508fdbfcac",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "02",
+    "source": "接入修复",
+    "line": 45,
+    "role": "assistant",
+    "time_utc": "2026-11-15T06:58:42.559Z",
+    "original_visible_text_sha256": "2135aacac739e3827eb1f68a9786fdd4e3dfe149e2dded95000d414ac76b5fab",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "02",
+    "source": "接入修复",
+    "line": 62,
+    "role": "assistant",
+    "time_utc": "2026-11-15T06:59:31.856Z",
+    "original_visible_text_sha256": "546462b2712776b1a8be34cf56e5dd1eb372c8a87cffa221f368cbb927a25e24",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "02",
+    "source": "接入修复",
+    "line": 92,
+    "role": "assistant",
+    "time_utc": "2026-11-15T07:01:57.432Z",
+    "original_visible_text_sha256": "31c946de600a1221c20fb5b8fc4849e92328801a29f82d8db37f8b736190fade",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "02",
+    "source": "接入修复",
+    "line": 153,
+    "role": "assistant",
+    "time_utc": "2026-11-15T07:05:08.501Z",
+    "original_visible_text_sha256": "d03acf7dbfc0b68453237f09ec14ddcec4f83d1f58874e54631862d49dbb1677",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "02",
+    "source": "接入修复",
+    "line": 173,
+    "role": "user",
+    "time_utc": "2026-11-15T07:05:59.809Z",
+    "original_visible_text_sha256": "29ab83efe79e03dd8331442863f397a2682eb972966be283ff5efae5f8b9ddbc",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "02",
+    "source": "接入修复",
+    "line": 178,
+    "role": "assistant",
+    "time_utc": "2026-11-15T07:06:13.733Z",
+    "original_visible_text_sha256": "08216c8f71eaeaee2128fe7c1d7b226600e601c54d91c7847752ba67d5bfc0b7",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "02",
+    "source": "接入修复",
+    "line": 204,
+    "role": "assistant",
+    "time_utc": "2026-11-15T07:07:11.573Z",
+    "original_visible_text_sha256": "070f55b265f617b0bff6bbe4cf79da2906404930f21b4495a863f722b2d7652e",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "02",
+    "source": "接入修复",
+    "line": 219,
+    "role": "assistant",
+    "time_utc": "2026-11-15T07:07:54.587Z",
+    "original_visible_text_sha256": "ff00bb5b60bc236a6c1a061bb408f0ec0392179c9f692c4f9c3216e6f269b955",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "02",
+    "source": "接入修复",
+    "line": 238,
+    "role": "user",
+    "time_utc": "2026-11-15T07:08:50.154Z",
+    "original_visible_text_sha256": "bc591a0ae598e1b79ee012b41e755ed7769bc2b1506a7c9c8c5d7a937ce748a6",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "02",
+    "source": "接入修复",
+    "line": 242,
+    "role": "user",
+    "time_utc": "2026-11-15T07:08:54.166Z",
+    "original_visible_text_sha256": "70879a4c908e82669c3c19bd0f0054fd719c9739866de8f43f932eeed8d69e90",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "02",
+    "source": "接入修复",
+    "line": 254,
+    "role": "assistant",
+    "time_utc": "2026-11-15T07:09:22.627Z",
+    "original_visible_text_sha256": "b5346aeda192d72abe6d4b7a7ad878ca114e1eb2e987f44e27b5597399aff329",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "02",
+    "source": "接入修复",
+    "line": 277,
+    "role": "assistant",
+    "time_utc": "2026-11-15T07:10:45.223Z",
+    "original_visible_text_sha256": "34a4b7ce86dd147d3fab26e6626d003eb8e8949a2698a19fdde1b9a6e871b78b",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "02",
+    "source": "接入修复",
+    "line": 297,
+    "role": "user",
+    "time_utc": "2026-11-15T07:11:40.594Z",
+    "original_visible_text_sha256": "1de9fd8a506dca45ae9b30dac23d57eb3f1e44bb22609436b9c150a2775cc0ae",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "02",
+    "source": "接入修复",
+    "line": 302,
+    "role": "assistant",
+    "time_utc": "2026-11-15T07:11:47.597Z",
+    "original_visible_text_sha256": "bbc0ee3a820c62a391f6be853a6b8234003476c2e34e93e99c2fc8be4f0c8aef",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "02",
+    "source": "接入修复",
+    "line": 324,
+    "role": "assistant",
+    "time_utc": "2026-11-15T07:13:04.821Z",
+    "original_visible_text_sha256": "22076bb2df12969b133dbbff517c815054ebfe13fdecbb0af3680f60ce14d14a",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "02",
+    "source": "接入修复",
+    "line": 355,
+    "role": "user",
+    "time_utc": "2026-11-15T07:15:16.736Z",
+    "original_visible_text_sha256": "3cfc677032ce43a70313d2b32be4398a1dc5347c700fcf00ae007f261b4ffb54",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "02",
+    "source": "接入修复",
+    "line": 360,
+    "role": "assistant",
+    "time_utc": "2026-11-15T07:15:37.999Z",
+    "original_visible_text_sha256": "ed308df94039786cce56c1d940c8434f158b7cd7a8b4708074fb10326eee1293",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "02",
+    "source": "接入修复",
+    "line": 379,
+    "role": "assistant",
+    "time_utc": "2026-11-15T07:17:24.777Z",
+    "original_visible_text_sha256": "d6fcaaf20cc28774cfa742d1b5b4bfb359f4114482a30d8a97b740c9284c3d2c",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "03",
+    "source": "本机检测",
+    "line": 2560,
+    "role": "user",
+    "time_utc": "2026-11-12T03:46:20.810Z",
+    "original_visible_text_sha256": "ae9be06d8ec7c33ddbfaf4345165c3c6a7a485f85d1de7725f6edb488076a623",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "03",
+    "source": "本机检测",
+    "line": 2567,
+    "role": "assistant",
+    "time_utc": "2026-11-12T03:48:37.839Z",
+    "original_visible_text_sha256": "2d95094317fe333bd9a621ba9f538bd6400c86b3db0f17b9726afd4b3ceb0fa2",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "03",
+    "source": "本机检测",
+    "line": 2579,
+    "role": "user",
+    "time_utc": "2026-11-12T03:52:21.836Z",
+    "original_visible_text_sha256": "1451b4a0671b23dfedf7c3980319b50bc8d5625c9f6ff99c474c62cf4857c8d0",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "03",
+    "source": "本机检测",
+    "line": 2586,
+    "role": "assistant",
+    "time_utc": "2026-11-12T03:54:27.246Z",
+    "original_visible_text_sha256": "5779186bb1d585e8b3303a279adccbac216a26762df57a351a78f69aa25d5805",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "03",
+    "source": "本机检测",
+    "line": 2665,
+    "role": "assistant",
+    "time_utc": "2026-11-12T04:07:27.803Z",
+    "original_visible_text_sha256": "997cb3f059000489c884e02bfc45007e97accf978acb973dbd3c1d5adbde63b4",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "03",
+    "source": "本机检测",
+    "line": 2707,
+    "role": "assistant",
+    "time_utc": "2026-11-12T04:14:47.596Z",
+    "original_visible_text_sha256": "adc0e9e67fabfcd92b4be3fbc3c37061906140d00268b42e4c88c3016222dafc",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "03",
+    "source": "本机检测",
+    "line": 2746,
+    "role": "assistant",
+    "time_utc": "2026-11-12T04:18:38.435Z",
+    "original_visible_text_sha256": "7f2247d780ea69aab032b886dcf051eaaf2fb490e97d48996d1759f2e302c3cd",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "03",
+    "source": "本机检测",
+    "line": 2787,
+    "role": "assistant",
+    "time_utc": "2026-11-12T04:23:29.831Z",
+    "original_visible_text_sha256": "57953b85d10709967a569751ac4fd92173fa7fcf1d5451e68552280b2c73b5ae",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "03",
+    "source": "本机检测",
+    "line": 2858,
+    "role": "assistant",
+    "time_utc": "2026-11-12T04:31:09.577Z",
+    "original_visible_text_sha256": "40315bf2b0f6f88bea901110d28f38a6069b644d4b0ceb7150a576f866c4b93d",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "03",
+    "source": "本机检测",
+    "line": 2900,
+    "role": "assistant",
+    "time_utc": "2026-11-12T04:35:55.875Z",
+    "original_visible_text_sha256": "63623345cf1be97809c0b3427a7bf8b1cbbc7bcd9fe16d76d288e24a9a93a74a",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "03",
+    "source": "本机检测",
+    "line": 2959,
+    "role": "assistant",
+    "time_utc": "2026-11-12T04:42:57.268Z",
+    "original_visible_text_sha256": "4676708a7ec2044b11e1d1098475c845da79a809da64a1969386666e033c3f7c",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "03",
+    "source": "本机检测",
+    "line": 2992,
+    "role": "assistant",
+    "time_utc": "2026-11-12T04:45:48.584Z",
+    "original_visible_text_sha256": "7013c0d1c7c0e1e8131f0f18ca2bd3ec86d677483cea6f646f630008e8500946",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "03",
+    "source": "本机检测",
+    "line": 3056,
+    "role": "assistant",
+    "time_utc": "2026-11-12T04:52:51.032Z",
+    "original_visible_text_sha256": "3900e2713f1b573a4a610abb91193c4f841f3286599e596c706c75b9a1b550c2",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "03",
+    "source": "本机检测",
+    "line": 3095,
+    "role": "assistant",
+    "time_utc": "2026-11-12T04:56:50.169Z",
+    "original_visible_text_sha256": "e0802ee0df22da34ec43c847efb94d97a0843b3ba3bb56bb469a480f4b84b201",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "03",
+    "source": "本机检测",
+    "line": 3105,
+    "role": "user",
+    "time_utc": "2026-11-12T05:07:12.787Z",
+    "original_visible_text_sha256": "d108f30b91b7df8f087f1fcf807b5ab0f3aa7563517af43074dc99ca7045e3f4",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "03",
+    "source": "本机检测",
+    "line": 3108,
+    "role": "assistant",
+    "time_utc": "2026-11-12T05:10:53.773Z",
+    "original_visible_text_sha256": "3de3e6aff697ef95bddc18629948135e5222b3433cb1ebf509b4bc8ee60e401e",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "03",
+    "source": "本机检测",
+    "line": 3129,
+    "role": "assistant",
+    "time_utc": "2026-11-12T05:13:29.751Z",
+    "original_visible_text_sha256": "1fa736d65eb7e7a0780f47ca66bfbaf871e1f3f87b7478525640b8a788f8ea7a",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "03",
+    "source": "体验反馈",
+    "line": 479,
+    "role": "user",
+    "time_utc": "2026-11-14T06:26:05.638Z",
+    "original_visible_text_sha256": "4e977106e52be3498145ba967418c0f79f924dda43d3f0a36298556a30f5ff40",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "03",
+    "source": "体验反馈",
+    "line": 482,
+    "role": "assistant",
+    "time_utc": "2026-11-14T06:26:20.994Z",
+    "original_visible_text_sha256": "fbdcff38bec54d02b6ba4ba7ffd8ea8e042e302498fbaf48b00933eb07b1a8d4",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "03",
+    "source": "体验反馈",
+    "line": 527,
+    "role": "assistant",
+    "time_utc": "2026-11-14T06:29:45.939Z",
+    "original_visible_text_sha256": "606862ec8c794fe3b1d0f1423f7ef22e371a7eba4a1f355037975a40e0e236fa",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "03",
+    "source": "体验反馈",
+    "line": 538,
+    "role": "assistant",
+    "time_utc": "2026-11-14T06:32:08.240Z",
+    "original_visible_text_sha256": "f4f00f5f4df97be654db2f53dd36e48159e5e47a1865680111f654c9d1de07ab",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "03",
+    "source": "多课程实现",
+    "line": 13,
+    "role": "user",
+    "time_utc": "2026-11-14T06:33:52.113Z",
+    "original_visible_text_sha256": "ebc4cf01fe6fe86af8f11577270212a3a2bf20c5fd5f7fd6171884821e8c7acd",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "03",
+    "source": "多课程实现",
+    "line": 16,
+    "role": "assistant",
+    "time_utc": "2026-11-14T06:33:57.762Z",
+    "original_visible_text_sha256": "7feaaaecf7c507c19f3c3d2f997c5b59b4a699e274c9f0e4feae91436fa2b187",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "03",
+    "source": "多课程实现",
+    "line": 42,
+    "role": "assistant",
+    "time_utc": "2026-11-14T06:34:49.997Z",
+    "original_visible_text_sha256": "6db47d79237e313e771dcbf202345601423f872d02af2ae82c0100e9eeee899d",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "03",
+    "source": "多课程实现",
+    "line": 103,
+    "role": "assistant",
+    "time_utc": "2026-11-14T06:37:30.896Z",
+    "original_visible_text_sha256": "daf88b05fbabc65151484575dae11073ad71ba71b509dab51b0292c01d2407e8",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "03",
+    "source": "多课程实现",
+    "line": 176,
+    "role": "assistant",
+    "time_utc": "2026-11-14T06:45:03.007Z",
+    "original_visible_text_sha256": "978277da9d3e927c25ee6ca91b37a48ce905313cec1c96e537877934235aed4c",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "03",
+    "source": "多课程实现",
+    "line": 294,
+    "role": "assistant",
+    "time_utc": "2026-11-14T06:52:25.855Z",
+    "original_visible_text_sha256": "ddaf9832d78ffc25a21d06e90ddd9962551bbf18bd631c56d6e800e6b50ccb86",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "03",
+    "source": "多课程实现",
+    "line": 401,
+    "role": "assistant",
+    "time_utc": "2026-11-14T06:57:03.379Z",
+    "original_visible_text_sha256": "83488a866a8b7bdf85732c459ea89daf7ef78b0985f971fcc4d54882c424af38",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "03",
+    "source": "多课程实现",
+    "line": 511,
+    "role": "assistant",
+    "time_utc": "2026-11-14T07:04:22.125Z",
+    "original_visible_text_sha256": "5cb0b8d263a669cd023543f06a370d6f02986ddb92d4f5c271eacbb3d5403b83",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "03",
+    "source": "多课程实现",
+    "line": 610,
+    "role": "assistant",
+    "time_utc": "2026-11-14T07:12:07.712Z",
+    "original_visible_text_sha256": "1c0c8b7a8de2e16a852e3ff827d551ef760e7fe07e495b124d0ebb63bfb57d3f",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "03",
+    "source": "多课程实现",
+    "line": 647,
+    "role": "assistant",
+    "time_utc": "2026-11-14T07:14:54.595Z",
+    "original_visible_text_sha256": "38a1a05b2c6d54412098e6ada1a8ac88c1afc93ba64ba4c8eaf298f585490e27",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "03",
+    "source": "多课程实现",
+    "line": 731,
+    "role": "assistant",
+    "time_utc": "2026-11-14T07:22:48.052Z",
+    "original_visible_text_sha256": "864452f3b5d3fabbc136704800aec52e1374eb979a8166a9fd2cc8d6f8378d75",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "03",
+    "source": "多课程实现",
+    "line": 751,
+    "role": "assistant",
+    "time_utc": "2026-11-14T07:23:56.374Z",
+    "original_visible_text_sha256": "73b29cebdc325682b02056c16be6f9da3d832d940841298c50cc8f6bb31af5fc",
+    "in_1118_excerpts": false
+  },
+  {
+    "file": "03",
+    "source": "体验反馈",
+    "line": 545,
+    "role": "user",
+    "time_utc": "2026-11-14T07:30:14.253Z",
+    "original_visible_text_sha256": "6d4561250bcfbb36203f4775f6a2bea6ce64640a796d68c85374acb3a9a5bddf",
+    "in_1118_excerpts": false
+  }
+]

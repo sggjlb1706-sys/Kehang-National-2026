@@ -1,0 +1,277 @@
+diff --git a/web/index.html b/web/index.html
+index 249b27c8442d6504268063366dc9efae6fcc3166..dad4d38be5a9355ceec23353ee07091579336bfe 100644
+--- a/web/index.html
++++ b/web/index.html
+@@ -142,19 +142,29 @@
+ <aside id="learning-chat" class="learning-chat" aria-labelledby="chat-heading" hidden>
+   <div class="chat-heading"><div><h2 id="chat-heading">课航 AI</h2><p id="chat-connection" role="status">正在读取连接状态…</p></div><button id="chat-close" class="text-button" aria-label="收起 AI 聊天">收起</button></div>
+   <p id="chat-context" class="chat-context"></p>
+-  <section id="tutor" hidden aria-label="解释本次结果">
++  <template id="chat-welcome">
++    <div class="chat-welcome">
++      <strong><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-9l-6 4v-4a2 2 0 0 1-1-2V5a2 2 0 0 1 2-2Z"/><path d="M7 9h10M7 13h6"/></svg>AI 回复</strong>
++      <p>提问后，回答会显示在这里。</p>
++    </div>
++  </template>
++  <div id="chat-messages" class="chat-messages" role="log" aria-label="与课航 AI 的对话" aria-live="polite" aria-relevant="additions text"></div>
++  <details id="tutor" hidden>
++    <summary>提问方式与本地提示</summary>
+     <div id="tutor-modes" role="group" aria-label="辅导方式"><button data-mode="hint">给我提示</button><button data-mode="locate">定位错误</button><button data-mode="review">学习复盘</button></div>
+     <div id="tutor-advice" aria-live="polite"></div>
+-  </section>
+-  <div id="chat-messages" class="chat-messages" role="log" aria-label="与课航 AI 的对话" aria-live="polite" aria-relevant="additions text"></div>
++  </details>
+   <div id="chat-suggestions" class="chat-suggestions" aria-label="你可以这样问"></div>
+   <p id="chat-status" role="status" class="chat-status"></p>
+-  <details id="chat-compose" open><summary hidden>向 AI 提问</summary>
+-  <form id="chat-form"><label class="checkbox" id="chat-attach-option" hidden><input type="checkbox" id="chat-attach">附带所选方式的规则摘要（含可用的同轮变化）</label><label for="chat-input">有什么不明白的？</label><textarea id="chat-input" rows="3" maxlength="2000" placeholder="直接提问，也可以接着上次的回答追问…" required></textarea><div class="chat-compose-actions"><button id="chat-clear" type="button" class="text-button">新对话</button><button id="chat-preview-button" type="submit">预览发送 →</button></div></form>
++  <form id="chat-form">
++    <label class="checkbox" id="chat-attach-option" hidden><input type="checkbox" id="chat-attach">附带本次规则摘要和可用的同轮变化</label>
++    <label for="chat-input">你的问题</label>
++    <textarea id="chat-input" rows="3" maxlength="2000" placeholder="输入问题，或粘贴报错信息…" required></textarea>
++    <div class="chat-compose-actions"><button id="chat-clear" type="button" class="text-button">新对话</button><button id="chat-preview-button" type="submit">预览发送 →</button></div>
++  </form>
+   <section id="chat-preview-panel" class="chat-preview-panel" aria-label="本次聊天发送预览" hidden><p id="chat-destination"></p><details><summary>查看本次上下文和对话记录</summary><pre id="chat-preview"></pre><details><summary>系统说明</summary><p id="chat-system"></p></details></details><p class="muted">将发送上面的内容；每次请求可能产生模型费用。</p><div class="chat-confirm-actions"><button id="chat-cancel" class="text-button">返回编辑</button><button id="chat-send">同意并发送这条</button></div></section>
+   <details id="chat-setup" hidden><summary>如何连接 AI</summary><p>使用已有的模型接口，在启动课航的终端中设置连接信息。</p><button id="chat-setup-guide" class="text-button">查看拓展工具中的连接指南 →</button></details>
+   <p class="chat-note">对话仅保留在当前页面。检测结论以报告为准。</p>
+-  </details>
+ </aside></div><footer>课航 · 课程学习与实训助手</footer>
+ <dialog id="tutorial" aria-labelledby="tutorial-title" aria-describedby="tutorial-disclaimer">
+   <div class="tutorial-bar"><strong id="tutorial-course"></strong><button id="tutorial-close" class="text-button">关闭</button></div>
+diff --git a/web/learning.js b/web/learning.js
+index 1d4dcc1658483a5537af9568cabaa0f9852e7ded..7884bbacd67bda166cc28e3887222acf12e0f6de 100644
+--- a/web/learning.js
++++ b/web/learning.js
+@@ -99,7 +99,7 @@ const KehangChat = (()=>{
+   function renderMessages(){
+     const box=$('chat-messages');box.replaceChildren();
+     if(!conversation().messages.length){
+-      const welcome=document.createElement('p');welcome.className='chat-welcome';welcome.textContent=guided.route==='selection'||(guided.route==='course'&&guided.courseStep===0)?'想学什么，或者卡在哪一步了？告诉我你的目标，我们从这里开始。':'可以问我当前这一步，也可以粘贴看不懂的报错。';box.append(welcome);
++      box.append($('chat-welcome').content.cloneNode(true));
+     }
+     for(const message of conversation().messages){
+       const item=document.createElement('div');item.className='chat-message chat-'+message.role;
+@@ -133,12 +133,14 @@ const KehangChat = (()=>{
+     $('practice-explain').disabled=!canAttach||guided.route!=='practice';
+     const brief=!!RepairGuide.advice(mode);
+     $('tutor').hidden=!canAttach&&!brief;
++    $('tutor').querySelector('summary').textContent=canAttach?'提问方式与本地提示':'本地提示';
+     $('tutor-modes').hidden=!canAttach;
+     $('chat-attach-option').hidden=!canAttach||(env&&guided.route==='course'&&!state.before);
+     $('chat-suggestions').hidden=canAttach||brief;
+     const activeKey=env?'environment:'+state.task.id+':'+guided.courseStep+':'+state.importEpoch+':'+(state.after?'B':state.before?'A':'empty'):
+       guided.route==='practice'?'practice:'+practiceState.session+':'+practiceState.submissionEpoch:'';
+     if(!canAttach||activeKey!==attemptKey){
++      $('tutor').open=false;
+       $('chat-attach').checked=false;
+       mode='locate';
+     }
+@@ -148,13 +150,8 @@ const KehangChat = (()=>{
+       value.route==='course'?'course:'+(value.task?.id||'selection'):
+       value.route==='extensions'?'extensions:'+(value.extension||'index'):value.route;
+     const nextFingerprint=key+JSON.stringify(value);
+-    const compose=$('chat-compose');
+-    const compact=value.route==='course'&&value.step>0&&RepairGuide.supports(state.task.scenario);
+-    compose.querySelector('summary').hidden=!compact;
+-    $('chat-context').hidden=compact;
+-    if(!compact)compose.open=true;
++    $('chat-context').hidden=value.route==='course'&&value.step>0&&RepairGuide.supports(state.task.scenario);
+     if(nextFingerprint!==fingerprint){
+-      if(compact&&(value.step!==Number(compose.dataset.step)||compose.dataset.task!==value.task.id))compose.open=false;
+       if(scope&&conversations.has(scope))conversation().draft=$('chat-input').value;
+       if(/^(practice|environment):/.test(scope)&&scope!==key)conversations.delete(scope);
+       invalidate();fingerprint=nextFingerprint;
+@@ -163,13 +160,11 @@ const KehangChat = (()=>{
+       if(key!==scope){scope=key;if(!conversations.has(scope))conversations.set(scope,{messages:[],draft:''});$('chat-input').value=conversation().draft;renderMessages();}
+       setStatus('');
+     }
+-    compose.dataset.step=value.step;compose.dataset.task=value.task?.id||'';
+     const stages={selection:['选择课程'],course:['选择课程','准备环境','运行检测','查看检测结果'],practice:['了解任务','准备环境','跟做练习','提交成果'],teacher:['教师工作台'],extensions:['拓展工具指南']};
+     $('chat-context').textContent=(value.task?courseHeading()+' · ':'')+stages[value.route][value.step]+(env?' · 环境诊断':'');
+     const configured=state.config?.ai.configured;
+     $('chat-connection').textContent=!state.config?'正在读取连接状态…':configured?'已配置 · '+state.config.ai.model:'尚未连接模型';
+     $('chat-setup').hidden=!state.config||configured;
+-    compose.querySelector('summary').textContent=configured?'向 AI 提问':'提问与连接设置';
+     const suggestions=value.route==='selection'||(value.route==='course'&&value.step===0)?['我刚入门，应该选哪门课？','Notebook 和 Python 有什么区别？']:value.step===3&&value.route==='course'?['这个结果意味着什么？','下一步该怎么做？']:['这一步我要准备什么？','我找不到需要的文件，怎么办？'];
+     const box=$('chat-suggestions');box.replaceChildren();
+     for(const question of suggestions){const button=document.createElement('button');button.type='button';button.className='text-button';button.textContent=question;button.addEventListener('click',()=>open(question));box.append(button);}
+@@ -181,40 +176,40 @@ const KehangChat = (()=>{
+     if(value&&!$('learning-chat').contains(document.activeElement))lastTrigger=document.activeElement;
+     $('learning-chat').hidden=!value;document.body.classList.toggle('chat-open',value);$('chat-toggle').setAttribute('aria-expanded',String(value));
+     if(value&&(canTutor()||RepairGuide.advice(mode))){localAdvice();$('learning-chat').scrollTop=0;}
+-    if(focus&&value){
+-      const compose=$('chat-compose');
+-      (compose.open?$('chat-input'):compose.querySelector('summary')).focus({preventScroll:true});
+-    }
++    if(focus&&value)$('chat-input').focus({preventScroll:true});
+     if(!value){
++      $('tutor').open=false;
+       adviceEpoch++;invalidate();
+       if($('learning-chat').contains(document.activeElement))(lastTrigger?.isConnected&&lastTrigger.getClientRects().length?lastTrigger:$('chat-toggle')).focus({preventScroll:true});
+     }
+   }
+   function open(question){
+-    $('chat-compose').open=true;
+     setOpen(true,true);
+     if(question){invalidate();$('chat-input').value=question;conversation().draft=question;updateButtons();}
+   }
+-  function chooseMode(next){
++  function chooseMode(next,shortcut=false){
++    // Only replace a suggested question. Keep a typed draft when adjusting the options.
++    const draft=$('chat-input').value;
++    const question=shortcut||!draft.trim()||draft===questions[mode]?questions[next]:draft;
+     mode=next;
+     renderContext();
+     invalidate();
+-    $('chat-input').value=questions[mode];
+-    conversation().draft=questions[mode];
++    $('chat-input').value=question;
++    conversation().draft=question;
+     setStatus('');updateButtons();
+     $('learning-chat').scrollTop=0;
+   }
+   function tutor(next){
+     if(!canTutor())return;
+     $('chat-attach').checked=!(environment()&&guided.route==='course'&&!state.before);
+-    $('chat-compose').open=true;
+-    chooseMode(next);setOpen(true);
++    chooseMode(next,true);setOpen(true);
++    $('tutor').open=true;
+     $('tutor-modes').querySelector('[aria-pressed=true]').focus({preventScroll:true});
+     // Preserve direct diagnosis + preview. Consent is always a separate click.
+     $('chat-form').requestSubmit();
+   }
+-  $('chat-compose').addEventListener('toggle',()=>{
+-    if(!$('chat-compose').open&&(preview||(busy&&epoch===previewEpoch))){invalidate();setStatus('');}
++  $('tutor').addEventListener('toggle',()=>{
++    if(!$('tutor').open&&(preview||(busy&&epoch===previewEpoch))){invalidate();setStatus('');}
+   });
+   $('chat-attach').addEventListener('change',()=>chooseMode(mode));
+   for(const button of $('tutor-modes').children)
+@@ -267,6 +262,7 @@ const KehangChat = (()=>{
+       if(!result.completed){setStatus('AI 暂时未能回复。问题已保留，可重新预览后重试。',true);return;}
+       conversation().messages.push({role:'user',content:question},{role:'assistant',content:result.explanation});
+       $('chat-input').value='';conversation().draft='';renderMessages();setStatus('可以接着追问。');
++      $('learning-chat').scrollTop=0;
+     }catch(error){if(requestEpoch===epoch)setStatus('发送未完成：'+error.message+'。问题已保留。',true);}
+     finally{if(requestEpoch===epoch){busy=false;updateButtons();}}
+   });
+diff --git a/web/product.css b/web/product.css
+index 93f1bc538006a7c0d5e3fab96d50df6e527893f6..260afc9594d748ab831d1470dc96fd99b6864b64 100644
+--- a/web/product.css
++++ b/web/product.css
+@@ -157,30 +157,36 @@ button.course-card {grid-template-columns:36px minmax(0,1fr) 16px; gap:12px; pad
+ .remedy p {font-size:15px}
+ .learning-chat {top:104px; height:calc(100dvh - 128px); min-height:0; max-height:none; margin:24px 0; border:1px solid var(--line); border-radius:var(--panel-radius); background:var(--surface); box-shadow:none}
+ .learning-chat:has(.chat-welcome) {height:auto; max-height:calc(100dvh - 128px)}
+-.chat-heading {padding:20px; align-items:center; gap:16px}
+-.chat-heading h2 {font-size:18px; font-weight:500}
+-.chat-heading p {font-size:13px; margin-top:4px}
++.chat-heading {padding:16px 18px 14px; align-items:center; gap:16px}
++.chat-heading h2 {font-size:18px; font-weight:600}
++.chat-heading p {font-size:13px; margin-top:3px}
+ .chat-heading button {font-size:14px; min-height:40px}
+-.chat-context {padding:12px 20px; font-size:13px; color:var(--muted)}
+-.chat-messages {padding:24px 20px; min-height:96px}
+-.chat-messages:has(.chat-welcome) {flex:none}
+-.chat-welcome,.chat-message>p {font-size:15px; line-height:1.8}
+-.chat-message>strong {font-size:13px; font-weight:500}
+-.chat-user {padding:12px; border-radius:var(--control-radius)}
+-.chat-suggestions {gap:4px; padding:0 20px 20px}
++.chat-context {padding:10px 16px; font-size:13px; color:var(--muted)}
++.chat-messages {margin:0 16px; padding:14px; min-height:112px; border-radius:var(--control-radius); background:var(--bg); overflow-wrap:anywhere}
++.chat-context:not([hidden]) ~ .chat-messages {margin-top:14px}
++.chat-messages:has(.chat-welcome) {flex:none; display:grid; align-items:center}
++.chat-welcome {font-size:14px; line-height:1.6}
++.chat-welcome strong {display:flex; gap:8px; align-items:center; font-size:15px; color:var(--brand); font-weight:600}
++.chat-welcome p {margin:6px 0 0}
++.chat-message:last-child {margin-bottom:0}
++.chat-message>p {font-size:15px; line-height:1.7}
++.chat-message>strong {font-size:13px; font-weight:600; color:var(--brand)}
++.chat-user {padding:10px 12px; margin-left:16px; border-radius:var(--control-radius); background:var(--surface)}
++.chat-suggestions {gap:4px; padding:8px 16px 0}
+ .chat-suggestions button {font-size:14px; min-height:36px; padding:4px 0}
+-.chat-status {font-size:13px; padding:0 20px 16px}
+-#chat-form {padding:20px; margin:0}
+-#chat-form label {font-size:14px; margin-bottom:12px}
+-#chat-input {font-size:15px; line-height:1.6; min-height:96px; padding:12px}
+-.chat-compose-actions {margin-top:12px; gap:12px}
++.chat-status {font-size:13px; padding:8px 16px 0}
++#chat-form {padding:12px 16px; border:0; margin:0}
++#chat-form label {font-size:14px; margin-bottom:8px}
++#chat-form #chat-attach-option {font-size:13px; color:var(--muted); gap:8px}
++#chat-input {font-size:15px; line-height:1.6; min-height:72px; height:84px; padding:10px 12px}
++.chat-compose-actions {margin-top:10px; gap:12px}
+ .chat-compose-actions button {font-size:14px; padding:8px 12px; min-height:40px}
+ .chat-preview-panel {padding:0 20px 20px; max-height:260px}
+ .chat-preview-panel>p,.chat-preview-panel summary {font-size:13px}
+ .chat-confirm-actions button {font-size:13px; min-height:40px; padding:8px 12px}
+-#chat-setup {padding:12px 20px; max-height:180px; font-size:13px}
+-#chat-setup summary {font-size:13px}
+-.chat-note {font-size:12px; padding:0 20px 20px; line-height:1.7}
++#chat-setup {margin:0 16px; padding:0; max-height:180px; font-size:13px}
++#chat-setup summary {font-size:13px; padding:10px 0; margin:0}
++.chat-note {font-size:12px; padding:0 16px 14px; line-height:1.6}
+ .practice-heading {margin-bottom:24px; padding-bottom:20px}
+ .practice-heading h2 {font-size:20px; font-weight:500}
+ .practice-heading p {font-size:15px}
+@@ -273,25 +279,20 @@ button.course-card {grid-template-columns:36px minmax(0,1fr) 16px; gap:12px; pad
+ #practice-teacher-review li {background:var(--bg)}
+ #practice-attempts li {margin-block:12px}
+ 
+-#tutor-advice {border-left:3px solid var(--brand); background:var(--bg); padding:12px 16px; margin:16px 0}
+-#tutor-advice strong {color:var(--brand); font-size:13px; font-weight:600}
+-#tutor {flex:none; padding:16px}
++#tutor {flex:none; border:0; margin:4px 16px 0; padding:0}
++#tutor>summary {padding:10px 0; margin:0; color:var(--brand)}
++#tutor:not([hidden]) ~ #chat-form {padding-top:4px}
+ #tutor-modes {display:grid; grid-template-columns:repeat(3,1fr); gap:4px}
+-#tutor-modes button {font-size:14px; padding:6px 0; color:var(--brand); background:var(--soft)}
++#tutor-modes button {font-size:13px; min-height:40px; padding:6px 0; color:var(--brand); background:var(--soft)}
+ #tutor-modes [aria-pressed=true] {background:var(--brand); color:white}
+-#tutor-advice {border-left:3px solid var(--brand); background:var(--bg); padding:12px 16px; margin:16px 0 0}
+-#demo-advice strong,#tutor-advice strong {color:var(--brand); font-size:13px; font-weight:600}
+-#tutor {flex:none; padding:16px}
+-#tutor-modes {display:grid; grid-template-columns:repeat(3,1fr); gap:4px}
+-#tutor-modes button {font-size:14px; padding:6px 0; color:var(--brand); background:var(--soft)}
+-#tutor-modes [aria-pressed=true] {background:var(--brand); color:white}
+-#tutor-advice {font-size:14px; padding:10px 12px}
++#tutor-advice {font-size:14px; margin:10px 0; overflow-wrap:anywhere}
+ #tutor-advice p {margin:6px 0}
+-#tutor:not([hidden]) + .chat-messages:has(.chat-welcome) {display:none}
+-.learning-chat:has(#tutor:not([hidden])) > * {flex-shrink:0}
+-.learning-chat:has(#tutor:not([hidden])) .chat-heading {position:sticky; top:0; background:var(--surface); z-index:1}
+-.learning-chat:has(#tutor:not([hidden])) #chat-form {padding:12px 16px}
+-.learning-chat:has(#tutor:not([hidden])) #chat-input {min-height:64px; height:72px}
++#demo-advice strong,#tutor-advice strong {color:var(--brand); font-size:13px; font-weight:600}
++@media(max-height:650px) {
++  .chat-heading {padding-block:10px}
++  .chat-messages {min-height:86px; padding:10px 12px}
++  #chat-input {height:72px}
++}
+ #import-entry {width:100%; margin-bottom:28px; padding:18px 22px; border:1px solid var(--line); border-radius:var(--panel-radius); background:var(--surface)}
+ #import-entry:hover {border-color:var(--brand)}
+ #import-entry strong {font-size:18px}
+@@ -520,21 +521,11 @@ button.repair-photo:hover {background:transparent; text-decoration:underline}
+ [data-field=gpu] .repair-mark {left:2.7%;top:57%;width:30%;height:16%}
+ #review-analysis {padding-block:12px; margin-bottom:12px}
+ #review-analysis:has(>summary[hidden]) {border:0; padding:0}
+-#review-analysis>summary,#chat-compose>summary {font-weight:500; color:var(--brand)}
++#review-analysis>summary {font-weight:500; color:var(--brand)}
+ #review-stage:has(#repair-guide:not([hidden])) #local-result-panel {display:flex; gap:8px 20px; align-items:center; flex-wrap:wrap; padding:0; border:0; margin:10px 0}
+ #review-stage #local-environment-details {padding:6px 0}
+ #review-stage #local-result-panel .toolbar {margin:0}
+ #review-stage #comparison:empty {display:none}
+-#chat-compose {flex:none; border:0; padding:0; margin:0}
+-#chat-compose>summary {font-size:14px; padding:14px 18px; border-top:1px solid var(--line)}
+-#chat-compose:has(>summary:not([hidden])) #chat-form {border:0; padding:8px 16px}
+-#chat-compose #chat-setup {margin:0 16px}
+-#chat-compose .chat-note {padding:10px 16px; margin:0}
+-.learning-chat:has(#chat-context[hidden]) #tutor {padding:4px 16px 16px}
+-.learning-chat:has(#chat-context[hidden]) #tutor-advice {background:none; border:0; padding:0; margin:10px 0 0}
+-.learning-chat:has(#chat-context[hidden]) #tutor-modes button {min-height:38px; font-size:13px}
+-.learning-chat:has(#chat-context[hidden]) .chat-welcome {margin:0}
+-.learning-chat:has(#chat-context[hidden]) .chat-messages:has(.chat-welcome) {padding:6px 18px; min-height:auto}
+ @media(max-width:840px),(min-width:1120px) and (max-width:1279px){
+   #repair-guide {grid-template-columns:minmax(0,1fr); gap:12px}
+   #repair-title {font-size:20px}

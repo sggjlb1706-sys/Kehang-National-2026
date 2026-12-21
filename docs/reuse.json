@@ -1,0 +1,146 @@
+{
+  "extension_20261109": {
+    "base": "〔历史项目〕/versions/competition-courses-20261108",
+    "head": "e0aca9ca04f350c5db0e3d6f197307260eee6276",
+    "branch": "codex/reuse-ai-courses-20261109",
+    "method": "Full-history --no-hardlinks local clone; all existing tracked product/tests/docs/history inherited; no history rewrite or private course database copied",
+    "adopted": [
+      {
+        "project": "Educates Training Platform",
+        "repository": "https://github.com/educates/educates-training-platform",
+        "commit": "d7e018f0cee382a595d2c9ecc6c938da099eb67e",
+        "kind": "adapted modification / structure-and-field port of two teaching action templates",
+        "paths": [
+          "workshop-images/base-environment/opt/eduk8s/etc/themes/educates/layouts/partials/actions/examiner-execute-test.html",
+          "workshop-images/base-environment/opt/eduk8s/etc/themes/educates/layouts/partials/clickable-action.html"
+        ],
+        "license": "Apache-2.0",
+        "copyright": "Copyright 2020-2026 The Educates Authors.",
+        "local_originals_and_hashes": "docs/third-party/educates/manifest.json",
+        "license_file": "docs/third-party/educates/LICENSE",
+        "notice_file": "docs/third-party/educates/NOTICE",
+        "adaptation": "docs/third-party/educates/ADAPTATION.md",
+        "product_entry": ["campuslab/teaching.py", "web/app.js lesson rendering"],
+        "changes": "Port name/title/description/cooldown and title/body/status structure; map to closed deterministic report check IDs; replace HTTP script spawn with user manual recollection; reject shell/args/autostart/unlimited retries; preserve four states and task identity",
+        "new_dependencies": [],
+        "upstream_platform_installed": false,
+        "upstream_backend_executed": false,
+        "tests": "tests/test_teaching.py; actual integrated browser evidence recorded separately"
+      }
+    ],
+    "interface_adaptations": [
+      {
+        "project": "DeepSeek Harness",
+        "repository": "https://github.com/deepseek-ai/deepseek-harness",
+        "commit": "fcc0ad462172522aaf5c93a7b2e01f6b9f0b0159",
+        "supported_version": "0.2.2-rc.1",
+        "kind": "independent implementation of static metadata and minimal user task-evidence interface; no DSH runtime or business code imported",
+        "license": "MIT",
+        "reviewed_originals": "docs/third-party/dsh-reviewed/manifest.json",
+        "license_file": "docs/third-party/dsh-reviewed/LICENSE",
+        "product_entry": "campuslab/dsh_course.py",
+        "cli_node_requirement": ">=24.9.0",
+        "desktop_uses_bundled_runtime": true,
+        "dsh_launched_by_collector": false,
+        "credential_files_read": false,
+        "tests_and_real_scope": "records/reuse-ai/dsh/README.md"
+      }
+    ],
+    "reviewed_not_adopted": [
+      {"project": "Pinokio", "commit": "ae5f9f394ef735388631e480ed95ab5932d531f6", "kind": "reference only", "license": "MIT", "reason": "Arbitrary shell/download/execute launcher not imported"},
+      {"project": "Labtainers", "commit": "fc1baca0aa2abe2809d92fbc9e93f5ce719b597e", "kind": "not adopted", "license": "NPS government-work conditions and separate third-party/SEED lab licenses", "reason": "Linux/Docker labs need separate actual guest/container evidence"},
+      {"project": "The Littlest JupyterHub", "commit": "4ad828943d8acaa631708b317a5cfbddb258d3db", "kind": "optional teacher route only", "license": "BSD-3-Clause", "reason": "No automatic centralized server deployment"},
+      {"project": "Open WebUI", "commit": "b0e6098e940942281d9c83f3529ea117287a3a22", "kind": "not adopted", "license": "Open WebUI License with branding terms; LICENSE_HISTORY for prior materials", "reason": "No complete chat frontend imported or rebranded"},
+      {"project": "Dify", "commit": "effb39c371aaf0aff3a9e2e26bad836856607e77", "kind": "not adopted", "license": "Modified Apache-2.0 with multi-tenant and frontend logo/copyright conditions", "reason": "Workflow platform and deployment beyond fixed course scope"}
+    ],
+    "official_current_head_record": "records/reuse-ai/upstream-heads-20261109.json",
+    "selection": "docs/开源选型与二次开发-20261109.md",
+    "notices": "THIRD_PARTY_NOTICES.md",
+    "new_runtime_or_model_downloads": false,
+    "third_party_app_installations": false,
+    "original_demo_data": "Fixed Notebook arrays/CSV, Java source, SQLite dataset and DSH CSV exercise created for this project; not user data",
+    "historical_records_below": "The remaining root records describe earlier rebuilds and retain their original historical scope"
+  },
+  "product_implementation": "new implementation of own existing product; no old business modules imported at setup",
+  "historical_documents": [
+    {
+      "source": "〔历史项目〕/AGENTS.md",
+      "copy": "docs/legacy/root/AGENTS.md",
+      "sha256": "7C2387F73D5075970E797EF10A546E70F615F9879114CF5E8237BE3BEB7F4235",
+      "kind": "historical prototype document"
+    },
+    {
+      "source": "〔历史项目〕/PROJECT.md",
+      "copy": "docs/legacy/root/PROJECT.md",
+      "sha256": "436080C739212DF349BCE369CED1D311B0E2AC717D6D29669B0659F8DE747474",
+      "kind": "historical prototype document"
+    },
+    {
+      "source": "〔历史项目〕/PLAN.md",
+      "copy": "docs/legacy/root/PLAN.md",
+      "sha256": "7C24CAA55414BCEA7C63D36D678D213F90AE7391B6E284A227B1DCCD7CDB316B",
+      "kind": "historical prototype document"
+    },
+    {
+      "source": "〔历史项目〕/WORKFLOW.md",
+      "copy": "docs/legacy/root/WORKFLOW.md",
+      "sha256": "D702A78A33C991E97699BAFFD640788363CB61C7FA64B7B50E35B20AAB566FEE",
+      "kind": "historical prototype document"
+    },
+    {
+      "source": "〔历史项目〕/TASK.md",
+      "copy": "docs/legacy/root/TASK.md",
+      "sha256": "5F494C32043A78232497051847B80EC0F625839D57D86CB232996289B750409B",
+      "kind": "historical prototype document"
+    },
+    {
+      "source": "〔历史项目〕/HANDOFF.md",
+      "copy": "docs/legacy/root/HANDOFF.md",
+      "sha256": "2E55B10CD2A13FF99E914D329DA7DEC3860B3B0BF821554CC9C272CB123C1CCB",
+      "kind": "historical prototype document"
+    },
+    {
+      "source": "〔历史项目〕/REVIEW.md",
+      "copy": "docs/legacy/root/REVIEW.md",
+      "sha256": "34790F38EF401E6EB69A2F97A437C35233819A316861F121B47FA6D3F42193D6",
+      "kind": "historical prototype document"
+    },
+    {
+      "source": "〔历史项目〕/已恢复的中和方案与V1范围.md",
+      "copy": "docs/legacy/root/已恢复的中和方案与V1范围.md",
+      "sha256": "C140A5FA25FBFBD79F67925823B2DBB3D400E5C53ED319BBA36AF7F0E0352E43",
+      "kind": "historical prototype document"
+    }
+  ],
+  "tools": [
+    {
+      "file": "tools/export_prompt_history.py",
+      "origin": "〔历史项目〕/versions\\goal-onboarding-20261101\\tools\\export_prompt_history.py",
+      "sha256": "9967C60722FCCD9F643CA2D3AEBC258DCAA9C00A840A0022F498950C634E5F4E",
+      "use": "Unchanged provenance utility; not a newly implemented product module"
+    }
+  ],
+  "vendor_runtime": {
+    "origin": "〔历史项目〕/artifacts\\portable-runtime\\python-3.13.17-embed-amd64.zip",
+    "sha256": "9E35319BFFEDAB8B36AD44D8F377CB4F1733BCEC257A0B6D04D94F01486DDB38",
+    "official_url": "https://www.python.org/ftp/python/3.13.17/python-3.13.17-embed-amd64.zip",
+    "use": "Existing official embedded runtime; no download in this run. App/tool-runtime marker and module-path configuration generated by this rebuild."
+  },
+  "model_weights": {
+    "origin": "〔历史项目〕/artifacts\\local-model\\Qwen2.5-0.5B-Instruct",
+    "upstream": "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct",
+    "revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+    "weights_sha256": "FDF756FA7FCBE7404D5C60E26BFF1A0C8B8AA1F72CED49E7DD0210FE288FB7FE",
+    "use": "Existing local model, no model download. Original model environment and weights retained; inference program written this run."
+  },
+  "extension_20261108": {
+    "base": "〔历史项目〕/versions/competition-rebuild-20261103",
+    "head": "eee876053eebfb7d82e2ad6a9b45272f0075b1fe",
+    "method": "Full history local clone; existing product reused and extended, no history rewritten",
+    "reuse": "All tracked R1 files and history; existing Python/model/rules/courses/UI/AI consent; official embedded runtime copied byte for byte",
+    "new": "Node fixed task and explicit collector/probe, integration/guidance/tests and audit documentation",
+    "changes": "Use git diff eee876053eebfb7d82e2ad6a9b45272f0075b1fe..HEAD",
+    "runtime_downloaded": false,
+    "model_downloaded": false
+  }
+}

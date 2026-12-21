@@ -1,0 +1,91 @@
+diff --git a/web/app.js b/web/app.js
+index 8975f40d3bcf5c943e02c686565394c7bb748044..dd16c9f15c2e2c539d83de4c4716b913fa6a0c79 100644
+--- a/web/app.js
++++ b/web/app.js
+@@ -735,6 +735,7 @@ function boundedPracticeSubmission(value,spec){
+   return value;
+ }
+ function renderPracticeStates(){
++  $('practice-parts').replaceChildren();
+   const parts=['notebook','sqlite'].map(key=>{
+     const item=practiceState.environment[key],label=key==='notebook'?'Notebook':'SQLite';
+     if(!item)return label+'：无当前报告，请检测或导入';
+@@ -870,26 +871,57 @@ $('practice-check').addEventListener('click',async()=>{
+     if(active())resetSubmission('读取或核验失败，请检查网络和成果 JSON（最多 200 KB）后重试');
+   }
+ });
++const completionLimit={count:100,bytes:2000000};
++function completionText(attempts,exportedAt){
++  return JSON.stringify({schema:1,kind:'kehang-practice-completion',exported_at:exportedAt,practice:practiceState.practice,current_session:practiceState.session,
++    reading_self_declared:$('practice-read').checked,environment:practiceState.environment,
++    attempts,
++    scope:'本次会话记录；教师须重新核验限定成果，不信任已保存的passed结论。无效/旧资料原内容仅保留摘要，需原件才能重核。环境探针、阅读声明和成果核验各自独立。不证明本人完成操作、学习掌握或作品原创。含本机原始报告路径，分享前请检查。'},null,2);
++}
+ $('practice-completion').addEventListener('click',()=>{
+   if(!practiceState.practice||!practiceState.current)return;
+-  save('Kehang-practice-completion.json',{schema:1,kind:'kehang-practice-completion',exported_at:new Date().toISOString(),practice:practiceState.practice,current_session:practiceState.session,
+-    reading_self_declared:$('practice-read').checked,environment:practiceState.environment,
+-    attempts:practiceState.attempts.filter(a=>a.practice_id===practiceState.practice.id),
+-    scope:'本次会话记录；教师须重新核验限定成果，不信任已保存的passed结论。无效/旧资料原内容仅保留摘要，需原件才能重核。环境探针、阅读声明和成果核验各自独立。不证明本人完成操作、学习掌握或作品原创。含本机原始报告路径，分享前请检查。'});
++  const box=$('practice-parts'),exportedAt=new Date().toISOString();
++  box.replaceChildren();
++  const history=practiceState.attempts.filter(a=>a.practice_id===practiceState.practice.id);
++  const parts=[];
++  for(let start=0;start<history.length;){
++    let end=Math.min(start+completionLimit.count,history.length);
++    let text=completionText(history.slice(start,end),exportedAt);
++    while(new Blob([text]).size>completionLimit.bytes){
++      if(--end===start){
++        box.textContent='第 '+(start+1)+' 条连同环境报告超过 2,000,000 字节。原记录保留，请保存进度后重新打开并恢复，不附环境报告再导出。仍超限请向教师提供原始成果。';
++        return;
++      }
++      text=completionText(history.slice(start,end),exportedAt);
++    }
++    parts.push({text,range:(start+1)+'-'+end});
++    start=end;
++  }
++  if(parts.length===1){save('Kehang-practice-completion.json',parts[0].text);return;}
++  box.textContent='超过每份 100 条或 2,000,000 字节的限制，请依次下载全部 '+parts.length+' 份，交给教师逐份复核。';
++  for(const {range,text} of parts){
++    const button=document.createElement('button');
++    button.className='secondary';button.textContent='下载第 '+range+' 条';
++    button.addEventListener('click',()=>save('Kehang-practice-completion-'+range+'.json',text));
++    box.append(button);
++  }
+ });
+ $('practice-completion-file').addEventListener('change',e=>action(null,async()=>{
+   const epoch=practiceState.epoch,serial=++practiceState.reviewEpoch,spec=practiceState.practice,box=$('practice-teacher-review');box.replaceChildren();
+   if(!spec)throw Error('请先导入教师当前实训资料');
+-  const file=e.target.files[0];if(!file||file.size>2000000)throw Error('请选择小于2MB的完成物JSON');
++  const file=e.target.files[0];e.target.value='';if(!file||file.size>completionLimit.bytes)throw Error('每份完成物最多 2,000,000 字节，请分批导出');
+   const completion=JSON.parse(await file.text());
+-  if(completion.kind!=='kehang-practice-completion'||completion.schema!==1||!Array.isArray(completion.attempts)||completion.attempts.length>100||completion.practice?.id!==spec.id)throw Error('完成物格式或实训身份不匹配，请核对当前资料与学生原件');
++  if(completion.kind!=='kehang-practice-completion'||completion.schema!==1||!Array.isArray(completion.attempts)||completion.attempts.length>completionLimit.count||completion.practice?.id!==spec.id)throw Error('完成物格式或实训身份不匹配，请核对当前资料与学生原件');
+   const verified=[];let checked=0;
+   for(const attempt of completion.attempts){
+     if(epoch!==practiceState.epoch||serial!==practiceState.reviewEpoch)return;
+     if(!attempt||attempt.practice_id!==spec.id)throw Error('完成物包含其他任务的提交，请核对原件');
+-    if(attempt.submission_omitted){verified.push('原内容未保留，不能重新核验；请提供原始成果JSON。');continue;}
++    if(attempt.submission_omitted||attempt.submission==null){
++      verified.push('未保留原值，不可重核。请提供原始成果 JSON。');continue;
++    }
+     const safe=boundedPracticeSubmission(attempt.submission,spec);
+-    if(attempt.submission!==null&&!safe)throw Error('完成物含限定格式之外的数据，请让学生提交原始限定成果');
++    if(!safe)throw Error('完成物含限定格式之外的数据，请让学生提交原始限定成果');
++    if(safe.notebook===null&&safe.sqlite===null){verified.push('缺少原始数值，不可重核。');continue;}
+     const result=await api('/api/practice/check',{practice:spec,submission:safe});
+     checked++;
+     verified.push(practiceFeedback(result,true));
+diff --git a/web/index.html b/web/index.html
+index acdbbf389e9fef758f8895d94577cb3df4301867..347b27a2fee02a4f6809ec41591c4794c13bdb99 100644
+--- a/web/index.html
++++ b/web/index.html
+@@ -102,7 +102,7 @@
+     <section id="practice-intro"><h3>这一堂课，你会做什么？</h3><p>先用 Notebook 分析一份成绩表，再用 SQLite 查询同一份数据，最后提交结果供老师核对。</p><ul class="requirements"><li>需要已有 Jupyter 与课程 Python 内核、NumPy、Pandas。</li><li>SQLite 练习使用 Python 标准库，不需要另装数据库服务。</li><li>课堂成果、环境检测和阅读确认分别记录。</li></ul><p>接下来先确认环境，再下载资料跟做。你可以随时返回前面的步骤。</p></section>
+     <section id="practice-prepare"><h3>分别准备两项环境</h3><p>点击一项进入环境向导。做完后，使用页面上方“返回实训”继续另一项。</p><div class="component-row"><div><strong>Notebook 数据分析</strong><p>确认课程 Python、内核和数据分析依赖。</p></div><button id="practice-notebook" class="secondary" disabled>准备 Notebook →</button></div><div class="component-row"><div><strong>SQLite 查询</strong><p>跟做资料时生成 scores.sqlite，再对该文件采集与复检。</p></div><button id="practice-sqlite" class="secondary" disabled>准备 SQLite →</button></div><p id="practice-environment" class="muted" aria-live="polite"></p><p class="muted">没有报告仍可查看后续练习，但不会显示环境通过。</p></section>
+     <section id="practice-work"><h3>下载资料，按步骤完成练习</h3><p>把资料完整解压到一个新文件夹。先完成 Notebook，再使用同一份 CSV 做 SQLite 练习。</p><a class="button" id="practice-materials" href="/api/practice/materials">下载完整实训资料 ↓</a><section id="practice-visual-guide" aria-label="连续实训图示"></section><details id="practice-instructions"><summary>跟着做：目标、准备条件和操作步骤</summary><div id="practice-steps"></div></details><label class="checkbox"><input id="practice-read" type="checkbox"> 我已阅读当前步骤（仅记录本人声明）</label><p id="practice-reading-status" class="muted"></p></section>
+-    <section class="practice-submission" id="practice-submit"><h3>把你的实训结果交回来</h3><p>完成资料中的练习后，选择生成的“实训成果.json”。核验发现错误时，可以修改后重新提交。</p><section id="practice-submit-guide" aria-label="实训成果位置图示"></section><label for="practice-submission">选择 实训成果.json</label><input id="practice-submission" type="file" accept=".json,application/json"><div class="toolbar"><button id="practice-check" disabled>核验这份成果</button><button id="practice-explain" class="secondary" disabled>解释本次结果</button><button id="practice-completion" class="secondary" disabled>导出完成物与尝试记录</button></div><p id="practice-artifact-status" class="muted"></p><p id="practice-result" role="status"></p><details id="practice-attempts-panel" hidden><summary>查看提交记录，包括错误和重新提交</summary><ol id="practice-attempts"></ol></details><p class="muted">关闭或刷新前请导出。这里只核对限定的数据结果，不执行上传代码，不能证明原创或学习掌握。完成物含本机报告，分享前请检查隐私。</p></section>
++    <section class="practice-submission" id="practice-submit"><h3>把你的实训结果交回来</h3><p>完成资料中的练习后，选择生成的“实训成果.json”。核验发现错误时，可以修改后重新提交。</p><section id="practice-submit-guide" aria-label="实训成果位置图示"></section><label for="practice-submission">选择 实训成果.json</label><input id="practice-submission" type="file" accept=".json,application/json"><div class="toolbar"><button id="practice-check" disabled>核验这份成果</button><button id="practice-explain" class="secondary" disabled>解释本次结果</button><button id="practice-completion" class="secondary" disabled>导出完成物与尝试记录</button></div><div id="practice-parts" role="status"></div><p id="practice-artifact-status" class="muted"></p><p id="practice-result" role="status"></p><details id="practice-attempts-panel" hidden><summary>查看提交记录，包括错误和重新提交</summary><ol id="practice-attempts"></ol></details><p class="muted">关闭或刷新前请导出。这里只核对限定的数据结果，不执行上传代码，不能证明原创或学习掌握。完成物含本机报告，分享前请检查隐私。</p></section>
+   </section>
+   <div class="flow-footer" id="flow-footer"><button id="guide-prev" class="secondary">← 上一步</button><p id="guide-footnote"></p><button id="guide-next">下一步 →</button></div>
+ </section>

@@ -1,0 +1,621 @@
+diff --git a/campuslab/web.py b/campuslab/web.py
+index 5a0074552fadae1fa705ebd21337c50d4b0eb893..3832c487684a3a5c92d9aeed1dde5514045b8cdb 100644
+--- a/campuslab/web.py
++++ b/campuslab/web.py
+@@ -90,6 +90,7 @@ class Handler(BaseHTTPRequestHandler):
+             assets['/product.css'] = 'product.css'
+             assets['/python-demo.js'] = 'python-demo.js'
+             assets['/tutorial.js'] = 'tutorial.js'
++            assets['/repair.js'] = 'repair.js'
+             assets['/extensions.js'] = 'extensions.js'
+             if path.path in assets:
+                 name = assets[path.path]
+diff --git a/web/app.js b/web/app.js
+index b6dbdfcd4abf2dcf215a2f26dcd72f96ea77896f..237034cc34fc3705dfb9b81d3a74345c53c868db 100644
+--- a/web/app.js
++++ b/web/app.js
+@@ -4,7 +4,7 @@ const diagnosticCourses=['python-basics','notebook-data','sqlite-basics'];
+ const state = {task:null, course:null, before:null, after:null, analysis:null, epoch:0, importEpoch:0, config:null, hardware:null, needEpoch:0,teacherEpoch:0};
+ const practiceState={practice:null,package:null,courses:null,epoch:0,session:0,submissionEpoch:0,reviewEpoch:0,current:null,phase:"尚未提交",attempts:[],environment:{}};
+ const guided={route:'selection',courseStep:0,practiceStep:0,courseVisited:0,practiceVisited:0,fromPractice:false,navigationEpoch:0,manualCollectorChosen:false};
+-const localState={epoch:0,job:null,running:false,items:[],selected:null,limited:false,rechecking:null};
++const localState={epoch:0,interrupted:false,job:null,running:false,items:[],selected:null,limited:false,rechecking:null};
+ const labels = {pass:'通过',missing:'缺失',mismatch:'不符合',unknown:'未知'};
+ const names = {os:'操作系统',node:'课程 Node.js',npm:'同一环境的 npm',python:'课程 Python',run:'固定程序运行','package:requests':'requests 依赖','package:torch':'PyTorch 依赖','package:transformers':'Transformers 依赖','model:weights':'固定模型权重','model:inference':'本地离线推理'};
+ const newCourses={'notebook-data':'Notebook · 真实内核数据分析','java-jdk':'Java/JDK · 编译运行','sqlite-basics':'SQLite · 只读SQL入门','ai-web-deepseek':'DeepSeek · 网页/客户端学习','deepseek-api':'DeepSeek API · 编程准备','dsh-desktop':'DeepSeek Harness · Windows桌面','dsh-cli':'DeepSeek Harness · npm/CLI/Web'};
+@@ -118,11 +118,21 @@ async function guidance(){
+   renderPreparation(data);
+   if(data.preparation){const d=document.createElement('details'),s=document.createElement('summary');s.textContent='从未准备到固定本地推理';d.append(s);for(const text of data.preparation){const p=document.createElement('p');p.textContent=text;d.append(p);}$('guidance').append(d);}
+   $('remediation').replaceChildren();
+-  if(data.remediation?.length){const h=document.createElement('h3');h.textContent='按差异处理';$('remediation').append(h);}
+-  for(const step of data.remediation||[]){const d=document.createElement('div');d.className='remedy';const h=document.createElement('h3');h.textContent=step.title;const p=document.createElement('p');p.textContent=step.body;const v=document.createElement('p');v.className='muted';v.textContent=step.verify;d.append(h,p,v);$('remediation').append(d);}
++  const supported=RepairGuide.supports(state.task.scenario),seen=new Set();
++  if(!supported&&data.remediation?.length){const h=document.createElement('h3');h.textContent='按差异处理';$('remediation').append(h);}
++  for(const step of data.remediation||[]){
++    const d=document.createElement('div');d.className='remedy';
++    const h=document.createElement('h3'),p=document.createElement('p');
++    const [key,...rest]=step.title.split(' · ');
++    h.textContent=[names[key]||key,...rest].join(' · ');p.textContent=step.body;d.append(h,p);
++    if(!supported||!seen.has(step.verify)){
++      const v=document.createElement('p');v.className='muted';v.textContent=step.verify;d.append(v);seen.add(step.verify);
++    }
++    $('remediation').append(d);
++  }
+   if(!data.contextual)$('prepared-hint').textContent={unsure:'先对照任务要求。选择准备情况只调整提示，不代表环境通过。',missing:'先查看官方下载和安装操作参考，按课程允许的版本自行安装。',installed:state.task.scenario==='node-basics'?'确认所选 node.exe 的完整路径，再检测。':'确认本课程使用的程序或文件，再检测。'}[$('prepared').value];
+   $('remediation-details').hidden=!data.remediation?.length;
+-  $('remediation-details').open=!data.contextual&&!!data.remediation?.length;
++  $('remediation-details').open=!supported&&!data.contextual&&!!data.remediation?.length;
+ }
+ $('goal').addEventListener('change',()=>{guided.fromPractice=false;clearTask();notice('目标已更换，请确认新的任务。');});
+ $('course-code').addEventListener('input',()=>{if(state.course)clearTask();});
+@@ -240,7 +250,8 @@ function render(a){
+   }
+   $('export').disabled=false;$('diagnosis').hidden=false;
+   $('ai-status').textContent=state.config?.ai.configured?'AI已配置。先检查发送目的地和脱敏内容，再主动发送一次请求。':'AI未配置，尚未发送任何请求。可继续使用完整规则结果与操作指导。';
+-  notice(a.passed?'本报告全部检查通过。':'仍有缺失、不符合或未知，请按指导处理后复检。');
++  if(!a.passed&&RepairGuide.supports(state.task.scenario))$('notice').hidden=true;
++  else notice(a.passed?'本报告全部检查通过。':'仍有缺失、不符合或未知，请按指导处理后复检。');
+   progress();
+ }
+ function validateSelectedReport(spec,report){
+@@ -378,7 +389,7 @@ async function localAPI(path,body){
+ }
+ function resetLocal(){
+   const job=localState.job,running=localState.running;
+-  Object.assign(localState,{epoch:localState.epoch+1,job:null,running:false,items:[],selected:null,limited:false,rechecking:null});
++  Object.assign(localState,{epoch:localState.epoch+1,interrupted:false,job:null,running:false,items:[],selected:null,limited:false,rechecking:null});
+   if(running&&job)localAPI('/api/local-check/cancel',{id:job.id}).catch(()=>{});
+   $('local-result-panel').hidden=true;$('local-environments').replaceChildren();$('local-current').textContent='';
+   $('local-start').disabled=false;$('local-cancel').hidden=true;$('local-prepare').hidden=true;
+@@ -410,7 +421,7 @@ function renderLocalEnvironments(){
+ }
+ async function selectLocal(item,interrupted=false){
+   const epoch=localState.epoch,taskEpoch=state.epoch;
+-  clearReports(true);localState.selected=item;
++  clearReports(true);localState.selected=item;localState.interrupted=interrupted;
+   $('local-recheck-execution').checked=false;
+   if(item.report){
+     state.before=item.before||item.report;state.after=item.before?item.report:null;
+@@ -558,9 +569,10 @@ function renderGuide(){
+   $('course-choice').hidden=!course||index!==0;
+   $('task-panel').hidden=!course||!state.task||index===0;$('empty-state').hidden=true;
+   $('preparation').hidden=!course||index!==1;$('collect-stage').hidden=!course||index!==2;$('review-stage').hidden=!course||index!==3;
++  for(const field of ['local-vm-uuid','local-host-only'])$(field).disabled=localState.running;
+   $('local-result-panel').hidden=!course||localState.running||!localState.items.length||![2,3].includes(index);
+   const resultHost=index===3?$('review-stage'):$('task-panel');
+-  if($('local-result-panel').parentElement!==resultHost)resultHost.insertBefore($('local-result-panel'),index===3?$('results'):$('collect-stage'));
++  if($('local-result-panel').parentElement!==resultHost)resultHost.insertBefore($('local-result-panel'),index===3?$('review-analysis'):$('collect-stage'));
+   for(const [i,id] of ['practice-intro','practice-prepare','practice-work','practice-submit'].entries())$(id).hidden=!practice||index!==i;
+   $('guide-context').textContent=course?'课程环境准备':'Notebook ＋ SQLite 连续实训';
+   const labels=course?['选择课程','准备环境','运行检测','查看与复检']:['了解任务','准备环境','跟做练习','提交成果'];
+@@ -602,7 +614,7 @@ function renderGuide(){
+       $('review-hint').textContent=state.after?'已对同一目标再次检测，下面分别列出结果与变化。':state.analysis?.passed?'这个环境已满足本次课程检查要求。需要时可再检测一次。':'查看具体差异和处理指引；处理后点击“重新检测当前环境”。';
+       if(index===3)next.textContent='返回选课';
+     }
+-    const interrupted=practiceState.environment[practiceEnvironmentKey()]?.interrupted&&state.before;
++    const interrupted=(localState.interrupted||practiceState.environment[practiceEnvironmentKey()]?.interrupted)&&state.before;
+     if(interrupted)$('review-hint').textContent='请重新检测或导入。';
+     $('review-title').textContent=interrupted?'本次未完成，以下为上次报告':state.analysis?.passed?'本次课程环境检查通过':'先处理检查中发现的问题';
+     $('progress-recheck').textContent=interrupted?'③ 本次未完成':state.after?(state.analysis?.passed?'③ 复检全部通过':'③ 复检仍有差异'):'③ 等待同目标复检';
+@@ -610,6 +622,8 @@ function renderGuide(){
+     next.textContent=['下一步：准备环境 →','下一步：下载并跟做 →','下一步：提交成果 →','返回学习首页'][index];
+     next.disabled=index<3&&(!practiceState.practice||restoringCache);
+   }
++  next.classList.remove('secondary');
++  RepairGuide.sync(course?index:0);
+   document.dispatchEvent(new Event('kehang-context'));
+ }
+ 
+@@ -627,9 +641,13 @@ $('guide-next').addEventListener('click',()=>{
+   if(guided.route==='practice'){
+     if(guided.practiceStep===3)showRoute('selection');else showRoute('practice',guided.practiceStep+1);
+   }else if(guided.courseStep===3){
++    if(!localState.selected&&RepairGuide.needsInitial()){RepairGuide.navigate();return;}
+     if(localState.selected){showRoute('selection');return;}
+     if(state.after&&state.analysis?.passed)showRoute('selection');
+-    else{$('report-stage').value='B';$('command').textContent='';$('report-files').value='';showRoute('course',2);}
++    else{
++      $('report-stage').value='B';$('command').textContent='';$('report-files').value='';showRoute('course',2);
++      if(RepairGuide.supports(state.task.scenario))$('manual-collection').open=true;
++    }
+   }else showRoute('course',guided.courseStep+1);
+ });
+ for(const id of ['home-link','back-home','teacher-home','home-nav'])$(id).addEventListener('click',e=>{e.preventDefault();showRoute('selection');});
+@@ -670,6 +688,7 @@ async function lesson(){
+ }
+ $('lesson-retry').addEventListener('click',()=>{
+   if(!state.before)return;
++  if(RepairGuide.needsInitial()){RepairGuide.navigate();return;}
+   $('report-stage').value='B';$('command').textContent='';$('report-files').value='';$('command-panel').open=true;
+   $('make-command').focus();notice('保持同一任务与组件，手动采集较晚B后导入。检查状态来自新报告。');
+   const button=$('lesson-retry');button.disabled=true;setTimeout(()=>{button.disabled=false;},3000);
+diff --git a/web/index.html b/web/index.html
+index 4bf3949eb1b8c43e2350a512398fd02137a436c5..d734da3b6efff2239a3760e1af2b79a69395103c 100644
+--- a/web/index.html
++++ b/web/index.html
+@@ -1,7 +1,7 @@
+ <!doctype html>
+ <html lang="zh-CN">
+ <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+-<title>课航 · 选课，准备，开始学习</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/windows-guides.css"><link rel="stylesheet" href="/learning.css"><link rel="stylesheet" href="/product.css"><script src="/visual-guides.js" defer></script><script src="/python-demo.js" defer></script><script src="/tutorial.js" defer></script><script src="/app.js" defer></script><script src="/local-selection.js" defer></script><script src="/learning.js" defer></script><script src="/extensions.js" defer></script></head>
++<title>课航 · 选课，准备，开始学习</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/windows-guides.css"><link rel="stylesheet" href="/learning.css"><link rel="stylesheet" href="/product.css"><script src="/visual-guides.js" defer></script><script src="/python-demo.js" defer></script><script src="/tutorial.js" defer></script><script src="/repair.js" defer></script><script src="/app.js" defer></script><script src="/local-selection.js" defer></script><script src="/learning.js" defer></script><script src="/extensions.js" defer></script></head>
+ <body>
+ <a class="skip-link" href="#main-content">跳到主要内容</a>
+ <header><a class="brand" id="home-link" href="/" aria-label="课航首页">课航<span>KEHANG</span></a>
+@@ -93,7 +93,16 @@
+           <details id="individual-reports"><summary>分别导入 A / B</summary><div class="reports"><label>导入初检报告 A<input id="before-file" type="file" accept=".json,application/json"></label><label>导入复检报告 B<input id="after-file" type="file" accept=".json,application/json" disabled></label></div></details><p id="report-ready" role="status"></p>
+         </section>
+       </details></section>
+-      <section id="review-stage"><h2 id="review-title">看看检测结果，决定下一步</h2><p id="review-hint"></p><section id="course-next-guidance" aria-label="当前课程下一步" hidden></section><details id="remediation-details"><summary>逐项处理建议</summary><div id="remediation"></div></details><p id="comparison" role="status"></p><div id="course-evidence" hidden></div><div id="results"></div><details id="lesson-panel" hidden><summary>教学检查与重试</summary><p class="muted">由 Educates 教学动作模板适配；检查来自当前报告。本人采集新报告后更新，阅读步骤不改变事实。</p><div id="lesson-checks"></div><button id="lesson-retry" type="button" class="secondary">前往同目标复检</button></details><button id="export" class="secondary" disabled>预览脱敏分享报告</button><textarea id="export-preview" hidden rows="10" aria-label="分享前可编辑报告"></textarea><button id="save-export" hidden>保存已编辑报告</button>
++      <section id="review-stage">
++        <section id="repair-guide" aria-labelledby="repair-title" hidden></section>
++        <h2 id="review-title">看看检测结果，决定下一步</h2><p id="review-hint"></p><section id="course-next-guidance" aria-label="当前课程下一步" hidden></section><p id="comparison" role="status"></p>
++        <details id="review-analysis" open>
++          <summary hidden>查看详细分析与检测原文</summary>
++          <details id="remediation-details"><summary>逐项处理建议</summary><div id="remediation"></div></details>
++          <div id="course-evidence" hidden></div><div id="results"></div><details id="lesson-panel" hidden><summary>教学检查与重试</summary><p class="muted">由 Educates 教学动作模板适配；检查来自当前报告。本人采集新报告后更新，阅读步骤不改变事实。</p><div id="lesson-checks"></div><button id="lesson-retry" type="button" class="secondary">前往同目标复检</button></details>
++        </details>
++        <button id="export" class="secondary" disabled>预览脱敏分享报告</button><textarea id="export-preview" hidden rows="10" aria-label="分享前可编辑报告"></textarea><button id="save-export" hidden>保存已编辑报告</button>
++      </section>
+       <details id="course-sharing"><summary>要发给老师或同学？导出课程资料</summary><p class="muted">这些用于传递课程要求，不是检测前必须下载的文件。</p><div class="toolbar"><button id="export-course" class="secondary">导出课程包</button><button id="export-guide" class="secondary">下载离线指导</button></div></details>
+     </article><section id="empty-state" hidden></section>
+   </div>
+@@ -140,10 +149,12 @@
+   <div id="chat-messages" class="chat-messages" role="log" aria-label="与课航 AI 的对话" aria-live="polite" aria-relevant="additions text"></div>
+   <div id="chat-suggestions" class="chat-suggestions" aria-label="你可以这样问"></div>
+   <p id="chat-status" role="status" class="chat-status"></p>
++  <details id="chat-compose" open><summary hidden>向 AI 提问</summary>
+   <form id="chat-form"><label class="checkbox" id="chat-attach-option" hidden><input type="checkbox" id="chat-attach">附带所选方式的规则摘要（含可用的同轮变化）</label><label for="chat-input">有什么不明白的？</label><textarea id="chat-input" rows="3" maxlength="2000" placeholder="直接提问，也可以接着上次的回答追问…" required></textarea><div class="chat-compose-actions"><button id="chat-clear" type="button" class="text-button">新对话</button><button id="chat-preview-button" type="submit">预览发送 →</button></div></form>
+   <section id="chat-preview-panel" class="chat-preview-panel" aria-label="本次聊天发送预览" hidden><p id="chat-destination"></p><details><summary>查看本次上下文和对话记录</summary><pre id="chat-preview"></pre><details><summary>系统说明</summary><p id="chat-system"></p></details></details><p class="muted">将发送上面的内容；每次请求可能产生模型费用。</p><div class="chat-confirm-actions"><button id="chat-cancel" class="text-button">返回编辑</button><button id="chat-send">同意并发送这条</button></div></section>
+   <details id="chat-setup" hidden><summary>如何连接 AI</summary><p>使用已有的模型接口，在启动课航的终端中设置连接信息。</p><button id="chat-setup-guide" class="text-button">查看拓展工具中的连接指南 →</button></details>
+-  <p class="chat-note">对话仅保留在当前页面。AI 提供解释，检测结论以报告为准。</p>
++  <p class="chat-note">对话仅保留在当前页面。检测结论以报告为准。</p>
++  </details>
+ </aside></div><footer>课航 · 课程学习与实训助手</footer>
+ <dialog id="tutorial" aria-labelledby="tutorial-title" aria-describedby="tutorial-disclaimer">
+   <div class="tutorial-bar"><strong id="tutorial-course"></strong><button id="tutorial-close" class="text-button">关闭</button></div>
+diff --git a/web/learning.js b/web/learning.js
+index 94316782f9dcc4bd2c336cbf04d03010313e0038..1d4dcc1658483a5537af9568cabaa0f9852e7ded 100644
+--- a/web/learning.js
++++ b/web/learning.js
+@@ -55,7 +55,7 @@ const KehangChat = (()=>{
+   let scope='',fingerprint='',preview=null,busy=false,epoch=0,lastTrigger=null,pagePolicy='';
+   const desktop=window.matchMedia('(min-width: 1120px)');
+   const questions={principle:'请解释当前步骤的原理。',hint:'请用一个问题引导我，不直接告诉我答案。',locate:'怎么看这次结果？',review:'请总结本轮结果，给我一道不计分的练习。'};
+-  let mode='locate',attemptKey='',adviceEpoch=0;
++  let mode='locate',attemptKey='',adviceEpoch=0,previewEpoch=-1;
+   function environment(){
+     return guided.route==='course'&&guided.courseStep>0&&diagnosticCourses.includes(state.task?.scenario);
+   }
+@@ -110,6 +110,12 @@ const KehangChat = (()=>{
+   async function localAdvice(){
+     const serial=++adviceEpoch,box=$('tutor-advice');
+     box.replaceChildren();
++    const tip=RepairGuide.advice(mode);
++    if(tip){
++      const label=document.createElement('strong');label.textContent='本地规则';
++      const line=document.createElement('p');line.textContent=tip;
++      box.append(label,line);return;
++    }
+     if(!canTutor())return;
+     box.textContent='正在核对本次结果…';
+     try{
+@@ -125,9 +131,11 @@ const KehangChat = (()=>{
+     buttons[2].dataset.mode=env?'principle':'review';
+     buttons[2].textContent=env?'解释原理':'学习复盘';
+     $('practice-explain').disabled=!canAttach||guided.route!=='practice';
+-    $('tutor').hidden=!canAttach;
++    const brief=!!RepairGuide.advice(mode);
++    $('tutor').hidden=!canAttach&&!brief;
++    $('tutor-modes').hidden=!canAttach;
+     $('chat-attach-option').hidden=!canAttach||(env&&guided.route==='course'&&!state.before);
+-    $('chat-suggestions').hidden=canAttach;
++    $('chat-suggestions').hidden=canAttach||brief;
+     const activeKey=env?'environment:'+state.task.id+':'+guided.courseStep+':'+state.importEpoch+':'+(state.after?'B':state.before?'A':'empty'):
+       guided.route==='practice'?'practice:'+practiceState.session+':'+practiceState.submissionEpoch:'';
+     if(!canAttach||activeKey!==attemptKey){
+@@ -140,20 +148,28 @@ const KehangChat = (()=>{
+       value.route==='course'?'course:'+(value.task?.id||'selection'):
+       value.route==='extensions'?'extensions:'+(value.extension||'index'):value.route;
+     const nextFingerprint=key+JSON.stringify(value);
++    const compose=$('chat-compose');
++    const compact=value.route==='course'&&value.step>0&&RepairGuide.supports(state.task.scenario);
++    compose.querySelector('summary').hidden=!compact;
++    $('chat-context').hidden=compact;
++    if(!compact)compose.open=true;
+     if(nextFingerprint!==fingerprint){
++      if(compact&&(value.step!==Number(compose.dataset.step)||compose.dataset.task!==value.task.id))compose.open=false;
+       if(scope&&conversations.has(scope))conversation().draft=$('chat-input').value;
+       if(/^(practice|environment):/.test(scope)&&scope!==key)conversations.delete(scope);
+       invalidate();fingerprint=nextFingerprint;
+-      if(!canAttach||$('learning-chat').hidden){adviceEpoch++;$('tutor-advice').replaceChildren();}
++      if((!canAttach&&!brief)||$('learning-chat').hidden){adviceEpoch++;$('tutor-advice').replaceChildren();}
+       else localAdvice();
+       if(key!==scope){scope=key;if(!conversations.has(scope))conversations.set(scope,{messages:[],draft:''});$('chat-input').value=conversation().draft;renderMessages();}
+       setStatus('');
+     }
++    compose.dataset.step=value.step;compose.dataset.task=value.task?.id||'';
+     const stages={selection:['选择课程'],course:['选择课程','准备环境','运行检测','查看检测结果'],practice:['了解任务','准备环境','跟做练习','提交成果'],teacher:['教师工作台'],extensions:['拓展工具指南']};
+     $('chat-context').textContent=(value.task?courseHeading()+' · ':'')+stages[value.route][value.step]+(env?' · 环境诊断':'');
+     const configured=state.config?.ai.configured;
+     $('chat-connection').textContent=!state.config?'正在读取连接状态…':configured?'已配置 · '+state.config.ai.model:'尚未连接模型';
+     $('chat-setup').hidden=!state.config||configured;
++    compose.querySelector('summary').textContent=configured?'向 AI 提问':'提问与连接设置';
+     const suggestions=value.route==='selection'||(value.route==='course'&&value.step===0)?['我刚入门，应该选哪门课？','Notebook 和 Python 有什么区别？']:value.step===3&&value.route==='course'?['这个结果意味着什么？','下一步该怎么做？']:['这一步我要准备什么？','我找不到需要的文件，怎么办？'];
+     const box=$('chat-suggestions');box.replaceChildren();
+     for(const question of suggestions){const button=document.createElement('button');button.type='button';button.className='text-button';button.textContent=question;button.addEventListener('click',()=>open(question));box.append(button);}
+@@ -164,14 +180,18 @@ const KehangChat = (()=>{
+   function setOpen(value,focus=false){
+     if(value&&!$('learning-chat').contains(document.activeElement))lastTrigger=document.activeElement;
+     $('learning-chat').hidden=!value;document.body.classList.toggle('chat-open',value);$('chat-toggle').setAttribute('aria-expanded',String(value));
+-    if(value&&canTutor()){localAdvice();$('learning-chat').scrollTop=0;}
+-    if(focus&&value)$('chat-input').focus({preventScroll:true});
++    if(value&&(canTutor()||RepairGuide.advice(mode))){localAdvice();$('learning-chat').scrollTop=0;}
++    if(focus&&value){
++      const compose=$('chat-compose');
++      (compose.open?$('chat-input'):compose.querySelector('summary')).focus({preventScroll:true});
++    }
+     if(!value){
+       adviceEpoch++;invalidate();
+       if($('learning-chat').contains(document.activeElement))(lastTrigger?.isConnected&&lastTrigger.getClientRects().length?lastTrigger:$('chat-toggle')).focus({preventScroll:true});
+     }
+   }
+   function open(question){
++    $('chat-compose').open=true;
+     setOpen(true,true);
+     if(question){invalidate();$('chat-input').value=question;conversation().draft=question;updateButtons();}
+   }
+@@ -187,11 +207,15 @@ const KehangChat = (()=>{
+   function tutor(next){
+     if(!canTutor())return;
+     $('chat-attach').checked=!(environment()&&guided.route==='course'&&!state.before);
++    $('chat-compose').open=true;
+     chooseMode(next);setOpen(true);
+     $('tutor-modes').querySelector('[aria-pressed=true]').focus({preventScroll:true});
+     // Preserve direct diagnosis + preview. Consent is always a separate click.
+     $('chat-form').requestSubmit();
+   }
++  $('chat-compose').addEventListener('toggle',()=>{
++    if(!$('chat-compose').open&&(preview||(busy&&epoch===previewEpoch))){invalidate();setStatus('');}
++  });
+   $('chat-attach').addEventListener('change',()=>chooseMode(mode));
+   for(const button of $('tutor-modes').children)
+     button.addEventListener('click',()=>chooseMode(button.dataset.mode));
+@@ -222,7 +246,7 @@ const KehangChat = (()=>{
+   $('chat-form').addEventListener('submit',async event=>{
+     event.preventDefault();if(busy||!$('chat-input').value.trim())return;
+     invalidate();
+-    const requestEpoch=++epoch;busy=true;updateButtons();setStatus('正在整理当前步骤与对话…');
++    const requestEpoch=++epoch;previewEpoch=requestEpoch;busy=true;updateButtons();setStatus('正在整理当前步骤与对话…');
+     try{
+       const value=await api('/api/chat/preview',{...currentContext(),question:$('chat-input').value.trim(),history:conversation().messages.slice(-20)});
+       if(requestEpoch!==epoch){discard(value);return;}
+diff --git a/web/local-selection.js b/web/local-selection.js
+index 6e34d82dd7d9a78eee139088a3008ea812de3ecb..51e96fc8973bc8b4d12d515d284e7a30678bc6c1 100644
+--- a/web/local-selection.js
++++ b/web/local-selection.js
+@@ -3,12 +3,17 @@
+ const KehangTargets=(()=>{
+   let taskId='',serial=0,fields={},selected={},loading=false;
+   const status=text=>$('local-target-status').textContent=text;
++  function targetChanged(){
++    if(!RepairGuide.supports(state.task?.scenario))return;
++    document.dispatchEvent(new Event('kehang-target-change'));
++    invalidatePracticeEnvironment();clearReports();
++  }
+   function choose(field,id){
+-    if(selected[field]!==id&&(practiceEnvironmentKey()||state.task?.scenario==='python-basics')){
+-      invalidatePracticeEnvironment();clearReports();
+-    }
++    if(selected[field]!==id)targetChanged();
+     selected[field]=id;
+   }
++  $('local-vm-uuid').addEventListener('input',targetChanged);
++  $('local-host-only').addEventListener('change',targetChanged);
+   function render(){
+     const host=$('local-target-fields');host.replaceChildren();
+     for(const [field,meta] of Object.entries(fields)){
+diff --git a/web/product.css b/web/product.css
+index ba3f19ee347fd8db4d1f862bf4ed798cf207a508..93f1bc538006a7c0d5e3fab96d50df6e527893f6 100644
+--- a/web/product.css
++++ b/web/product.css
+@@ -497,3 +497,49 @@ button.course-watch::before,#tutorial-open::before {content:''; width:12px; heig
+ @media(max-width:560px){
+   #tutorial-open {width:100%}
+ }
++
++/* First action and the matching crop of a course's 1140 × 710 walkthrough. */
++#repair-guide {display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); align-items:center; gap:18px 32px; background:var(--surface); border:1px solid var(--line); border-radius:var(--panel-radius); padding:clamp(18px,2vw,30px); margin:0 0 18px}
++#task-panel:has(#repair-guide:not([hidden])) {display:flex; flex-direction:column}
++#task-panel:has(#repair-guide:not([hidden])) #review-stage {order:-1; min-width:0}
++#repair-how {margin-left:12px; font-size:14px}
++.course-actions #tutorial-open {font-size:14px; min-height:38px; padding:8px 12px; background:transparent; color:var(--brand); width:auto}
++#repair-guide>div:only-child {grid-column:1/-1}
++#repair-title {margin:0; font-size:23px; font-weight:600; text-wrap:balance}
++.repair-state {font-size:14px; color:#88500c; margin:6px 0 14px}
++#repair-guide ol {margin:0 0 16px; padding:0; list-style:none; counter-reset:step}
++#repair-guide li {display:flex; gap:10px; margin:8px 0; overflow-wrap:anywhere}
++#repair-guide li::before {counter-increment:step; content:counter(step); color:var(--brand); background:#e4f2ee; border-radius:50%; flex:none; width:23px; height:23px; font-size:13px; text-align:center; font-weight:600}
++.repair-next {font-size:13px; color:var(--muted); margin:10px 0 0}
++button.repair-photo {display:block; padding:0; width:100%; background:transparent; color:var(--brand); font-size:14px; border:0}
++button.repair-photo:hover {background:transparent; text-decoration:underline}
++.repair-crop {position:relative; display:block; aspect-ratio:792/207; border-radius:8px; border:1px solid var(--line); overflow:hidden; margin-bottom:10px; background:var(--bg)}
++.repair-crop img {position:absolute; left:0; top:-107%; width:143.94%; max-width:none; height:auto}
++.repair-mark {position:absolute; left:84.6%; top:54%; width:12.9%; height:21.3%; border-radius:4px; box-shadow:0 0 0 2px #e58b14,0 0 0 4px white}
++[data-field=uuid] .repair-mark {left:3%;width:47%}
++[data-field=gpu] .repair-mark {left:2.7%;top:57%;width:30%;height:16%}
++#review-analysis {padding-block:12px; margin-bottom:12px}
++#review-analysis:has(>summary[hidden]) {border:0; padding:0}
++#review-analysis>summary,#chat-compose>summary {font-weight:500; color:var(--brand)}
++#review-stage:has(#repair-guide:not([hidden])) #local-result-panel {display:flex; gap:8px 20px; align-items:center; flex-wrap:wrap; padding:0; border:0; margin:10px 0}
++#review-stage #local-environment-details {padding:6px 0}
++#review-stage #local-result-panel .toolbar {margin:0}
++#review-stage #comparison:empty {display:none}
++#chat-compose {flex:none; border:0; padding:0; margin:0}
++#chat-compose>summary {font-size:14px; padding:14px 18px; border-top:1px solid var(--line)}
++#chat-compose:has(>summary:not([hidden])) #chat-form {border:0; padding:8px 16px}
++#chat-compose #chat-setup {margin:0 16px}
++#chat-compose .chat-note {padding:10px 16px; margin:0}
++.learning-chat:has(#chat-context[hidden]) #tutor {padding:4px 16px 16px}
++.learning-chat:has(#chat-context[hidden]) #tutor-advice {background:none; border:0; padding:0; margin:10px 0 0}
++.learning-chat:has(#chat-context[hidden]) #tutor-modes button {min-height:38px; font-size:13px}
++.learning-chat:has(#chat-context[hidden]) .chat-welcome {margin:0}
++.learning-chat:has(#chat-context[hidden]) .chat-messages:has(.chat-welcome) {padding:6px 18px; min-height:auto}
++@media(max-width:840px),(min-width:1120px) and (max-width:1279px){
++  #repair-guide {grid-template-columns:minmax(0,1fr); gap:12px}
++  #repair-title {font-size:20px}
++  #repair-how {margin-left:8px; font-size:13px}
++  #repair-action {padding:10px 12px; font-size:14px}
++  button.repair-photo {max-width:490px; justify-self:center}
++  .repair-photo>span:last-child {font-size:13px}
++}
+diff --git b/web/repair.js b/web/repair.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..4cae49bacbb6fae8095b1b8ac2165010d94d9982
+--- /dev/null
++++ b/web/repair.js
+@@ -0,0 +1,226 @@
++'use strict';
++// A view of the existing verdict. Never infer an installation failure from an unknown check.
++const RepairGuide=(()=>{
++  const courses={
++    'python-basics':['py','课程 Python','不同的 Python 可以各自安装不同的包。'],
++    'node-basics':['node','Node.js','课航检查所选 node.exe 旁边的 npm，终端默认的版本可能不同。'],
++    'java-jdk':['jdk','JDK 目录','java 用来运行程序，javac 用来编译。课程需要同一套 JDK 里的两个工具。'],
++    'notebook-data':['notebook','课程 Python','笔记本实际使用的 Python 由内核决定，和你在终端里用的可能不同。'],
++    'sqlite-basics':['sqlite','练习数据库','课航只读查询课程练习库。空文件和 SQL 文本都不能代替这份库。'],
++    'pytorch-cpu':['cpu','课程 Python','能导入 torch 和能在 CPU 上算出正确结果，需要分别验证。'],
++    'pytorch-gpu':['gpu','课程 Python','CPU 能运行、能识别显卡和在显卡上算出正确结果是三项不同的检查。'],
++    'vm-linux':['vm','虚拟化程序','宿主机是你的电脑。确认软件已安装，还不能说明虚拟机里的 Linux 能运行。']
++  };
++  const supports=scenario=>Object.hasOwn(courses,scenario);
++  const titles={
++    'torch:import':'加载 PyTorch','torch:cpu':'CPU 计算','torch:cuda-build':'CUDA 版本',
++    'torch:gpu-available':'显卡可用性','torch:gpu-identity':'显卡编号','torch:gpu-run':'GPU 计算',
++    'host:virtualization':'电脑的虚拟化支持','vm:software':'虚拟化软件','vm:instance':'虚拟机选择',
++    'vm:running':'虚拟机运行状态','guest:identity':'来宾身份','guest:linux':'来宾系统','guest:run':'来宾运行结果'
++  };
++  const walkthroughs={
++    py:['安装课程依赖','怎么看依赖安装步骤？'],node:['核对 Node.js 和 npm','怎么看版本？'],
++    jdk:['检查 Java 与编译器','怎么查编译器？'],notebook:['确认正在用哪个内核','怎么看内核名？'],
++    sqlite:['展开“改用手动工具”','怎么建练习库？'],cpu:['点选 CPU','怎么选 CPU 版？'],
++    gpu:['按设备和驱动选择 CUDA','怎么选 CUDA 版？'],vm:['找到虚拟机的编号','怎么找 UUID？']
++  };
++  let current=null,lastReport;
++  // Without a baseline identity the comparator cannot accept a B, even after a successful repair.
++  function needsInitial(){
++    if(!state.before)return false;
++    const {facts,target}=state.before;
++    if(state.task?.scenario==='vm-linux')return !facts.host.id;
++    if(state.task?.scenario!=='notebook-data')return false;
++    const k=facts.kernel;
++    return !k.validated||!k.spec_path||!k.spec_sha256||!k.argv||!k.started||!k.actual||!k.python||
++      !target.actual||!facts.python||state.analysis?.checks.some(c=>c.id==='notebook:identity'&&c.status!=='pass');
++  }
++  function resolution(task,check,report){
++    const [key,subject,why]=courses[task.scenario];
++    const {id,status}=check;
++    let title='先核对'+subject,field='target',frame='browse',action='去核对'+subject;
++    let first='打开“运行检测”，确认选中的是上课用的'+subject+'。';
++    let second='在下方详细分析里查看这项的实际结果和课程要求，再请老师核对。';
++    const py='在“课程 Python”一行选择上课用的 python.exe。';
++    if(id==='os'){
++      title='先核对检测用的电脑';
++      first='确认你是在课程要求的 Windows 电脑上生成的报告。';
++      second='如果换了电脑，请在那台电脑重新选择课程目标，做一次初检。';
++    }else if(id==='python'){
++      first=py;
++      const v=task.python;
++      second=status==='mismatch'&&v?.min?'从已安装的版本中选择 '+v.min+' 或更高、低于 '+v.max_exclusive+' 的版本。':'如果找不到文件，打开本课安装演示，跟到选择 Python 的步骤。';
++    }else if(id==='notebook:spec'||id==='notebook:identity'){
++      title='先核对 Notebook 用的内核';field='kernel_spec';frame='kernel';action='去核对内核';
++      first='在“运行检测”里确认第一行选了上课用的 Python。';
++      second='点“查找本机候选”，在第二行选笔记本当前内核的 kernel.json。';
++    }else if(id.startsWith('package:')||id==='torch:import'){
++      const pkg=id==='torch:import'?'torch':id.slice(8);
++      title='先检查 '+pkg+' 所在的环境';first=py;
++      if(status==='unknown')second='还无法确认 '+pkg+' 的状态。先核对路径，再检测一次。';
++      else if(pkg==='torch')second='在安装演示中核对你选的是'+(key==='gpu'?'与显卡兼容的 CUDA':'课程使用的 CPU')+' 版本。加载失败时先查看具体报错。';
++      else if(pkg==='requests')second='如果这个环境确实缺包或版本太低，按本课安装演示，在这个 Python 环境里安装符合要求的 requests。';
++      else second='按安装演示核对这个环境里的 '+pkg+'。如果只在别的 Python 里安装过，请改选配套的 Python 和内核。';
++    }else if(id==='notebook:cleanup'){
++      title='先确认临时内核是否已关闭';field='kernel_spec';frame='kernel';action='去核对内核';
++      first='保存自己的笔记本，展开详细分析查看“临时内核清理”。';
++      second='请老师核对本次检测的临时内核，保留你正在使用的会话。';
++    }else if(id==='notebook:run'||id==='run'&&key==='py'){
++      title=id==='run'?'先核对 Python 的运行结果':'先检查内核里的计算结果';
++      first='展开详细分析，查看固定程序的输出和要求，记下第一条错误。';
++      second=key==='py'?'检查刚才选择的 Python 能否导入 requests。':'确认当前内核能导入 NumPy 和 Pandas，再运行检测。';
++    }else if(key==='node'){
++      title=id==='npm'?'先找和 Node.js 配套的 npm':id==='run'?'先检查 Node.js 的运行结果':'先选择课程用的 Node.js';
++      first='在“课程 Node.js”一行选择安装目录中的 node.exe。';
++      second=id==='npm'?'打开同一目录，核对 node_modules 下的 npm 文件夹。缺少时按演示核对安装组件。':
++        id==='run'?'展开详细分析，核对固定程序的输出和第一条报错。':'对照课程要求核对版本，有多个版本时选上课用的那一个。';
++    }else if(key==='jdk'){
++      title=id==='java:compile'?'先检查 Java 编译器':id==='java:run'?'先检查 Java 运行结果':'先检查 JDK 目录和版本';
++      first='打开 JDK 的 bin 文件夹，确认 java.exe 和 javac.exe 都在，版本为 21 至 24。';
++      second='回到上一级，点“选择目录”，选包含 bin 的整个 JDK 文件夹。';
++    }else if(key==='sqlite'){
++      title=id==='sqlite:runtime'?'先核对 SQLite 工具版本':'先选对课程练习库';
++      first='点“选择文件”，选本课使用的 .sqlite 数据库，避开私人文件。';
++      second=id==='sqlite:runtime'?'在详细分析里核对工具使用的 SQLite 版本，请老师确认课程运行环境。':
++        id==='sqlite:readonly'?'请老师核对文件是否仍在被写入。保留原库和旁边的文件。':
++        '若没有练习库，按本课演示在新路径创建 demo.sqlite，保留原文件。';
++    }else if(id==='torch:cpu'){
++      title='先检查 CPU 上的计算';first=py;
++      second='在详细分析中查看 CPU 计算的输出和错误，请老师核对当前 PyTorch 版本。';
++    }else if(key==='gpu'){
++      if(id==='torch:gpu-run'&&report.facts.gpu.run.requested===false){
++        title='决定是否验证显卡计算';frame='consent';field='gpu';action='查看授权位置';
++        first='这次没有请求显卡运算。只检查环境的话，保持未勾选即可。';
++        second='需要验证时，先核对课程许可和显卡，再自行勾选本次运算并确认。';
++      }else{
++        title=id==='torch:cuda-build'?'先核对 PyTorch 的 CUDA 版本':'先核对这台电脑的显卡';
++        first='确认选中的是安装了 CUDA 版 PyTorch 的课程 Python。';
++        second='向老师核对显卡型号和驱动支持。只有你同意时才运行 GPU 测试。';
++      }
++    }else if(key==='vm'){
++      const vbox=report.facts.software.provider==='virtualbox';
++      first='在“虚拟化程序”一行选择安装目录中的 VBoxManage.exe 或 vmrun.exe。';
++      second='和老师核对软件版本及课程虚拟机。课航不会启动虚拟机。';
++      if(id==='host:virtualization'){
++        title='先确认电脑支持虚拟化';
++        first='打开任务管理器，在“性能”里的 CPU 页面查看“虚拟化”。';
++        second='记下显示的状态交给老师核对。先保留电脑现有设置。';
++      }else if(id==='vm:instance'||id==='vm:running'||id.startsWith('guest:')){
++        title=id.startsWith('guest:')?'先核对虚拟机里的检测报告':'先核对课程虚拟机';
++        if(vbox)frame='uuid';
++        field=id.startsWith('guest:')?'guest_report':vbox?'uuid':'vm_id';action='去核对虚拟机';
++        first=vbox?'核对课程虚拟机的 UUID，填入实例编号栏。若只检测宿主，来宾结果会保留未知。':'在 VMware 实例一行选择老师指定的 .vmx 文件。';
++        second=id.startsWith('guest:')?'请老师协助，在已运行的课程 Linux 里取得同一任务、同一实例的新来宾报告，再选它。':'向老师确认该实例的运行状态。课航不会启动或登录虚拟机。';
++        if(!report.facts.instance.requested){
++          first=localState.selected?'要检查具体实例，请先取消勾选“仅检测宿主与虚拟化软件”。':'要检查具体实例，请核对手动工具里的实例设置。';
++          second=(vbox?'填入课程虚拟机的 UUID':'选择课程虚拟机的 .vmx 文件')+'，重新初检。课航不会启动虚拟机。';
++        }
++      }
++    }
++    if(!localState.selected){
++      if(field==='kernel_spec'&&id!=='notebook:cleanup'){
++        first='在采集电脑的课程 Python 终端运行 python -m jupyter kernelspec list，找到当前内核目录。';
++        second='在手动采集设置中填入该目录下 kernel.json 的完整路径，核对课程 Python。';
++      }else if(key==='sqlite')first='在手动采集设置中填写本课 .sqlite 练习库的完整路径。';
++      else if(key==='jdk')second='回到上一级，将包含 bin 的 JDK 文件夹路径填入手动采集设置。';
++      else if(key==='node')first='在手动采集设置中填写课程 node.exe 的完整路径。';
++      else if(first===py)first='核对手动采集设置里的 python.exe 路径，确认这是上课用的 Python。';
++    }
++    const help=key==='notebook'&&id.startsWith('package:')?['用项目环境安装 Notebook','怎么安装依赖？']:walkthroughs[key];
++    return {title,first,second,field,action,why,file:key+'-'+frame,help};
++  }
++  function navigate(){
++    const {field='target'}=current||{};
++    const local=!!localState.selected&&localReady();
++    $('report-stage').value=needsInitial()||local?'A':'B';
++    $('command').textContent='';$('report-files').value='';
++    showRoute('course',2);
++    let dest;
++    if(local){
++      const id={gpu:'local-gpu',uuid:'local-vm-uuid'}[field]||'local-field-'+field;
++      dest=$(id)||$('local-discover');
++      if(['uuid','vm_id','guest_report'].includes(field)&&$('local-host-only').checked)dest=$('local-host-only');
++    }else{
++      $('manual-collection').open=true;
++      $('command-panel').open=true;
++      dest=$({kernel_spec:'kernel-spec',gpu:'gpu-run',uuid:'vm-id',vm_id:'vm-id',guest_report:'guest-path'}[field]||'target');
++    }
++    dest.focus({preventScroll:true});
++    dest.scrollIntoView({block:'center',behavior:'instant'});
++  }
++  function node(tag,text,cls){
++    const el=document.createElement(tag);
++    if(text)el.textContent=text;
++    if(cls)el.className=cls;
++    return el;
++  }
++  function draw(plan,problem,remaining,unknown){
++    const host=$('repair-guide'),text=node('div'),photo=node('button',null,'repair-photo');
++    const title=node('h2',plan.title);
++    title.id='repair-title';
++    const issue=titles[problem.id]||names[problem.id]||'课程检查';
++    const pending=unknown?'另有 '+unknown+' 项暂时无法判断。':'';
++    const other=remaining?'还有 '+remaining+' 项未通过，先做这一步。':'';
++    const status=problem.status==='unknown'?'还没有足够信息判断“'+issue+'”。':issue+' · '+labels[problem.status]+'。';
++    const steps=node('ol');
++    steps.append(node('li',plan.first),node('li',plan.second));
++    const button=node('button',localState.selected?plan.action:'去核对手动采集设置');
++    button.id='repair-action';button.type='button';button.onclick=navigate;
++    const hostOnly=state.task.scenario==='vm-linux'&&!state.before.facts.instance.requested;
++    const next=node('p',needsInitial()?'这次无法确认检测目标。请保留原报告，核对后重新初检。':
++      hostOnly?'只检查宿主时，虚拟机里的运行情况会保留为未知。':
++      localState.selected?'目标没变，可在这里复检。换了目标，请重新初检。':'编辑路径会清空页面上的报告。同一目标可一起导入原 A 和较晚的 B，换目标请重新初检。','repair-next');
++    const help=node('button',plan.help[1],'text-button');
++    help.type='button';help.id='repair-how';help.onclick=()=>CourseTutorial.illustrate(null,plan.help[0]);
++    help.hidden=state.task.scenario==='vm-linux'&&(state.after||state.before).facts.software.provider!=='virtualbox';
++    text.append(title,node('p',status+other+pending,'repair-state'),steps,button,help,next);
++    if(help.hidden){host.replaceChildren(text);return;}
++    const crop=node('span',null,'repair-crop'),img=node('img');
++    img.alt='本机操作示例，'+plan.action;
++    img.src='/demos/'+plan.file+'.png';
++    img.onerror=()=>{photo.hidden=true;};
++    crop.append(img,node('span',null,'repair-mark'));
++    photo.dataset.field=plan.field;photo.type='button';
++    photo.append(crop,node('span','本机操作示例 · 点图看分步演示 →'));
++    photo.onclick=()=>CourseTutorial.illustrate(plan.file);
++    host.replaceChildren(text,photo);
++  }
++  function sync(stage){
++    const supported=supports(state.task?.scenario),report=state.after||state.before;
++    const active=stage===3&&supported&&report&&state.analysis;
++    const interrupted=active&&(localState.interrupted||practiceState.environment[practiceEnvironmentKey()]?.interrupted);
++    const issues=active&&!interrupted&&!state.analysis.passed?state.analysis.checks.filter(c=>c.status!=='pass'):[];
++    const problem=issues.find(c=>c.status!=='unknown')||issues[0];
++    const details=$('review-analysis');
++    if(lastReport!==report||!active||interrupted)details.open=!supported;
++    details.querySelector('summary').hidden=!supported;
++    lastReport=report;
++    current=problem?resolution(state.task,problem,report):null;
++    $('repair-guide').hidden=!current;
++    $('review-title').hidden=$('review-hint').hidden=!!current;
++    $('local-recheck').hidden=!!(supported&&needsInitial());
++    $('local-recheck').textContent=state.task?.scenario==='vm-linux'&&state.before&&!state.before.facts.instance.requested?
++      '只复检宿主和软件':'重新检测当前环境';
++    $('local-ai').hidden=!!current;
++    $('lesson-retry').hidden=!!(supported&&needsInitial());
++    const tutorialHost=document.querySelector(current?'.course-actions':'.guide-heading');
++    if($('tutorial-open').parentElement!==tutorialHost)tutorialHost.append($('tutorial-open'));
++    if(!current){$('repair-guide').replaceChildren();return;}
++    const rest=issues.filter(c=>c!==problem);
++    draw(current,problem,rest.filter(c=>c.status!=='unknown').length,rest.filter(c=>c.status==='unknown').length);
++    if(needsInitial()||localState.selected){
++      $('guide-next').hidden=needsInitial()&&!localState.selected;
++      $('guide-next').textContent='返回选课';
++      $('guide-next').classList.add('secondary');
++    }
++    if(needsInitial())$('progress-recheck').textContent='③ 需重新初检';
++  }
++  function advice(mode){
++    if(!current)return '';
++    if(mode==='principle')return current.why;
++    if(mode==='hint')return '对照操作示例，你选的位置和上课时使用的一致吗？';
++    return needsInitial()?'先核对目标再做初检。其余标为未知的项目可以先放一放。':
++      diagnosticCourses.includes(state.task.scenario)?'先看“'+current.title+'”这一步。展开详细分析可核对原始结果。':current.why;
++  }
++  return {supports,sync,navigate,needsInitial,advice};
++})();
+diff --git a/web/tutorial.js b/web/tutorial.js
+index f88a42b8bfb3c9c6c8dcd23e40c43a25622509e0..9cbbda08d91d1a79705ffc33ba0ac7c8f75735b5 100644
+--- a/web/tutorial.js
++++ b/web/tutorial.js
+@@ -299,5 +299,12 @@ const CourseTutorial = (()=>{
+     get('play').click();
+     get('play').focus({preventScroll:true});
+   }
+-  return {sync,close,preview};
++  // Reuse the course's real target-selection scene. Opening a picture never starts playback.
++  function illustrate(file,title){
++    if(!lesson||dialog.open)return;
++    get('open').click();
++    const index=tour.findIndex(frame=>file?frame.file==='demos/'+file:frame.title===title);
++    if(index>=0)go(index);
++  }
++  return {sync,close,preview,illustrate};
+ })();

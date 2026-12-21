@@ -1,0 +1,76 @@
+diff --git a/web/app.js b/web/app.js
+index 88fc608e66f165f149ae0fb1f16b8156c5945ff2..86a0beaef5a336b54993d4c49f17d49b52da7a3d 100644
+--- a/web/app.js
++++ b/web/app.js
+@@ -793,11 +793,20 @@ $('practice-package').addEventListener('change',e=>action(null,async()=>{
+   showRoute('practice',0);
+ }));
+ function practiceFeedback(result,review=false){
+-  const lines=Object.entries(result.components).map(([key,item])=>{
+-    const name=key==='notebook'?'Notebook':'SQLite';
+-    return name+' · '+(item.status==='pass'?'数值符合要求':item.next_step);
+-  });
+-  return (review&&lines.length?lines:[...lines,result.next_step]).join('\n');
++  const box=document.createElement('span');
++  if(review){
++    const heading=document.createElement('strong');
++    heading.textContent=practiceLabels[result.status]||result.status;
++    box.append(heading);
++  }
++  for(const [key,item] of Object.entries(result.components)){
++    const row=document.createElement('span');
++    row.className=item.status==='pass'?'state-pass':'state-mismatch';
++    row.textContent=(key==='notebook'?'Notebook':'SQLite')+' · '+(item.status==='pass'?'数值符合要求':item.next_step);
++    box.append(row);
++  }
++  if(!review||!Object.keys(result.components).length)box.append(result.next_step);
++  return box;
+ }
+ $('practice-submission').addEventListener('change',()=>{
+   practiceState.submissionEpoch++;practiceState.submission=null;$('practice-result').className='';$('practice-result').textContent='已选择新文件，等待本次核验。';
+@@ -819,9 +828,9 @@ $('practice-check').addEventListener('click',e=>action(e.target,async()=>{
+   const attempt={practice_id:spec.id,session:practiceState.session,source_sha256:sourceSha256,file_error:fileError,submission:retained,
+     submission_omitted:submission!==null&&retained===null,result};
+   practiceState.attempts.push(attempt);practiceState.submission=submission;
+-  const item=document.createElement('li');item.textContent='第'+practiceState.session+'轮 · '+(result.checked_at||new Date().toISOString())+' · '+(practiceLabels[result.status]||result.status)+' · '+practiceFeedback(result);
++  const item=document.createElement('li');item.textContent='第'+practiceState.session+'轮 · '+(result.checked_at||new Date().toISOString());item.append(practiceFeedback(result,true));
+   $('practice-attempts').append(item);$('practice-attempts-panel').hidden=false;
+-  $('practice-result').textContent=practiceFeedback(result);
++  $('practice-result').replaceChildren(practiceFeedback(result));
+   $('practice-result').className=result.passed?'state-pass':'state-mismatch';renderPracticeStates();
+ }));
+ $('practice-completion').addEventListener('click',()=>{
+@@ -846,11 +855,11 @@ $('practice-completion-file').addEventListener('change',e=>action(null,async()=>
+     if(attempt.submission!==null&&!safe)throw Error('完成物含限定格式之外的数据，请让学生提交原始限定成果');
+     const result=await api('/api/practice/check',{practice:spec,submission:safe});
+     checked++;
+-    verified.push((practiceLabels[result.status]||result.status)+' · '+practiceFeedback(result,true));
++    verified.push(practiceFeedback(result,true));
+   }
+   if(epoch!==practiceState.epoch||serial!==practiceState.reviewEpoch)return;
+   const intro=document.createElement('p');intro.textContent='已重新核验 '+checked+' 条，共 '+verified.length+' 条记录。环境报告与阅读声明需分别核对，不作为数值成果通过依据。';box.append(intro);
+-  const list=document.createElement('ol');for(const text of verified){const li=document.createElement('li');li.textContent=text;list.append(li);}box.append(list);
++  const list=document.createElement('ol');for(const entry of verified){const li=document.createElement('li');li.append(entry);list.append(li);}box.append(list);
+ }));
+ api('/api/practice').then(value=>{if(practiceState.epoch===0)renderPractice(value);}).catch(e=>{if(practiceState.epoch===0){$('practice-description').textContent='实训资料读取失败，请重新打开本页。';notice(e.message,true);}});
+ Object.assign(names,{'torch:import':'PyTorch 实际导入','torch:cpu':'固定 CPU 张量','torch:cuda-build':'框架 CUDA 构建','torch:gpu-available':'GPU 可用性','torch:gpu-identity':'GPU 设备身份','torch:gpu-run':'实际 GPU 张量','host:virtualization':'宿主虚拟化条件','vm:software':'所选虚拟化软件','vm:instance':'所选虚拟机实例','vm:running':'实例运行证据','guest:identity':'来宾身份','guest:linux':'Linux 系统证据','guest:run':'来宾固定程序'});
+diff --git a/web/product.css b/web/product.css
+index 8a2882060f0ce68abbdfb13066d90e389a309a07..ed40964a2f933850151fd577c8d6a6f911f72c79 100644
+--- a/web/product.css
++++ b/web/product.css
+@@ -279,5 +279,13 @@ button.course-card {grid-template-columns:36px minmax(0,1fr) 16px; gap:12px; pad
+   button,.button,#welcome-start {transition:none; transform:none}
+ }
+ 
+-#practice-result:not(:empty),#practice-teacher-review li{white-space:pre-line;line-height:1.8;padding:14px 18px;border-left:3px solid currentColor;background:var(--surface);margin-block:12px}
+-#practice-attempts li{white-space:pre-line;margin-block:12px}
++#practice-result:not(:empty),#practice-teacher-review li {
++  line-height:1.8; padding:14px 18px; margin-block:12px; background:var(--surface);
++  border-left:3px solid var(--line); color:var(--ink); max-width:90ch
++}
++#practice-result.state-pass {border-color:var(--success)}
++#practice-result.state-mismatch {border-color:var(--error)}
++#practice-result span,#practice-teacher-review li span,#practice-attempts li span {display:block}
++#practice-result span span,#practice-teacher-review li strong {font-size:16px; font-weight:600}
++#practice-teacher-review li {background:var(--bg)}
++#practice-attempts li {margin-block:12px}

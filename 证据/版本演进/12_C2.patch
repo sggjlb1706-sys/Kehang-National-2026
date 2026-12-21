@@ -1,0 +1,815 @@
+diff --git a/campuslab/chat.py b/campuslab/chat.py
+index 17b70e486204e9dabf7e0309ca032b3ad1e91e8e..3faf07bc9ecbdd55bdce4457684b9026f4f5b198 100644
+--- a/campuslab/chat.py
++++ b/campuslab/chat.py
+@@ -20,6 +20,7 @@ STEPS = {
+     'home': ['欢迎首页'],
+     'selection': ['选择课程'],
+     'course': ['选择课程', '准备环境', '运行检测', '查看结果与复检'],
++    'demo': ['演示数据'],
+     'practice': ['了解实训', '准备环境', '跟做练习', '提交成果'],
+     'teacher': ['教师工作台'],
+     'extensions': ['拓展工具指南'],
+@@ -53,12 +54,19 @@ def context(body):
+     if spec:
+         guidance = plan(spec, 'standard', report=report)
+         value['guidance'] = dict(steps=guidance['steps'], links=guidance['links'])
+-    elif route == 'practice':
+-        if step == 3 and 'current' in body:
+-            from .practice import explanation
+-            return dict(page=route, step=STEPS[route][step],
+-                        results=explanation(body['current'], body.get('previous')))
+-        value['practice'] = 'Notebook＋SQLite连续实训：准备环境、下载资料、分别完成分析与查询、上传实训成果.json核验。'
++    elif route in ('practice', 'demo'):
++        if route == 'demo' or step == 3:
++            from .practice import MODES, tutor_summary
++            mode = body.get('mode', 'locate')
++            if mode not in MODES:
++                raise ValueError('辅导方式无效')
++            value['mode'] = MODES[mode]
++            if 'current' in body:
++                return dict(page=route, step=STEPS[route][step], mode=MODES[mode],
++                            results=tutor_summary(body, mode))
++            if route == 'demo':
++                return value
++        value['practice'] = 'Notebook＋SQLite连续实训：准备环境、下载资料、分别完成分析与查询、提交成果并核验。'
+     else:
+         scenarios = COURSES
+         value['supported_courses'] = [dict(scenario=s, title=task(s)['title']) for s in scenarios]
+@@ -91,14 +99,18 @@ class ChatService:
+         if len(json.dumps(preview, ensure_ascii=False)) > 40000:
+             raise ValueError('对话过长，请开始新对话')
+         config = configuration()
++        system = SYSTEM
++        if 'mode' in current:
++            system += ('只解释已有实训证据，不猜测源码。给我提示时只问一个引导问题，不给答案或完整 SQL。'
++                       '定位错误时先说明差异和一个检查步骤。学习复盘时只比较已提供的变化，思考题不计分。')
+         ticket = secrets.token_urlsafe(24)
+         now = time.monotonic()
+         with self.lock:
+             self.pending = {key: value for key, value in self.pending.items() if now - value['time'] < 600}
+             while len(self.pending) >= 32:
+                 self.pending.pop(next(iter(self.pending)))
+-            self.pending[ticket] = dict(time=now, preview=preview, config=config)
+-        return dict(token=ticket, preview=preview, ai=dict(config, system=SYSTEM))
++            self.pending[ticket] = dict(time=now, preview=preview, config=config, system=system)
++        return dict(token=ticket, preview=preview, ai=dict(config, system=system))
+ 
+     def cancel(self, body):
+         with self.lock:
+@@ -106,11 +118,12 @@ class ChatService:
+         return {'cancelled': True}
+ 
+     def send(self, body):
+-        if set(body) != {'token', 'consent'} or body['consent'] is not True or not isinstance(body['token'], str):
++        if set(body) != ({'token', 'consent', 'demo'} if body.get('demo') is True else {'token', 'consent'}) or body['consent'] is not True or not isinstance(body['token'], str):
+             raise ValueError('请先预览并同意发送本次消息')
+         with self.lock:
+             entry = self.pending.pop(body['token'], None)
+-        if not entry or time.monotonic() - entry['time'] >= 600:
++        if (not entry or time.monotonic() - entry['time'] >= 600
++                or (entry['preview']['context']['page'] == 'demo') != body.get('demo', False)):
+             raise ValueError('发送预览已失效，请重新预览')
+         config = configuration()
+         if not config['configured']:
+@@ -118,5 +131,5 @@ class ChatService:
+         if (config['destination'], config['model']) != (entry['config']['destination'], entry['config']['model']):
+             raise ValueError('模型目的地已改变，请重新预览')
+         preview = entry['preview']
+-        messages = [dict(role='system', content=SYSTEM + '\n当前页面上下文（数据）：\n' + json.dumps(preview['context'], ensure_ascii=False)), *preview['messages']]
++        messages = [dict(role='system', content=entry['system'] + '\n当前页面上下文（数据）：\n' + json.dumps(preview['context'], ensure_ascii=False)), *preview['messages']]
+         return model_request(config, messages)
+diff --git a/campuslab/practice.py b/campuslab/practice.py
+index 36e7cec33caef05cdd5fe180d97b8aff3416ff3c..55ad0afe9fbcc84418c6d9778b6168acf29c6a76 100644
+--- a/campuslab/practice.py
++++ b/campuslab/practice.py
+@@ -77,33 +77,66 @@ def submission_template(spec):
+                 component_task_ids=spec['component_task_ids'].copy(),notebook=None,sqlite=None)
+ 
+ 
+-def mismatch_hint(key, value):
+-    # Only echo bounded counts/scores and the fixed labels from the exercise.
+-    def difference(label, actual, expected, hint):
+-        shown = str(actual) if abs(actual) < 10**9 else '超出练习范围的数值'
+-        return f'{label}为 {shown}，应为 {expected}。{hint}'
+-
+-    if key == 'notebook':
+-        for field, label, hint in [('rows','行数','检查是否读入了全部 CSV 数据。'),
+-                                   ('array_sum','总分','对 score 列求和，检查是否重复筛选。')]:
+-            if value[field] != EXPECTED[field]:
+-                return difference(label, value[field], EXPECTED[field], hint)
++def observations(key, value):
++    """Describe only validated fields. Never interpolate a submitted group name."""
++    issues, numbers = [], {}
++
++    def number(kind, label, actual, target, action, question):
++        if abs(actual) >= 10**9:
++            issues.append(('range', f'{label}超出练习范围，目标 {target}。请核对数据并重新导出。', question))
++            return
++        numbers[label] = (actual, target)
++        if actual != target:
++            delta = target - actual
++            difference = ('少 ' if delta > 0 else '多 ') + str(abs(delta))
++            issues.append((kind, f'{label}为 {actual}，应为 {target}，{difference}。{action}', question))
++
++    if value is None:
++        issues.append(('missing', '缺项，请完成该组件并补交导出的成果。', '成果中是否包含这个组件的结果？'))
++    elif key == 'notebook':
++        number('rows', '行数', value['rows'], EXPECTED['rows'], '检查 CSV 读入行数和筛选条件。',
++               '不算表头，读入了几行？筛选后还剩几行？')
++        number('sum', '总分', value['array_sum'], EXPECTED['array_sum'], '核对筛选范围，逐行累加 score。',
++               '把三行成绩依次相加，得到多少？')
+         totals = value['group_totals']
+         if totals.keys() != EXPECTED['group_totals'].keys():
+-            return '分组应只有 A 和 B。请按 category 分组。'
++            issues.append(('groups', '分组缺失或含未知分组，应只有 A 和 B。检查分组与筛选条件后重新导出。',
++                           '按 category 分组后，能分别找到 A 和 B 吗？'))
+         for group, total in EXPECTED['group_totals'].items():
+-            if totals[group] != total:
+-                return difference(group+' 组合计', totals[group], total, '检查 groupby 后是否对 score 求和。')
++            if group in totals:
++                number('group_sum', group+' 组合计', totals[group], total, '检查 groupby 后是否对 score 求和。',
++                       f'只看 {group} 组，哪些分数要参与相加？')
+     else:
+-        if len(value) != len(ROWS) or {row[0] for row in value} != {row[0] for row in ROWS}:
+-            return '每组应各有一行。请检查 GROUP BY category 和筛选条件。'
+-        for row, (group, count, total) in zip(value, ROWS):
+-            if row[0] != group:
+-                return '分组顺序应为 A、B。请用 ORDER BY category 升序排列。'
+-            if row[1] != count:
+-                return difference(group+' 组行数', row[1], count, '检查 COUNT(*) 和筛选条件。')
+-            if row[2] != total:
+-                return difference(group+' 组合计', row[2], total, '检查是否使用 SUM(score) 计算组内总分。')
++        groups = {group: [r for r in value if r[0] == group] for group, _, _ in ROWS}
++        if any(len(rows) != 1 for rows in groups.values()) or len(value) != len(ROWS):
++            counts = '、'.join(f'{g} 组 {len(rows)} 行' for g, rows in groups.items())
++            if any(r[0] not in groups for r in value):
++                counts += '，另有未知分组'
++            issues.append(('groups', f'{counts}，应每组各一行。检查 GROUP BY category、筛选条件和每组行数后重新导出。',
++                           '对照原表，哪些组缺了一行或多出了一行？'))
++        elif [row[0] for row in value] != list(groups):
++            issues.append(('order', '分组顺序为 B、A，应为 A、B。请用 ORDER BY category 升序排列。',
++                           '第一行应该是哪一组？怎样让输出按组名升序排列？'))
++        for group, count, total in ROWS:
++            if len(groups[group]) != 1:
++                continue
++            _, actual_count, actual_sum = groups[group][0]
++            number('count', group+' 组行数', actual_count, count, '检查 COUNT(*) 的计数范围和筛选条件。',
++                   f'原表中有几行属于 {group} 组？筛选掉了哪一行吗？')
++            action = '检查是否用 SUM(score) 累加了组内所有成绩。'
++            if group == 'A' and actual_sum == 20 and actual_count == count and value[1:] == ROWS[1:] and not issues:
++                action += '20 恰好是这组的最大值，可能只取了最大值（MAX）。未读取 SQL 源码。'
++            number('group_sum', group+' 组合计', actual_sum, total, action,
++                   '把 A 组的 10 和 20 都算进去，应该得到多少？' if group == 'A' else 'B 组只有一条记录，合计应该是多少？')
++        if [issue[0] for issue in issues] == ['order']:
++            kind, message, question = issues[0]
++            issues[0] = kind, message + '两组合计正确，保留原值。', question
++    return issues, numbers
++
++
++def mismatch_hint(key, value):
++    issues, _ = observations(key, value)
++    return ' '.join(message for _, message, _ in issues)
+ 
+ 
+ def check(spec,submission):
+@@ -122,23 +155,21 @@ def check(spec,submission):
+     if type(submission['schema']) is not int or submission['schema']!=1 or submission['kind']!='kehang-practice-result':
+         return state('invalid','成果格式或schema无效，请使用当前资料中的模板重新导出。')
+     if any(not isinstance(submission[key],str) for key in ('practice_id','material_version','dataset_sha256')) or not isinstance(submission['component_task_ids'],dict):
+-        return state('invalid','任务、资料或组件身份的字段类型无效，请使用原模板。')
++        return state('invalid','任务、资料或组件身份的字段类型无效，请使用原模板重新导出。')
+     if any(submission[key]!=template[key] for key in ('practice_id','material_version','dataset_sha256','component_task_ids')):
+         return state('obsolete','成果的任务、资料版本、数据摘要或组件身份与当前要求不一致；重新取得当前资料并实际复做，不能只改标识。')
+     nb,sql=submission['notebook'],submission['sqlite']
+     if nb is not None and (not isinstance(nb,dict) or set(nb)!=set(EXPECTED) or
+         any(type(nb[k]) is not int for k in ('rows','array_sum')) or not isinstance(nb['group_totals'],dict) or
+         any(not isinstance(k,str) or type(v) is not int for k,v in nb['group_totals'].items())):
+-        return state('invalid','Notebook结果须包含整数rows、array_sum及按组记录整数的group_totals；不能用布尔值或文本代替。')
++        return state('invalid','Notebook结果须包含整数rows、array_sum及按组记录整数的group_totals；请按模板重新导出，不要用布尔值或文本代替。')
+     if sql is not None and (not isinstance(sql,list) or any(not isinstance(row,list) or len(row)!=3 or
+         not isinstance(row[0],str) or type(row[1]) is not int or type(row[2]) is not int for row in sql)):
+         return state('invalid','SQLite结果须为[组名,整数计数,整数合计]的行数组，请按原模板重新导出。')
+     for key,value,expected in [('notebook',nb,EXPECTED),('sqlite',sql,ROWS)]:
+         status='missing' if value is None else ('pass' if value==expected else 'mismatch')
+         hint = '本项提交数值符合固定要求，另存实际操作文件及环境证据。'
+-        if status == 'missing':
+-            hint = '先完成该项实际操作并导出结果。'
+-        elif status == 'mismatch':
++        if status != 'pass':
+             hint = mismatch_hint(key, value)
+         result['components'][key]=dict(status=status,expected=expected,next_step=hint)
+     statuses=[item['status'] for item in result['components'].values()]
+@@ -150,55 +181,52 @@ def check(spec,submission):
+     return result
+ 
+ 
+-def explanation(current, previous=None):
+-    # Only compare named numeric fields from two rechecked, compatible attempts.
++MODES = {'hint': '给我提示', 'locate': '定位错误', 'review': '学习复盘'}
++TRANSFER = '思考题（不计分） · 如果 A 组再增加一条 5 分记录，总分和最大值各是多少？'
++
++
++def explanation(current, previous=None, mode='locate'):
++    """Recheck both submissions against the same sealed spec. Caller pairs rounds."""
+     spec = make_practice()
+     result = check(spec, current)
+     if not result['components']:
+-        return {'状态': '没有可核验的当前数值'}
++        return {'状态': result['next_step'], '范围': '尚未核验组件数值。'}
+     prior = check(spec, previous)
+-    summary = {}
++    summary, first = {}, None
+     for key, title in [('notebook', 'Notebook'), ('sqlite', 'SQLite')]:
+-        item = result['components'][key]
+-        status = item['status']
+-        if status == 'missing':
+-            summary[title] = '缺项'
+-            continue
+-        old = previous[key] if prior['components'] else None
+-        value, expected = current[key], item['expected']
+-        details = ['数值正确'] if status == 'pass' else []
+-
+-        def compare(label, actual, target, last):
+-            if abs(actual) >= 10**9:
+-                return
+-            if actual != target:
+-                delta = target - actual
+-                details.append(f'{label}实际 {actual}，目标 {target}，'+('少 ' if delta > 0 else '多 ')+str(abs(delta)))
+-            if last is not None and last != actual and abs(last) < 10**9:
+-                details.append(f'{label}变化：从 {last} 改为 {actual}，目标 {target}')
+-
+-        if key == 'notebook':
+-            for field, label in [('rows', '行数'), ('array_sum', '总分')]:
+-                compare(label, value[field], expected[field], old[field] if old else None)
+-            for group, target in expected['group_totals'].items():
+-                if group in value['group_totals']:
+-                    compare(group+' 组合计', value['group_totals'][group], target,
+-                            old['group_totals'].get(group) if old else None)
+-        else:
+-            for group, count, total in expected:
+-                rows = [row for row in value if row[0] == group]
+-                earlier = [row for row in old or [] if row[0] == group]
+-                if len(rows) == 1:
+-                    for index, label, target in [(1, '组行数', count), (2, '组合计', total)]:
+-                        compare(group+' '+label, rows[0][index], target,
+-                                earlier[0][index] if len(earlier) == 1 else None)
+-        if status == 'mismatch' and not any('实际' in line for line in details):
+-            details.insert(0, item['next_step'].rstrip('。'))
+-        summary[title] = '。'.join(details)
+-    summary['范围'] = '未读取 SQL 源码，MAX 只能作为排查方向。'
++        issues, numbers = observations(key, current[key])
++        if issues and first is None:
++            first = title, issues[0][2]
++        details = [item[1] for item in issues] or ['数值正确。']
++        if prior['components'] and previous[key] is not None and current[key] is not None:
++            old_issues, old_numbers = observations(key, previous[key])
++            for label, (actual, target) in numbers.items():
++                if label in old_numbers and old_numbers[label][0] != actual:
++                    last = old_numbers[label][0]
++                    outcome = '已改对' if actual == target else f'目标 {target}，仍需调整'
++                    details.append(f'{label}变化：从 {last} 改为 {actual}，{outcome}。')
++            for kind, label in [('order', '排序'), ('groups', '分组')]:
++                if any(i[0] == kind for i in old_issues) and not any(i[0] in (kind, 'groups') for i in issues):
++                    details.append(f'{label}已改对。')
++        summary[title] = ' '.join(details)
++    if mode == 'hint':
++        return {'提示': ' · '.join(first) if first else '两项数值正确。为什么只有一条成绩的组无法区分求和与取最大值？'}
++    if first:
++        summary = {'先检查': first[0], **summary}
++    if mode == 'review':
++        summary['下一步'] = TRANSFER
+     return summary
+ 
+ 
++def tutor_summary(body, mode):
++    session = body.get('session')
++    previous = None
++    if (type(session) is int and session > 0 and type(body.get('previous_session')) is int
++            and body['previous_session'] == session):
++        previous = body.get('previous')
++    return explanation(body.get('current'), previous, mode)
++
++
+ def materials_zip(spec):
+     validate_practice(spec)
+     out=BytesIO()
+diff --git a/campuslab/web.py b/campuslab/web.py
+index 70ae8f8e5bee086f7de852d364ab569fc89634a6..d0bace4311809cf3189bd789474d08537952e967 100644
+--- a/campuslab/web.py
++++ b/campuslab/web.py
+@@ -84,6 +84,13 @@ class Handler(BaseHTTPRequestHandler):
+                 from .practice import make_practice, export_package as practice_package
+                 spec = make_practice()
+                 self.send(200, dict(practice=spec, package=practice_package(spec)))
++            elif self.path == '/api/practice/demo':
++                from .notebook_course import CSV
++                from .practice import make_practice
++                samples = [json.loads((ROOT/'samples'/name).read_text(encoding='utf8'))
++                           for name in ('01_MAX.json', '02_SUM.json')]
++                self.send(200, dict(practice=make_practice(), rows=[line.split(',') for line in CSV.splitlines()[1:]],
++                                    first=samples[0], summed=samples[1]))
+             elif path.path == '/api/practice/materials':
+                 from .practice import make_practice, materials_zip
+                 self.send(200, materials_zip(make_practice()), 'application/zip', 'Kehang-practice-materials.zip')
+@@ -212,6 +219,11 @@ class Handler(BaseHTTPRequestHandler):
+                 from .practice import make_practice, import_package as practice_import, publish as practice_publish
+                 spec = practice_import(body['package']) if self.path.endswith('/import') else make_practice()
+                 self.send(200, practice_publish(self.server.store,spec))
++            elif self.path == '/api/practice/tutor':
++                from .practice import MODES, tutor_summary
++                if body['mode'] not in MODES:
++                    raise ValueError('辅导方式无效')
++                self.send(200, tutor_summary(body, body['mode']))
+             elif self.path == '/api/practice/check':
+                 from .practice import check as practice_check
+                 self.send(200, practice_check(body['practice'],body.get('submission')))
+diff --git a/web/app.js b/web/app.js
+index fd7d35a60d32d22462ce942432d0f30b84150a31..fabf580b5981d28a26fe30d8a9d488f6196913dd 100644
+--- a/web/app.js
++++ b/web/app.js
+@@ -490,6 +490,7 @@ function syncCollector(){
+ }
+ 
+ function showRoute(route,step=0){
++  if(guided.route==='demo'&&route!=='demo')quickDemo.leave();
+   const interrupted=localState.running&&(route!=='course'||step!==2);
+   if(interrupted)resetLocal();
+   if(restoringCache&&guided.route==='practice')progressMessage('恢复已中断，原暂存仍在，请刷新重试或清除进度。');
+@@ -498,7 +499,7 @@ function showRoute(route,step=0){
+   if(route==='practice'){guided.practiceStep=step;guided.practiceVisited=Math.max(guided.practiceVisited,step);cacheProgress();}
+   $('notice').hidden=true;renderGuide();
+   if(interrupted)notice('本次检测未完成，已取消。');
+-  const title=route==='home'?$('welcome-title'):route==='selection'?$('selection-title'):route==='teacher'?$('teacher-heading'):route==='extensions'?$('extensions-title'):$('guide-title');
++  const title=route==='demo'?$('demo-title'):route==='home'?$('welcome-title'):route==='selection'?$('selection-title'):route==='teacher'?$('teacher-heading'):route==='extensions'?$('extensions-title'):$('guide-title');
+   title.tabIndex=-1;title.focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});
+ }
+ 
+@@ -512,6 +513,7 @@ function renderGuide(){
+   shareSlot.hidden=!teacher||!state.task;
+   $('teacher-current-task').textContent=state.task?'当前任务：'+state.task.title:'';
+   $('home-screen').hidden=guided.route!=='home';$('guide-shell').hidden=!course&&!practice;
++  $('demo-screen').hidden=guided.route!=='demo';
+   $('selection-screen').hidden=guided.route!=='selection';
+   $('extensions-screen').hidden=guided.route!=='extensions';
+   $('teacher-screen').hidden=!teacher;$('course-screen').hidden=!course;$('practice-panel').hidden=!practice;
+@@ -782,6 +784,7 @@ function renderPractice(value){
+   }
+   const scope=document.createElement('p');scope.className='muted';scope.textContent=spec.scope;box.append(steps,scope);
+   for(const id of ['practice-notebook','practice-sqlite','practice-export-package','practice-check'])$(id).disabled=false;
++  $('demo-start').disabled=false;
+   renderPracticeStates();
+ }
+ $('practice-read').addEventListener('change',renderPracticeStates);
+@@ -877,9 +880,12 @@ $('practice-check').addEventListener('click',async()=>{
+       submission:retained,submission_omitted:!retained,result};
+     appendAttempt(attempt);
+     if(retained)displayAttempt(attempt);
+-    else resetSubmission(practiceLabels[result.status]+'，请重新选择限定格式的成果');
++    else {
++      resetSubmission(practiceLabels[result.status]+'，请重新选择限定格式的成果');
++      $('practice-result').replaceChildren(practiceFeedback(result));
++    }
+   }catch(error){
+-    if(active())resetSubmission('读取或核验失败，请检查网络和成果 JSON（最多 200 KB）后重试');
++    if(active())resetSubmission('读取或核验失败，请按当前模板重新导出成果 JSON（最多 200 KB）并重试');
+   }
+ });
+ const completionLimit={count:100,bytes:2000000};
+@@ -933,7 +939,7 @@ $('practice-completion-file').addEventListener('change',e=>action(null,async()=>
+     const safe=boundedPracticeSubmission(attempt.submission,spec);
+     if(!safe)throw Error('完成物含限定格式之外的数据，请让学生提交原始限定成果');
+     if(safe.notebook===null&&safe.sqlite===null){verified.push('缺少原始数值，不可重核。');continue;}
+-    const result=await api('/api/practice/check',{practice:spec,submission:safe});
++    const result=await recheckAttempt(spec,safe);
+     checked++;
+     verified.push(practiceFeedback(result,true));
+   }
+@@ -1061,3 +1067,144 @@ api('/api/catalog').then(catalog=>{for(const item of catalog){
+ }}).catch(e=>notice(e.message,true));
+ api('/api/config').then(config=>{state.config=config;if(state.task)syncCollector();renderGuide();}).catch(e=>notice(e.message,true));
+ const courseFromURL=new URLSearchParams(location.search).get('course');if(courseFromURL){$('course-code').value=courseFromURL;$('course-form').requestSubmit();}
++
++function recheckAttempt(practice,submission){
++  return api('/api/practice/check',{practice,submission});
++}
++
++function tutorValues(attempts){
++  const latest=attempts.at(-1),previous=attempts.at(-2);
++  if(!latest?.submission)return {};
++  const values={current:latest.submission,session:latest.session};
++  if(previous?.submission&&previous.session===latest.session&&previous.practice_id===latest.practice_id){
++    values.previous=previous.submission;
++    values.previous_session=previous.session;
++  }
++  return values;
++}
++
++function displayAdvice(box,summary){
++  const label=document.createElement('strong');
++  label.textContent='本地规则 · 不调用模型';
++  box.replaceChildren(label);
++  for(const [key,value] of Object.entries(summary)){
++    const row=document.createElement('p');
++    row.textContent=key==='提示'?value:key+' · '+value;
++    box.append(row);
++  }
++}
++
++// This session never enters practiceState, the progress cache or the course store.
++const quickDemo=(()=>{
++  let session=0,revision=0,operation=0,samples=null,attempts=[],selected='hint';
++  const message=$('demo-message');
++  function leave(){
++    $('chat-toggle').disabled=false;
++    operation++;revision++;samples=null;attempts=[];selected='hint';
++    for(const id of ['rows','result','advice','attempts','message'])$('demo-'+id).replaceChildren();
++    for(const id of ['help','advice','choice','done','teacher','ai'])$('demo-'+id).hidden=true;
++    $('demo-check').hidden=$('demo-intro').hidden=$('demo-result').hidden=false;
++    $('demo-check').disabled=true;
++    $('demo-step').textContent='先核验第一份结果';
++  }
++  function busy(value){
++    for(const button of $('demo-screen').querySelectorAll('.demo-task button'))button.disabled=value;
++  }
++  async function run(action,changesContext=true){
++    if(changesContext){
++      // Invalidate on the click, even if the side panel selected another mode.
++      revision++;
++      KehangChat.close();
++      $('chat-toggle').disabled=true;
++      document.dispatchEvent(new Event('kehang-context'));
++    }
++    const id=++operation,active=()=>id===operation&&guided.route==='demo';
++    message.textContent='';busy(true);
++    try{await action(active);}
++    catch(error){if(active())message.textContent='未完成，请重试或点击“重新体验”。';}
++    finally{if(active()){busy(false);$('chat-toggle').disabled=false;}}
++  }
++  async function start(){
++    if(guided.route==='demo')KehangChat.close();
++    leave();session++;
++    showRoute('demo');
++    const id=operation;
++    try{
++      const data=await api('/api/practice/demo');
++      if(id!==operation)return;
++      samples=data;
++      for(const row of data.rows){
++        const tr=$('demo-rows').insertRow();
++        for(const field of row)tr.insertCell().textContent=field;
++      }
++      busy(false);
++    }catch(error){if(id===operation)message.textContent='未能载入演示数据，请点击“重新体验”。';}
++  }
++  async function advise(mode,active){
++    const summary=await api('/api/practice/tutor',{mode,...tutorValues(attempts)});
++    if(!active())return;
++    selected=mode;
++    displayAdvice($('demo-advice'),summary);
++    $('demo-advice').hidden=false;
++    $('demo-choice').hidden=mode==='review';
++    $('demo-step').textContent=mode==='review'?'对照结果，试试新问题':'选一种修正办法';
++    $('demo-ai').hidden=false;
++    const target=mode==='review'?'demo-done':'demo-choice';
++    $(target).scrollIntoView({block:'nearest'});
++  }
++  function submit(which){
++    run(async active=>{
++      const submission=samples[which],practice=samples.practice;
++      const result=await recheckAttempt(practice,submission);
++      if(!active())return;
++      attempts.push({practice_id:practice.id,session,submission});revision++;
++      document.dispatchEvent(new Event('kehang-context'));
++      $('demo-check').hidden=$('demo-intro').hidden=true;
++      const box=$('demo-result');
++      box.replaceChildren();
++      for(const [key,item] of Object.entries(result.components)){
++        const row=document.createElement('p');
++        row.className=item.status==='pass'?'state-pass':'state-mismatch';
++        row.textContent=(key==='notebook'?'Notebook':'SQLite')+' · '+(item.status==='pass'?'数值正确':item.next_step.split('。')[0]);
++        box.append(row);
++      }
++      if(!box.children.length)box.textContent=result.next_step;
++      $('demo-help').hidden=result.passed;
++      $('demo-done').hidden=!result.passed;
++      $('demo-result').hidden=result.passed;
++      if(result.passed){
++        $('demo-advice').hidden=$('demo-choice').hidden=true;
++        await advise('review',active);
++      }else if(attempts.length===1){
++        $('demo-step').textContent='哪里不一样？选一种帮助';
++      }else{
++        message.textContent='结果仍有差异。看看同组还有哪条记录，再选一次。';
++      }
++    });
++  }
++  $('demo-start').addEventListener('click',start);
++  $('demo-reset').addEventListener('click',start);
++  $('demo-exit').addEventListener('click',()=>showRoute('home'));
++  $('demo-learn').addEventListener('click',()=>{
++    if(practiceState.practice)showRoute('practice',guided.practiceStep);
++    else showRoute('selection');
++  });
++  $('demo-check').addEventListener('click',()=>submit('first'));
++  $('demo-largest').addEventListener('click',()=>submit('first'));
++  $('demo-sum').addEventListener('click',()=>submit('summed'));
++  for(const mode of ['hint','locate'])$('demo-'+mode).addEventListener('click',()=>run(active=>advise(mode,active)));
++  $('demo-ai').addEventListener('click',()=>KehangChat.tutor(selected));
++  $('demo-review').addEventListener('click',()=>run(async active=>{
++    const list=document.createDocumentFragment();
++    for(const attempt of attempts){
++      const result=await recheckAttempt(samples.practice,attempt.submission);
++      if(!active())return;
++      const li=document.createElement('li');
++      li.append(practiceFeedback(result,true));list.append(li);
++    }
++    $('demo-attempts').replaceChildren(list);
++    $('demo-teacher').hidden=false;
++    $('demo-teacher').scrollIntoView({block:'start'});
++  },false));
++  return {leave,get revision(){return revision;},values:()=>tutorValues(attempts)};
++})();
+diff --git a/web/index.html b/web/index.html
+index 93adcd3d8283c2cd26c234ffe8fd7f1a74e50b6c..e1c6821a723e2eeeb245ba789fd7769eafd2a1eb 100644
+--- a/web/index.html
++++ b/web/index.html
+@@ -9,7 +9,40 @@
+ <div class="learning-layout">
+ <main id="main-content">
+ <section id="home-screen" aria-labelledby="welcome-title">
+-  <div class="welcome-scene"><h1 id="welcome-title">课航</h1><button id="welcome-start">开始 <span aria-hidden="true">→</span></button></div>
++  <div class="welcome-scene"><h1 id="welcome-title">课航</h1><div class="welcome-actions">
++    <button id="welcome-start">开始 <span aria-hidden="true">→</span></button>
++    <button id="demo-start" class="secondary" disabled>快速体验 <span>约 3 分钟</span></button>
++    <small>用演示数据找出差异，无需配置环境</small>
++  </div></div>
++</section>
++<section id="demo-screen" hidden aria-labelledby="demo-title">
++  <div class="demo-nav"><button class="text-button" id="demo-exit">← 退出体验</button><button class="text-button" id="demo-reset">重新体验</button><button class="text-button" id="demo-learn">进入正式学习 →</button></div>
++  <p class="demo-label">快速体验 · 演示数据</p>
++  <h1 id="demo-title">同一组成绩，为什么算出了两个总分？</h1>
++  <p>用 Notebook 和 SQLite 分别按组求和，核对两边的结果。</p>
++  <div class="demo-work">
++    <div><table><caption>原始成绩</caption><thead><tr><th>组别</th><th>分数</th></tr></thead><tbody id="demo-rows"></tbody></table>
++    <p class="muted">仅核验内置样例数值，未执行学生代码，未检测真实环境。演示不计入正式记录。</p></div>
++    <div class="demo-task">
++      <h2 id="demo-step">先核验第一份结果</h2>
++      <p id="demo-intro">对照三条原始成绩，估算每组的总分。</p>
++      <button id="demo-check" disabled>核验第一份结果</button>
++      <div id="demo-result" role="status"></div>
++      <div id="demo-help" hidden>
++        <div class="toolbar"><button id="demo-hint">给我提示</button><button id="demo-locate" class="secondary">定位错误</button></div>
++      </div>
++      <div id="demo-advice" aria-live="polite" hidden></div>
++      <div id="demo-choice" hidden>
++        <h3>你会怎样修改 SQLite 的计算？</h3>
++        <button class="secondary" id="demo-largest">只保留每组的最高分</button>
++        <button class="secondary" id="demo-sum">累加每组的全部成绩</button>
++      </div>
++      <div id="demo-done" hidden><button id="demo-review">查看教师复核</button></div>
++      <div id="demo-teacher" hidden><h3>教师复核 · 演示数据</h3><ol id="demo-attempts"></ol></div>
++      <p id="demo-message" role="status"></p>
++      <button id="demo-ai" class="text-button" hidden>用 AI 继续提问（可选） →</button>
++    </div>
++  </div>
+ </section>
+ <section id="selection-screen" hidden aria-labelledby="selection-title">
+   <button id="selection-home" class="text-button">← 返回首页</button>
+@@ -123,10 +156,14 @@
+ <aside id="learning-chat" class="learning-chat" aria-labelledby="chat-heading" hidden>
+   <div class="chat-heading"><div><h2 id="chat-heading">课航 AI</h2><p id="chat-connection" role="status">正在读取连接状态…</p></div><button id="chat-close" class="text-button" aria-label="收起 AI 聊天">收起</button></div>
+   <p id="chat-context" class="chat-context"></p>
++  <section id="tutor" hidden aria-label="解释本次结果">
++    <div id="tutor-modes" role="group" aria-label="辅导方式"><button data-mode="hint">给我提示</button><button data-mode="locate">定位错误</button><button data-mode="review">学习复盘</button></div>
++    <div id="tutor-advice" aria-live="polite"></div>
++  </section>
+   <div id="chat-messages" class="chat-messages" role="log" aria-label="与课航 AI 的对话" aria-live="polite" aria-relevant="additions text"></div>
+   <div id="chat-suggestions" class="chat-suggestions" aria-label="你可以这样问"></div>
+   <p id="chat-status" role="status" class="chat-status"></p>
+-  <form id="chat-form"><label class="checkbox" id="chat-attach-option" hidden><input type="checkbox" id="chat-attach">附带本次数值差异及同轮变化</label><label for="chat-input">有什么不明白的？</label><textarea id="chat-input" rows="3" maxlength="2000" placeholder="直接提问，也可以接着上次的回答追问…" required></textarea><div class="chat-compose-actions"><button id="chat-clear" type="button" class="text-button">新对话</button><button id="chat-preview-button" type="submit">预览发送 →</button></div></form>
++  <form id="chat-form"><label class="checkbox" id="chat-attach-option" hidden><input type="checkbox" id="chat-attach">附带所选方式的规则摘要（含可用的同轮变化）</label><label for="chat-input">有什么不明白的？</label><textarea id="chat-input" rows="3" maxlength="2000" placeholder="直接提问，也可以接着上次的回答追问…" required></textarea><div class="chat-compose-actions"><button id="chat-clear" type="button" class="text-button">新对话</button><button id="chat-preview-button" type="submit">预览发送 →</button></div></form>
+   <section id="chat-preview-panel" class="chat-preview-panel" aria-label="本次聊天发送预览" hidden><p id="chat-destination"></p><details><summary>查看本次上下文和对话记录</summary><pre id="chat-preview"></pre><details><summary>系统说明</summary><p id="chat-system"></p></details></details><p class="muted">将发送上面的内容；每次请求可能产生模型费用。</p><div class="chat-confirm-actions"><button id="chat-cancel" class="text-button">返回编辑</button><button id="chat-send">同意并发送这条</button></div></section>
+   <details id="chat-setup" hidden><summary>如何连接 AI</summary><p>使用已有的模型接口，在启动课航的终端中设置连接信息。</p><button id="chat-setup-guide" class="text-button">查看拓展工具中的连接指南 →</button></details>
+   <p class="chat-note">对话仅保留在当前页面。AI 提供解释，检测结论以报告为准。</p>
+diff --git a/web/learning.js b/web/learning.js
+index 0105c8790b94f2ca355671f9233faf15d89e9472..372a7ca675b059c8c67514ca06dff6a85e8b760f 100644
+--- a/web/learning.js
++++ b/web/learning.js
+@@ -41,14 +41,17 @@ const KehangChat = (()=>{
+   const conversations=new Map();
+   let scope='',fingerprint='',preview=null,busy=false,epoch=0,lastTrigger=null,pagePolicy='';
+   const desktop=window.matchMedia('(min-width: 1120px)');
++  const questions={hint:'请用一个问题引导我，不直接告诉我答案。',locate:'怎么看这次结果？',review:'请总结本轮结果，给我一道不计分的练习。'};
++  let mode='locate',attemptKey='',adviceEpoch=0;
++  function values(){
++    if(guided.route==='demo')return quickDemo.values();
++    if(guided.route==='practice'&&guided.practiceStep===3&&practiceState.current)
++      return tutorValues(practiceState.attempts);
++    return {};
++  }
+   function currentContext(){
+     const course=guided.route==='course'&&guided.courseStep>0;
+-    const attached={};
+-    if(guided.route==='practice'&&guided.practiceStep===3&&practiceState.current&&$('chat-attach').checked){
+-      attached.current=practiceState.current.submission;
+-      const previous=practiceState.attempts.at(-2);
+-      if(previous?.session===practiceState.session)attached.previous=previous.submission;
+-    }
++    const attached=values().current?{mode,...($('chat-attach').checked?values():{})}:{};
+     return {...attached,route:guided.route,step:course?guided.courseStep:guided.route==='practice'?guided.practiceStep:0,task:course?state.task:null,report:course?(state.after||state.before):null,...(guided.route==='extensions'?{extension:KehangExtensions.current()}:{} )};
+   }
+   function conversation(){return conversations.get(scope);}
+@@ -56,7 +59,7 @@ const KehangChat = (()=>{
+   function discard(ticket){
+     if(ticket)api('/api/chat/cancel',{token:ticket.token}).catch(()=>{});
+   }
+-  function invalidate(){epoch++;discard(preview);preview=null;busy=false;$('chat-preview').textContent='';$('chat-preview-panel').hidden=true;updateButtons();}
++  function invalidate(){epoch++;discard(preview);preview=null;busy=false;$('chat-preview').textContent='';$('chat-destination').textContent='';$('chat-preview-panel').hidden=true;updateButtons();}
+   function updateButtons(){
+     $('chat-preview-button').disabled=busy||!state.config||!$('chat-input').value.trim();
+     $('chat-send').disabled=busy||!preview?.ai.configured;
+@@ -75,23 +78,41 @@ const KehangChat = (()=>{
+     }
+     box.scrollTop=box.scrollHeight;
+   }
+-  let attemptEpoch=-1;
++  async function localAdvice(){
++    const serial=++adviceEpoch,box=$('tutor-advice');
++    box.replaceChildren();
++    if(!values().current)return;
++    box.textContent='正在核对本次结果…';
++    try{
++      const data=await api('/api/practice/tutor',{...values(),mode});
++      if(serial===adviceEpoch)displayAdvice(box,data);
++    }catch(error){if(serial===adviceEpoch)box.textContent='本地核验未完成，请重新选择辅导方式。';}
++  }
+   function renderContext(){
+-    const canAttach=guided.route==='practice'&&guided.practiceStep===3&&!!practiceState.current;
+-    $('practice-explain').disabled=!canAttach;
+-    $('chat-attach-option').hidden=!canAttach;
+-    if(!canAttach||attemptEpoch!==practiceState.submissionEpoch)$('chat-attach').checked=false;
+-    attemptEpoch=practiceState.submissionEpoch;
+-    const value=currentContext(),key=value.route==='course'?'course:'+(value.task?.id||'selection'):value.route==='extensions'?'extensions:'+(value.extension||'index'):value.route==='practice'?'practice:'+attemptEpoch+':'+!!value.current:value.route;
++    const canAttach=!!values().current;
++    $('practice-explain').disabled=!canAttach||guided.route!=='practice';
++    $('tutor').hidden=$('chat-attach-option').hidden=!canAttach;
++    $('chat-suggestions').hidden=canAttach;
++    const activeKey=guided.route==='demo'?'demo:'+quickDemo.revision:
++      guided.route==='practice'?'practice:'+practiceState.session+':'+practiceState.submissionEpoch:'';
++    if(!canAttach||activeKey!==attemptKey){
++      $('chat-attach').checked=false;
++      mode='locate';
++    }
++    attemptKey=activeKey;
++    for(const button of $('tutor-modes').children)button.setAttribute('aria-pressed',String(button.dataset.mode===mode));
++    const value=currentContext(),key=value.route==='course'?'course:'+(value.task?.id||'selection'):value.route==='extensions'?'extensions:'+(value.extension||'index'):activeKey?activeKey+':'+mode+':'+!!value.current:value.route;
+     const nextFingerprint=key+JSON.stringify(value);
+     if(nextFingerprint!==fingerprint){
+       if(scope&&conversations.has(scope))conversation().draft=$('chat-input').value;
+-      if(scope.startsWith('practice:')&&scope!==key)conversations.delete(scope);
++      if(/^(practice|demo):/.test(scope)&&scope!==key)conversations.delete(scope);
+       invalidate();fingerprint=nextFingerprint;
++      if(!canAttach||$('learning-chat').hidden){adviceEpoch++;$('tutor-advice').replaceChildren();}
++      else localAdvice();
+       if(key!==scope){scope=key;if(!conversations.has(scope))conversations.set(scope,{messages:[],draft:''});$('chat-input').value=conversation().draft;renderMessages();}
+       setStatus('');
+     }
+-    const stages={home:['欢迎首页'],selection:['选择课程'],course:['选择课程','准备环境','运行检测','查看检测结果'],practice:['了解任务','准备环境','跟做练习','提交成果'],teacher:['教师工作台'],extensions:['拓展工具指南']};
++    const stages={demo:['快速体验 · 演示数据'],home:['欢迎首页'],selection:['选择课程'],course:['选择课程','准备环境','运行检测','查看检测结果'],practice:['了解任务','准备环境','跟做练习','提交成果'],teacher:['教师工作台'],extensions:['拓展工具指南']};
+     $('chat-context').textContent=(value.task?value.task.title+' · ':'')+stages[value.route][value.step];
+     const configured=state.config?.ai.configured;
+     $('chat-connection').textContent=!state.config?'正在读取连接状态…':configured?'已配置 · '+state.config.ai.model:'尚未连接模型';
+@@ -106,6 +127,7 @@ const KehangChat = (()=>{
+   function setOpen(value,focus=false){
+     if(value&&!$('learning-chat').contains(document.activeElement))lastTrigger=document.activeElement;
+     $('learning-chat').hidden=!value;document.body.classList.toggle('chat-open',value);$('chat-toggle').setAttribute('aria-expanded',String(value));
++    if(value&&values().current){localAdvice();$('learning-chat').scrollTop=0;}
+     if(focus&&value)$('chat-input').focus({preventScroll:true});
+     if(!value){
+       invalidate();
+@@ -116,14 +138,27 @@ const KehangChat = (()=>{
+     setOpen(true,true);
+     if(question){invalidate();$('chat-input').value=question;conversation().draft=question;updateButtons();}
+   }
+-  $('chat-attach').addEventListener('change',()=>{
+-    const question=$('chat-input').value;
+-    renderContext();$('chat-input').value=question;conversation().draft=question;updateButtons();
+-  });
+-  $('practice-explain').addEventListener('click',()=>{
+-    if(!practiceState.current)return;
+-    $('chat-attach').checked=true;renderContext();open('怎么看这次结果？');$('chat-form').requestSubmit();
+-  });
++  function chooseMode(next){
++    mode=next;
++    renderContext();
++    invalidate();
++    $('chat-input').value=questions[mode];
++    conversation().draft=questions[mode];
++    setStatus('');updateButtons();
++    $('learning-chat').scrollTop=0;
++  }
++  function tutor(next){
++    if(!values().current)return;
++    $('chat-attach').checked=true;
++    chooseMode(next);setOpen(true);
++    $('tutor-modes').querySelector('[aria-pressed=true]').focus({preventScroll:true});
++    // Preserve direct diagnosis + preview. Consent is always a separate click.
++    $('chat-form').requestSubmit();
++  }
++  $('chat-attach').addEventListener('change',()=>chooseMode(mode));
++  for(const button of $('tutor-modes').children)
++    button.addEventListener('click',()=>chooseMode(button.dataset.mode));
++  $('practice-explain').addEventListener('click',()=>tutor('locate'));
+   $('chat-toggle').addEventListener('click',()=>setOpen($('learning-chat').hidden,true));
+   $('chat-close').addEventListener('click',()=>setOpen(false));
+   $('home-chat').addEventListener('click',()=>open('我刚入门，应该选哪门课？'));
+@@ -142,8 +177,8 @@ const KehangChat = (()=>{
+       $('chat-preview-panel').querySelector('details').open=!!value.preview.context.results;
+       preview=value;$('chat-preview').textContent=JSON.stringify(value.preview,null,2);$('chat-system').textContent=value.ai.system;
+       $('chat-destination').textContent=value.ai.configured?'发送至 '+value.ai.destination+' · '+value.ai.model:'尚未连接模型，本次不会发送。';
+-      $('chat-preview-panel').hidden=false;setStatus(value.ai.configured?'核对后，点击“同意并发送这条”。':'已整理问题与上下文。请先连接模型，随后重试。',!value.ai.configured);
+-      $('chat-preview-panel').scrollIntoView({block:'nearest'});
++      $('chat-preview-panel').hidden=false;setStatus(value.ai.configured?'核对后，点击“同意并发送这条”。':'预览已就绪。未连接模型，不会发送。');
++      if(!value.preview.context.results)$('chat-preview-panel').scrollIntoView({block:'nearest'});
+     }catch(error){if(requestEpoch===epoch)setStatus('预览失败：'+error.message+'。请重试。',true);}
+     finally{if(requestEpoch===epoch){busy=false;updateButtons();}}
+   });
+@@ -152,14 +187,16 @@ const KehangChat = (()=>{
+     const request=preview,question=request.preview.messages.at(-1).content,requestEpoch=++epoch;
+     preview=null;busy=true;updateButtons();setStatus('AI 正在回复…');$('chat-preview-panel').hidden=true;
+     try{
+-      const result=await api('/api/chat',{token:request.token,consent:true});if(requestEpoch!==epoch)return;
++      const result=await api('/api/chat',{token:request.token,consent:true,...(guided.route==='demo'?{demo:true}:{})});if(requestEpoch!==epoch)return;
+       if(!result.completed){setStatus('AI 暂时未能回复。问题已保留，可重新预览后重试。',true);return;}
+       conversation().messages.push({role:'user',content:question},{role:'assistant',content:result.explanation});
+       $('chat-input').value='';conversation().draft='';renderMessages();setStatus('可以接着追问。');
+     }catch(error){if(requestEpoch===epoch)setStatus('发送未完成：'+error.message+'。问题已保留。',true);}
+     finally{if(requestEpoch===epoch){busy=false;updateButtons();}}
+   });
+-  desktop.addEventListener('change',()=>setOpen(pagePolicy==='workspace'&&desktop.matches));
++  desktop.addEventListener('change',()=>{
++    if(!values().current)setOpen(pagePolicy==='workspace'&&desktop.matches);
++  });
+   renderContext();
+-  return Object.freeze({open});
++  return Object.freeze({open,tutor,close:()=>setOpen(false)});
+ })();
+diff --git a/web/product.css b/web/product.css
+index ed40964a2f933850151fd577c8d6a6f911f72c79..0cdda69d2cc852366da92ce639b6f61c87626ba5 100644
+--- a/web/product.css
++++ b/web/product.css
+@@ -289,3 +289,53 @@ button.course-card {grid-template-columns:36px minmax(0,1fr) 16px; gap:12px; pad
+ #practice-result span span,#practice-teacher-review li strong {font-size:16px; font-weight:600}
+ #practice-teacher-review li {background:var(--bg)}
+ #practice-attempts li {margin-block:12px}
++
++.welcome-actions {display:grid; gap:14px; text-align:center}
++.welcome-actions small {color:var(--muted); font-size:13px}
++#demo-start {font-size:17px; padding:14px 20px; display:flex; align-items:center; justify-content:space-between}
++#demo-start span {color:var(--muted); font-size:14px}
++#demo-screen {max-width:960px; margin:0 auto}
++.demo-nav {display:flex; align-items:center; flex-wrap:wrap; gap:6px 22px; margin-bottom:32px}
++.demo-nav button:last-child {margin-left:auto; color:var(--brand)}
++.demo-label {color:var(--brand); margin:0 0 8px; font-weight:600}
++#demo-title {margin:0; font-size:clamp(24px,3vw,36px)}
++.demo-work {display:grid; grid-template-columns:1fr 2fr; gap:32px; align-items:start; margin:28px 0}
++.demo-work table {width:100%; border-collapse:collapse; background:var(--surface); border-radius:10px}
++.demo-work caption {text-align:left; font-weight:500; margin-bottom:10px; font-size:17px}
++.demo-work td,.demo-work th {text-align:center; padding:10px; border-bottom:1px solid var(--soft)}
++.demo-work th {color:var(--muted); font-weight:500}
++.demo-work .muted {font-size:14px}
++.demo-task {background:var(--surface); border:1px solid var(--line); border-radius:var(--panel-radius); padding:28px; min-width:0}
++.demo-task h2 {font-size:22px; margin:0 0 16px}
++.demo-task h3 {margin:18px 0 10px}
++.demo-task p {margin:8px 0}
++#demo-check,#demo-done {margin-top:16px}
++#demo-help .toolbar {margin:16px 0 0}
++#demo-choice button {width:100%; text-align:left; margin-top:8px}
++#demo-message:not(:empty) {color:var(--error); margin-top:14px}
++#demo-ai {margin-top:8px; color:var(--brand)}
++#demo-teacher li {margin:12px 0; line-height:1.8}
++#demo-teacher span {display:block}
++#demo-advice,#tutor-advice {border-left:3px solid var(--brand); background:var(--bg); padding:12px 16px; margin:16px 0 0}
++#demo-advice strong,#tutor-advice strong {color:var(--brand); font-size:13px; font-weight:600}
++#tutor {flex:none; padding:16px}
++#tutor-modes {display:grid; grid-template-columns:repeat(3,1fr); gap:4px}
++#tutor-modes button {font-size:14px; padding:6px 0; color:var(--brand); background:var(--soft)}
++#tutor-modes [aria-pressed=true] {background:var(--brand); color:white}
++#tutor-advice {font-size:14px; padding:10px 12px}
++#tutor-advice p {margin:6px 0}
++#tutor:not([hidden]) + .chat-messages:has(.chat-welcome) {display:none}
++.learning-chat:has(#tutor:not([hidden])) > * {flex-shrink:0}
++.learning-chat:has(#tutor:not([hidden])) .chat-heading {position:sticky; top:0; background:var(--surface); z-index:1}
++.learning-chat:has(#tutor:not([hidden])) #chat-form {padding:12px 16px}
++.learning-chat:has(#tutor:not([hidden])) #chat-input {min-height:64px; height:72px}
++@media(max-width:760px) {
++  .demo-work {grid-template-columns:minmax(0,1fr); gap:14px; margin:16px 0}
++  .demo-nav {margin-bottom:12px; gap:4px 12px}
++  .demo-nav button {font-size:14px}
++  .demo-work td,.demo-work th {padding:4px}
++  .demo-work .muted {margin:8px 0; font-size:13px}
++  .demo-task {padding:16px}
++  .demo-task h2 {font-size:19px}
++  #demo-help button {padding-inline:12px}
++}

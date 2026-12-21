@@ -1,0 +1,1170 @@
+diff --git a/campuslab/chat.py b/campuslab/chat.py
+index 3faf07bc9ecbdd55bdce4457684b9026f4f5b198..7230d149879f722af27785f76f14a53f90b5ff88 100644
+--- a/campuslab/chat.py
++++ b/campuslab/chat.py
+@@ -5,8 +5,8 @@ import threading
+ import time
+ 
+ from .diagnosis import configuration, model_request, redact_value
+-from .guidance import plan
+ from .rules import analyze, task, validate_task
++from . import environment
+ from .extensions import BY_ID, COURSES
+ 
+ SYSTEM = ('你是课航课程学习助手，面向新手，用简洁中文回答并允许连续追问。'
+@@ -45,15 +45,41 @@ def context(body):
+     if (route != 'course' and spec is not None) or (route == 'course' and step > 0 and spec is None):
+         raise ValueError('聊天课程与当前步骤不一致')
+     report = body.get('report')
++    demo_env = route=='demo' and body.get('phase')=='environment'
++    if route=='demo':
++        permitted={'route','step','mode','question','history','task','report','phase'}
++        permitted.update({'sample'} if demo_env else {'current','previous','session','previous_session'})
++        if set(body)-permitted or report is not None or body.get('phase') not in (None,'environment'):
++            raise ValueError('演示仅接受内置样例')
++        if not demo_env and ('current' in body or 'previous' in body):
++            from .practice import demo_samples
++            fixed=demo_samples()
++            for key in ('current','previous'):
++                if key in body and body[key] not in fixed:
++                    raise ValueError('仅支持内置成绩样例')
++    if demo_env or (spec and spec['scenario'] in environment.COURSES):
++        mode=body.get('mode','locate')
++        if mode not in environment.MODES or (not demo_env and 'sample' in body):
++            raise ValueError('环境辅导方式或证据来源无效')
++        if demo_env:
++            view=environment.inspect_request({'sample':body['sample']}) if 'sample' in body else None
++        else:
++            if 'before' in body and (body['before'] is None or report is None):
++                raise ValueError('复检须有两份报告')
++            view=environment.inspect_reports(spec,body.get('before',report),report if 'before' in body else None)
++        value=dict(page=route,step=STEPS[route][step],phase='环境诊断',mode=environment.MODES[mode],
++                   scenario='notebook-data' if demo_env else spec['scenario'])
++        if view and view['checks']:
++            value['evidence']=environment.chat_evidence(view)
++        return value
+     result = analyze(spec, report) if spec and report is not None else None
+     if report is not None and result is None:
+         raise ValueError('报告缺少对应课程')
+-    value = dict(page=route, step=STEPS[route][step], course=spec['title'] if spec else None,
++    value = dict(page=route, step=STEPS[route][step], course=task(spec['scenario'])['title'] if spec else None,
+                  scenario=spec['scenario'] if spec else None,
+-                 evidence=dict(passed=result['passed'], checks=result['checks'], target=result['target'], collected_at=result['collected_at']) if result else '尚无检测报告，环境状态未知')
++                 evidence=dict(passed=result['passed'], checks=[dict(id=c['id'],status=c['status']) for c in result['checks']]) if result else '尚无检测报告，环境状态未知')
+     if spec:
+-        guidance = plan(spec, 'standard', report=report)
+-        value['guidance'] = dict(steps=guidance['steps'], links=guidance['links'])
++        return redact_value(value)
+     elif route in ('practice', 'demo'):
+         if route == 'demo' or step == 3:
+             from .practice import MODES, tutor_summary
+@@ -100,7 +126,10 @@ class ChatService:
+             raise ValueError('对话过长，请开始新对话')
+         config = configuration()
+         system = SYSTEM
+-        if 'mode' in current:
++        if current.get('phase')=='环境诊断':
++            system += ('按所选方式帮助检查课程环境。演示只含模拟数据。没有附带证据时只指导采集，'
++                       '不能断言故障或修复。只根据附带检查项和状态说明差异。')
++        elif 'mode' in current:
+             system += ('只解释已有实训证据，不猜测源码。给我提示时只问一个引导问题，不给答案或完整 SQL。'
+                        '定位错误时先说明差异和一个检查步骤。学习复盘时只比较已提供的变化，思考题不计分。')
+         ticket = secrets.token_urlsafe(24)
+diff --git b/campuslab/environment.py b/campuslab/environment.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..41d16aef8d22a5d4db7a3f3c758bcce34db704ad
+--- /dev/null
++++ b/campuslab/environment.py
+@@ -0,0 +1,154 @@
++"""Read-only first-lab evidence views. No collector, file upload or model invocation."""
++from hashlib import sha256
++import json
++
++from .rules import analyze, compare, task, validate_task
++
++MODES = {'hint':'给我提示', 'locate':'定位故障', 'principle':'解释原理'}
++COURSES = ('python-basics', 'notebook-data', 'sqlite-basics')
++STATES = {'pass':'通过','missing':'未找到','mismatch':'不符合','unknown':'证据不足'}
++NAMES = {'os':'系统','python':'课程 Python','package:requests':'Requests',
++         'package:numpy':'NumPy','package:pandas':'Pandas','notebook:run':'固定分析程序',
++         'notebook:spec':'内核配置','notebook:identity':'内核解释器','notebook:cleanup':'临时内核清理',
++         'package:jupyter_client':'Jupyter 通信组件','package:ipykernel':'Python 内核组件',
++         'sqlite:runtime':'SQLite 版本','sqlite:database':'数据库文件','sqlite:readonly':'只读保护',
++         'sqlite:query':'固定查询','run':'固定导入程序'}
++
++
++def sample(stage):
++    """Synthetic observations in notebook_probe's schema, never sent to a collector."""
++    if stage not in ('A','B'):
++        raise ValueError('仅支持固定初检和复检')
++    initial = stage == 'A'
++    when = '2026-12-01T09:0' + ('0' if initial else '5') + ':00+08:00'
++    target = r'D:\DemoLab\python.exe'
++    argv = [target,'-m','ipykernel_launcher','-f','{connection_file}']
++    config = dict(language='python', display_name='课程内核', argv=argv)
++    kernel = dict(spec_path=r'D:\DemoLab\kernels\course\kernel.json',exists=True,
++                  spec_sha256=sha256(json.dumps(config).encode()).hexdigest(),argv=argv,
++                  validated=True,started=True,actual=target,python='3.12.6',error='')
++    packages = {k:dict(installed=True,version=v,imported=True,
++                       path=rf'D:\DemoLab\Lib\site-packages\{k}\__init__.py',error='')
++                for k,v in [('numpy','2.1.2'),('pandas','2.2.3')]}
++    if initial:
++        packages['pandas'] = dict(installed=False,version=None,imported=False,path=None,
++                                  error='PackageNotFoundError: No package metadata was found for pandas')
++    cell = dict(actual=target,python=kernel['python'],packages=packages,
++                result=None if initial else dict(array_sum=42,group_totals={'A':30,'B':12},rows=3),
++                error="ModuleNotFoundError: No module named 'pandas'" if initial else '')
++    return dict(schema=1,task_id=task('notebook-data')['id'],collected_at=when,
++                target=dict(requested=target,actual=target,exists=True),
++                facts=dict(os='Windows',python=kernel['python'],kernel=kernel,packages=packages,
++                    dependencies={k:dict(installed=True,version=v,error='')
++                                  for k,v in [('ipykernel','6.29.5'),('jupyter_client','8.6.3')]},
++                    run=dict(returncode=1 if initial else 0,result=cell['result'],executed_at=when,
++                             stdout='CAMPUSLAB_DATA='+json.dumps(cell)+'\n',error=cell['error']),
++                    cleanup=dict(kernel_stopped=True,channels_stopped=True,error='')))
++
++
++def observation(check):
++    key, value, status = check['id'], check['observed'], check['status']
++    if key in ('package:numpy','package:pandas'):
++        if value['installed'] is True and value['imported'] is False:
++            return '已安装，导入失败'
++        if value['imported'] is True:
++            return '已导入 '+str(value['version'])+'，'+STATES[status]
++        if value['installed'] is not False and value['imported'] is None:
++            return '导入证据不足'
++    if key in ('notebook:run','run','sqlite:query'):
++        if value['returncode'] is None:
++            return '未执行或未取得执行证据'
++        if key=='notebook:run' and status=='pass':
++            r=value['result']
++            return f"通过，{r['rows']} 行，合计 {r['array_sum']}，A 组 {r['group_totals']['A']}，B 组 {r['group_totals']['B']}"
++        if value['returncode']!=0:
++            return '运行失败，退出码 '+str(value['returncode'])
++        return STATES[status]+'，退出码 0'
++    if key=='notebook:identity' and status=='pass':
++        return '与课程 Python 一致'
++    if key in ('os','python','package:requests') and value:
++        return str(value)+' · '+STATES[status]
++    if key in ('package:ipykernel','package:jupyter_client','sqlite:runtime') and value.get('version'):
++        return value['version']+' · '+STATES[status]
++    return STATES[status]
++
++
++def advice(scenario, checks, mode):
++    hint, principle, step = {
++        'notebook-data': ('这份 Notebook 正在用哪个 Python？先对照课程解释器和内核中的 sys.executable。',
++                          '终端和 Notebook 内核可能绑定不同的 Python。终端安装成功，另一个内核仍可能无法导入。固定程序还要在该内核中完成计算。',
++                          '确认内核绑定的课程 Python 和内核配置，再检查对应依赖。'),
++        'python-basics': ('编辑器选中的 Python 和课程解释器一样吗？',
++                          '每个 Python 环境单独管理依赖。版本符合要求后，还要验证固定程序能导入所需的包。',
++                          '核对编辑器的解释器和所选 Python，按课程要求检查版本和依赖。'),
++        'sqlite-basics': ('你选中的是本次练习生成的数据库吗？',
++                          '能打开数据库不代表选对了数据。固定查询会只读复算分组结果，还会核对文件是否保持原样。',
++                          '确认选择的是本次练习生成的数据库，核对文件和只读查询要求。')
++    }[scenario]
++    if not checks:
++        return {'下一步':step+'请先选择目标，确认后采集初检 A，或导入原始报告。'}
++    if mode=='hint':
++        return {'提示':hint}
++    if mode=='principle':
++        return {'原理':principle}
++    issue=next((item for item in checks if item['status']!='pass'),None)
++    if not issue:
++        return {'结论':'本次报告的课程检查项均已通过。','下一步':'可以继续实验。更换目标后请重新初检。'}
++    if issue['id'] in ('package:pandas','package:numpy'):
++        if issue['status']=='missing':
++            step='先确认内核对应的课程 Python，再向该环境补充缺少的依赖。'
++        elif '导入失败' in issue['observed']:
++            step='检查该内核的导入错误和版本兼容性，不要直接重复安装。'
++    return {'检查项':issue['name'],'观察':issue['observed'],'要求':issue['requirement'],
++            '下一步':step+'保留初检报告，在同一目标复检。'}
++
++
++def inspect_reports(spec, before=None, after=None, mode='locate'):
++    validate_task(spec)
++    scenario=spec['scenario']
++    if mode not in MODES or (after is not None and before is None):
++        raise ValueError('需要对应的初检和辅导方式')
++    for report in (before,after):
++        if report is not None and (not isinstance(report,dict) or report.get('share_only')):
++            raise ValueError('请提供原始采集报告')
++    pair=compare(spec,before,after) if after is not None else None
++    latest=pair['after'] if pair else analyze(spec,before) if before is not None else None
++    earlier={c['id']:c for c in pair['before']['checks']} if pair else {}
++    checks=[]
++    for item in latest['checks'] if latest else []:
++        key=item['id']
++        requirement=item['requirement']
++        if key=='python' and isinstance(requirement,dict):
++            requirement=f"{requirement['min']} 至 {requirement['max_exclusive']}（不含上限）"
++        elif not isinstance(requirement,str):
++            requirement=json.dumps(requirement,ensure_ascii=False)
++        row=dict(id=key,name=NAMES.get(key,key),status=item['status'],
++                 observed=observation(item),requirement=requirement)
++        if pair:
++            row.update(before=earlier[key]['status'],initial=observation(earlier[key]))
++        checks.append(row)
++    return dict(passed=latest['passed'] if latest else None,checks=checks,
++                outcome=pair['outcome'] if pair else None,
++                advice=advice(scenario,checks,mode) if scenario in COURSES else {})
++
++
++def inspect_request(body):
++    mode=body.get('mode','locate')
++    if 'sample' in body:
++        if set(body)-{'sample','mode'} or body['sample'] not in ('A','B'):
++            raise ValueError('演示只读取所选内置报告')
++        a=sample('A')
++        b=sample('B') if body['sample']=='B' else None
++        if not a or (body['sample']=='B' and not b):
++            raise ValueError('缺少演示报告')
++        return inspect_reports(task('notebook-data'),a,b,mode)
++    if set(body)-{'task','before','after','mode'}:
++        raise ValueError('仅核对课程与原始报告')
++    return inspect_reports(body['task'],body.get('before'),body.get('after'),mode)
++
++
++def chat_evidence(view):
++    # Never serialize observed values, user titles, paths, error text or raw reports.
++    return dict(passed=view['passed'],outcome=view['outcome'],
++                checks=[{k:row[k] for k in ('id','status','before') if k in row}
++                        for row in view['checks'] if row['id'] in NAMES])
+diff --git a/campuslab/notebook_course.py b/campuslab/notebook_course.py
+index fa44c7a26d641234b739de98b09a11b408616a38..a8a7a12bd9423bbaef4c54660899a7bd91d8e146 100644
+--- a/campuslab/notebook_course.py
++++ b/campuslab/notebook_course.py
+@@ -106,6 +106,7 @@ def analyze(spec,report):
+     if kernel['python'] is not None and not isinstance(kernel['python'],str):raise ValueError('内核Python版本无效')
+     if kernel['argv'] is not None and (not isinstance(kernel['argv'],list) or not all(isinstance(x,str) for x in kernel['argv'])):raise ValueError('内核argv类型无效')
+     if kernel['validated']:
++        if not kernel['spec_path']:raise ValueError('缺少内核路径')
+         argv=kernel['argv'] or [];tail=argv[1:]
+         if tail and tail[0]=='-Xfrozen_modules=off':tail=tail[1:]
+         if not argv or absolute(argv[0])!=requested or tail!=['-m','ipykernel_launcher','-f','{connection_file}'] or kernel['exists'] is not True or not kernel['spec_sha256']:
+@@ -146,10 +147,19 @@ def analyze(spec,report):
+ 
+ def compare_identity(before,after):
+     if absolute(before['target']['requested'])!=absolute(after['target']['requested']):raise ValueError('复检须使用同一课程Python')
++    # An absent identity cannot link two reports, even if B alone would pass.
++    for report in (before, after):
++        k=report['facts']['kernel']
++        if (not k['spec_path'] or not k['validated'] or not k['spec_sha256'] or not k['argv']
++                or not k['started'] or not k['actual'] or not k['python']
++                or not report['target']['actual']
++                or absolute(k['actual'])!=absolute(report['target']['actual'])
++                or k['python']!=report['facts']['python']):
++            raise ValueError('内核身份依据不完整或不匹配，请重新初检')
+     a,b=before['facts']['kernel'],after['facts']['kernel']
+-    if (a['spec_path'] is None)!=(b['spec_path'] is None) or a['spec_path'] is not None and absolute(a['spec_path'])!=absolute(b['spec_path']):raise ValueError('复检须选择同一kernel.json')
++    if absolute(a['spec_path'])!=absolute(b['spec_path']):raise ValueError('复检须选择同一kernel.json')
+     for key in ('spec_sha256','argv','actual'):
+-        if a[key] is not None and b[key] is not None and (absolute(a[key])!=absolute(b[key]) if key=='actual' else a[key]!=b[key]):raise ValueError('内核身份或配置已变更，请重新初检')
++        if (absolute(a[key])!=absolute(b[key]) if key=='actual' else a[key]!=b[key]):raise ValueError('内核身份或配置已变更，请重新初检')
+ 
+ 
+ def collect(spec,target,kernel_spec=None):
+diff --git a/campuslab/practice.py b/campuslab/practice.py
+index 55ad0afe9fbcc84418c6d9778b6168acf29c6a76..db85e364bc061e3272cc07438b4588bdb26d3695 100644
+--- a/campuslab/practice.py
++++ b/campuslab/practice.py
+@@ -14,6 +14,12 @@ FILES = Path(__file__).with_name('data') / 'practice'
+ SCOPE = '仅核对提交JSON中的固定任务、资料版本、数据摘要和数值结果；不执行上传代码，不证明实际操作、学习掌握、作品原创或未复制。环境报告、本人阅读声明和成果核验分别记录。'
+ 
+ 
++def demo_samples():
++    root = Path(__file__).resolve().parents[1] / 'samples'
++    return [json.loads((root/name).read_text(encoding='utf8'))
++            for name in ('01_MAX.json', '02_SUM.json')]
++
++
+ def make_practice():
+     return seal(dict(schema=1, kind='kehang-practice', material_version='scores-20261110-v1',
+         title='从CSV到SQL：同源成绩数据分析',
+diff --git a/campuslab/web.py b/campuslab/web.py
+index d0bace4311809cf3189bd789474d08537952e967..5f3f43b51fa542ad30407cfe8f9a07701ff22733 100644
+--- a/campuslab/web.py
++++ b/campuslab/web.py
+@@ -86,9 +86,8 @@ class Handler(BaseHTTPRequestHandler):
+                 self.send(200, dict(practice=spec, package=practice_package(spec)))
+             elif self.path == '/api/practice/demo':
+                 from .notebook_course import CSV
+-                from .practice import make_practice
+-                samples = [json.loads((ROOT/'samples'/name).read_text(encoding='utf8'))
+-                           for name in ('01_MAX.json', '02_SUM.json')]
++                from .practice import make_practice, demo_samples
++                samples = demo_samples()
+                 self.send(200, dict(practice=make_practice(), rows=[line.split(',') for line in CSV.splitlines()[1:]],
+                                     first=samples[0], summed=samples[1]))
+             elif path.path == '/api/practice/materials':
+@@ -219,6 +218,9 @@ class Handler(BaseHTTPRequestHandler):
+                 from .practice import make_practice, import_package as practice_import, publish as practice_publish
+                 spec = practice_import(body['package']) if self.path.endswith('/import') else make_practice()
+                 self.send(200, practice_publish(self.server.store,spec))
++            elif self.path == '/api/environment':
++                from .environment import inspect_request
++                self.send(200, inspect_request(body))
+             elif self.path == '/api/practice/tutor':
+                 from .practice import MODES, tutor_summary
+                 if body['mode'] not in MODES:
+@@ -270,7 +272,10 @@ class Handler(BaseHTTPRequestHandler):
+                 error=body.get('error','')
+                 if not isinstance(error,str) or len(error)>8000:
+                     raise ValueError('报错过长')
+-                preview=redact_value(dict(task_title=spec['title'] if spec else '尚未确认课程',scenario=spec['scenario'] if spec else None,checks=result['checks'] if result else [],evidence_note='引用已有报告；建议不改变规则' if result else '没有检测证据，解释器、依赖、硬件与目标身份均未确认；请先澄清课程并手动采集',user_error=error))
++                checks = [dict(id=c['id'],status=c['status']) for c in result['checks']] if result else []
++                preview=redact_value(dict(scenario=spec['scenario'] if spec else None,checks=checks,
++                    evidence_note='引用已有报告；建议不改变规则' if result else '没有检测证据，解释器、依赖、硬件与目标身份均未确认；请先澄清课程并手动采集',
++                    user_error=error))
+                 self.send(200, dict(preview=json.dumps(preview,ensure_ascii=False,indent=2),ai=configuration()))
+             elif self.path == '/api/chat/preview':
+                 self.send(200, self.server.chat.preview(body))
+diff --git a/web/app.js b/web/app.js
+index fabf580b5981d28a26fe30d8a9d488f6196913dd..13e129f722814414c059d6f5352b4bddd1835851 100644
+--- a/web/app.js
++++ b/web/app.js
+@@ -1,5 +1,6 @@
+ 'use strict';
+ const $ = id => document.getElementById(id);
++const diagnosticCourses=['python-basics','notebook-data','sqlite-basics'];
+ const state = {task:null, course:null, before:null, after:null, analysis:null, epoch:0, importEpoch:0, config:null, hardware:null, needEpoch:0,teacherEpoch:0};
+ const practiceState={practice:null,package:null,courses:null,epoch:0,session:0,submissionEpoch:0,reviewEpoch:0,current:null,phase:"尚未提交",attempts:[],environment:{}};
+ const guided={route:'home',courseStep:0,practiceStep:0,courseVisited:0,practiceVisited:0,fromPractice:false,navigationEpoch:0,manualCollectorChosen:false};
+@@ -26,12 +27,15 @@ function save(name,obj,type='application/json'){
+   const u=URL.createObjectURL(new Blob([text],{type}));
+   const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);
+ }
++let diagnosisEpoch=0;
+ function clearAI(){
++  diagnosisEpoch++;
+   $('ai-preview-panel').hidden=true;$('ai-consent').checked=false;$('send-ai').disabled=true;
+   $('ai-preview').value='';$('ai-output').textContent='';
+ }
+ function clearReports(keepLocal=false){
+   if(!keepLocal)resetLocal();
++  $('course-evidence').replaceChildren();$('course-evidence').hidden=true;
+   state.importEpoch++; Object.assign(state,{before:null,after:null,analysis:null});
+   $('report-stage').value='A';
+   $('results').replaceChildren();$('comparison').textContent='';$('before-file').value='';$('after-file').value='';$('report-files').value='';
+@@ -129,7 +133,8 @@ $('teacher-goal').addEventListener('change',()=>{
+   const fixed=['pytorch-cpu','pytorch-gpu','vm-linux',...Object.keys(newCourses)].includes($('teacher-goal').value);
+   $('teacher-python-options').hidden=node||fixed;$('teacher-node-requirements').hidden=!node;$('teacher-fixed-requirements').hidden=!fixed;
+   const defaults=['Python 基础实验','Node.js/npm 基础环境 · 演示任务','本地模型入门 · 固定离线实验'];
+-  if(defaults.includes($('teacher-title').value))$('teacher-title').value=node?defaults[1]:($('teacher-goal').value==='local-qwen'?defaults[2]:defaults[0]);
++  const titles=[...$('teacher-goal').options].map(o=>o.text+'实验');
++  if([...defaults,...titles].includes($('teacher-title').value))$('teacher-title').value=node?defaults[1]:fixed?titles[$('teacher-goal').selectedIndex]:defaults[0];
+ });
+ $('teacher-form').addEventListener('submit',e=>{
+   e.preventDefault();action(e.submitter,async()=>{
+@@ -216,12 +221,12 @@ for(const id of ['kernel-spec','dsh-package','dsh-workspace','dsh-provider','dsh
+ $('api-send').addEventListener('change',()=>{$('command').textContent='';});
+ 
+ function render(a){
+-  state.analysis=a;$('results').replaceChildren();
++  state.analysis=a;$('results').replaceChildren();formalEvidence();
+   const identity=document.createElement('p');identity.className='result-identity';identity.textContent=`本次目标：${a.target.requested} · ${new Date(a.collected_at).toLocaleString('zh-CN',{hour12:false})}`;$('results').append(identity);
+   const next=document.createElement('p');next.className='result-summary';const counts=Object.fromEntries(Object.keys(labels).map(key=>[key,a.checks.filter(x=>x.status===key).length]));
+   next.textContent=`通过 ${counts.pass} · 缺失 ${counts.missing} · 不符合 ${counts.mismatch} · 未知 ${counts.unknown}`;$('results').append(next);
+   if(a.learning_completed){const p=document.createElement('p');p.className='notice';p.textContent='本人学习记录与固定数字成果已核对；登录/远端连接仍为未知。';$('results').append(p);}
+-  const checks=document.createElement('details'),checksTitle=document.createElement('summary');checks.className='result-checks';checksTitle.textContent=`查看 ${a.checks.length} 项检测明细`;checks.open=!a.passed;checks.append(checksTitle);$('results').append(checks);
++  const checks=document.createElement('details'),checksTitle=document.createElement('summary');checks.className='result-checks';checksTitle.textContent=`查看 ${a.checks.length} 项检测明细`;checks.open=!a.passed&&!diagnosticCourses.includes(state.task.scenario);checks.append(checksTitle);$('results').append(checks);
+   for(const c of a.checks){
+     const row=document.createElement('div');row.className='check';const name=document.createElement('strong');name.textContent=names[c.id]||c.id;
+     const status=document.createElement('strong');status.className='state-'+c.status;status.textContent=labels[c.status];
+@@ -235,7 +240,7 @@ function render(a){
+ function validateSelectedReport(spec,report){
+   if(!report||typeof report!=='object'||report.share_only)throw Error('请选择原始采集报告；脱敏分享副本不能导入');
+   const samePath=(a,b)=>typeof a==='string'&&typeof b==='string'&&a.replaceAll('/','\\').replace(/\\+$/,'').toLowerCase()===b.replaceAll('/','\\').replace(/\\+$/,'').toLowerCase();
+-  if(practiceEnvironmentKey()){
++  if(diagnosticCourses.includes(spec.scenario)){
+     const target=KehangTargets.path('target'),kernel=KehangTargets.path('kernel_spec');
+     if((target&&!samePath(target,report.target?.requested))||(kernel&&!samePath(kernel,report.facts?.kernel?.spec_path)))
+       throw Error('与本机选择的目标或内核不同，请先清空选择或重新初检');
+@@ -254,10 +259,10 @@ async function importReport(which,file){
+   clearAI();$('export-preview').hidden=true;$('save-export').hidden=true;$('remediation').replaceChildren();
+   $('lesson-panel').hidden=true;$('lesson-checks').replaceChildren();$('command').textContent='';$('api-send').checked=false;
+   if(which==='before'){
+-    Object.assign(state,{before:null,after:null,analysis:null});$('after-file').value='';$('after-file').disabled=true;
++    Object.assign(state,{before:null,after:null,analysis:null});progress();$('after-file').value='';$('after-file').disabled=true;
+     $('results').replaceChildren();$('comparison').textContent='';$('export').disabled=true;$('diagnosis').hidden=false;
+   }else{
+-    state.after=null;$('comparison').textContent='';
++    state.after=null;$('comparison').textContent='';progress();
+     if(state.before){const baseline=await api('/api/analyze',{task:spec,report:state.before});if(epoch!==state.epoch||serial!==state.importEpoch)return;render(baseline);rememberPracticeEnvironment('手动导入',true);}
+   }
+   if(!file||file.size>200000)throw Error('请选择小于200KB的JSON报告');
+@@ -293,21 +298,30 @@ $('report-files').addEventListener('change',e=>action(null,async()=>{
+ }));
+ 
+ $('prepare-ai').addEventListener('click',e=>action(e.target,async()=>{
+-  const epoch=state.epoch,serial=state.importEpoch;clearAI();
++  clearAI();const generation=diagnosisEpoch;
+   const result=await api('/api/preview',{task:state.task,report:state.after||state.before,error:$('user-error').value});
+-  if(epoch!==state.epoch||serial!==state.importEpoch)return;
++  if(generation!==diagnosisEpoch)return;
+   $('ai-preview').value=result.preview;$('ai-preview-panel').hidden=false;
+   $('ai-destination').textContent=result.ai.configured?`本次目的地：${result.ai.destination} · 模型 ${result.ai.model}`:'AI未配置，不会发送。预览可供你检查已有证据。';
+   $('ai-system').textContent=result.ai.system;
+ }));
+-for(const id of ['ai-preview','user-error'])$(id).addEventListener('input',()=>{$('ai-consent').checked=false;$('send-ai').disabled=true;});
++$('user-error').addEventListener('input',clearAI);
++$('ai-preview').addEventListener('input',()=>{
++  diagnosisEpoch++;$('ai-consent').checked=false;$('send-ai').disabled=true;$('ai-output').textContent='';
++});
+ $('ai-consent').addEventListener('change',()=>{$('send-ai').disabled=!$('ai-consent').checked||!state.config?.ai.configured;});
+-$('send-ai').addEventListener('click',e=>action(e.target,async()=>{
+-  const epoch=state.epoch,serial=state.importEpoch;
+-  const request={task:state.task,report:state.after||state.before,preview:$('ai-preview').value,consent:$('ai-consent').checked};
+-  $('ai-consent').checked=false;
+-  try{const result=await api('/api/diagnose',request);if(epoch===state.epoch&&serial===state.importEpoch)$('ai-output').textContent=result.explanation;}finally{setTimeout(()=>{$('send-ai').disabled=true;},0);}
+-}));
++$('send-ai').addEventListener('click',async()=>{
++  if(!$('ai-consent').checked||$('send-ai').disabled||$('ai-preview-panel').hidden)return;
++  const generation=++diagnosisEpoch;
++  const request={task:state.task,report:state.after||state.before,preview:$('ai-preview').value,consent:true};
++  $('ai-consent').checked=false;$('send-ai').disabled=true;
++  try{
++    const result=await api('/api/diagnose',request);
++    if(generation===diagnosisEpoch)$('ai-output').textContent=result.explanation;
++  }catch{
++    if(generation===diagnosisEpoch)$('ai-output').textContent='本次解释未完成，请重新核对预览。';
++  }
++});
+ $('export').addEventListener('click',e=>action(e.target,async()=>{
+   const epoch=state.epoch,serial=state.importEpoch;
+   const value=await api('/api/share',{task:state.task,report:state.after||state.before});
+@@ -490,6 +504,7 @@ function syncCollector(){
+ }
+ 
+ function showRoute(route,step=0){
++  clearAI();
+   if(guided.route==='demo'&&route!=='demo')quickDemo.leave();
+   const interrupted=localState.running&&(route!=='course'||step!==2);
+   if(interrupted)resetLocal();
+@@ -517,6 +532,7 @@ function renderGuide(){
+   $('selection-screen').hidden=guided.route!=='selection';
+   $('extensions-screen').hidden=guided.route!=='extensions';
+   $('teacher-screen').hidden=!teacher;$('course-screen').hidden=!course;$('practice-panel').hidden=!practice;
++  $('environment-help').hidden=!course||guided.courseStep===0||!diagnosticCourses.includes(state.task?.scenario)||localState.running;
+   $('help-panel').hidden=!course||guided.courseStep!==3;
+   $('python-quick-check').hidden=!course||state.task?.scenario!=='python-basics'||!localReady();
+   $('local-course-entry').hidden=!course||state.task?.scenario==='python-basics'||!localReady();
+@@ -567,7 +583,7 @@ function renderGuide(){
+     if(index===2&&!state.before)$('guide-footnote').textContent='运行后导入有效报告，即可查看检测结果；下载工具不会让环境变成通过。';
+     if(localReady()){
+       $('collect-title').textContent=localState.running?'正在检测本机环境':'选择目标，开始检测';
+-      $('collect-intro').textContent='在运行课航本地服务的这台电脑完成固定检查，结果自动回到网页。';
++      $('collect-intro').textContent='现在是正式本机检测。请核对目标，点击“开始本机检测”后才运行固定检查。';
+       if(index===2)$('guide-footnote').textContent=localState.running?'检测进行中；离开本步骤会取消。':'点击“开始本机检测”；也可展开手动工具，检测另一台电脑。';
+     }
+     if(localState.selected){
+@@ -784,7 +800,6 @@ function renderPractice(value){
+   }
+   const scope=document.createElement('p');scope.className='muted';scope.textContent=spec.scope;box.append(steps,scope);
+   for(const id of ['practice-notebook','practice-sqlite','practice-export-package','practice-check'])$(id).disabled=false;
+-  $('demo-start').disabled=false;
+   renderPracticeStates();
+ }
+ $('practice-read').addEventListener('change',renderPracticeStates);
+@@ -944,7 +959,7 @@ $('practice-completion-file').addEventListener('change',e=>action(null,async()=>
+     verified.push(practiceFeedback(result,true));
+   }
+   if(epoch!==practiceState.epoch||serial!==practiceState.reviewEpoch)return;
+-  const intro=document.createElement('p');intro.textContent='已重新核验 '+checked+' 条，共 '+verified.length+' 条记录。环境报告与阅读声明需分别核对，不作为数值成果通过依据。';box.append(intro);
++  const intro=document.createElement('p');intro.textContent='已重新核验 '+checked+' 条，共 '+verified.length+' 条记录。环境报告与阅读声明需分别核对，不作为数值成果通过依据。请在“核对环境”选择任务并提供原始 A 或 A / B。';box.append(intro);
+   const list=document.createElement('ol');for(const entry of verified){const li=document.createElement('li');li.append(entry);list.append(li);}box.append(list);
+ }));
+ const progressKey='kehang.practice.v1';
+@@ -1094,12 +1109,207 @@ function displayAdvice(box,summary){
+   }
+ }
+ 
++const outcomes={'stable-pass':'稳定通过',repaired:'故障修复',verified:'证据补齐',incomplete:'仍不完整'};
++function showEvidence(host,view,source,compact=false){
++  host.replaceChildren();
++  const line=(box,tag,text,style='')=>{
++    const node=document.createElement(tag);
++    node.textContent=text;node.className=style;box.append(node);
++    return node;
++  };
++  const checks=view.checks,comparison=!!view.outcome;
++  const status=comparison?'同目标复检 · '+outcomes[view.outcome]:'初检 A · '+(view.passed?'全部通过':'尚未通过');
++  line(host,'strong',status,view.passed?'state-pass':'state-mismatch');
++  line(host,'p',source,'muted');
++  const important=checks.filter(c=>['package:pandas','notebook:run'].includes(c.id));
++  for(const item of important){
++    line(host,'p',item.name+' · '+(comparison?item.initial+' → ':'')+item.observed);
++  }
++  const stable=checks.filter(c=>c.status==='pass'&&(!comparison||c.before==='pass'));
++  if(stable.length){
++    const listed=stable.filter(c=>['python','notebook:identity','package:numpy'].includes(c.id));
++    const key=listed.length?listed:stable.slice(0,3);
++    line(host,'p',key.map(c=>c.name).join('、')+(stable.length>key.length?'等 '+stable.length+' 项':'')+(comparison?'保持通过。':'通过。'));
++  }
++  const unknown=checks.filter(c=>c.status==='unknown').map(c=>c.name);
++  if(unknown.length)line(host,'p','仍需补充证据 · '+unknown.join('、'));
++  if(comparison&&!unknown.length)line(host,'p','本次检查范围内没有未知项。','muted');
++  if(view.advice['下一步']&&!compact)line(host,'p',view.advice['下一步']);
++  const details=document.createElement('details');
++  line(details,'summary',comparison?'展开要求和 A / B 变化':'查看要求和观察值');
++  for(const row of checks){
++    const item=document.createElement('div');item.className='lab-check';
++    line(item,'strong',names[row.id]||row.name);
++    line(item,'span',(comparison?'A · '+row.initial+' → B · ':'')+row.observed);
++    line(item,'small','要求 · '+row.requirement,'muted');
++    details.append(item);
++  }
++  host.append(details);
++}
++function formalEvidence(){
++  const host=$('course-evidence');
++  const {task,before,after,analysis}=state;
++  host.replaceChildren();host.hidden=true;
++  if(!before||!diagnosticCourses.includes(task?.scenario))return;
++  api('/api/environment',{task,before,after}).then(view=>{
++    if(analysis!==state.analysis||before!==state.before||after!==state.after)return;
++    showEvidence(host,view,'根据本轮原始报告重算');host.hidden=false;
++  }).catch(()=>{if(analysis===state.analysis){host.hidden=false;host.textContent='请重新核对报告与目标。';}});
++}
++
++function setupTeacherReview(){
++  const choice=$('teacher-env-task'),box=$('teacher-evidence');
++  let version=0;
++  for(const item of $('teacher-goal').options)choice.add(new Option('标准任务 · '+item.text,item.value));
++  function reset(){
++    document.dispatchEvent(new Event('kehang-target-change'));
++    version++;box.replaceChildren();$('teacher-code-label').hidden=choice.value!=='code';
++  }
++  for(const id of ['teacher-env-task','teacher-code','teacher-a','teacher-b'])$(id).addEventListener('input',reset);
++  $('teacher-env-reset').addEventListener('click',()=>{
++    $('teacher-a').value=$('teacher-b').value='';reset();
++  });
++  async function read(file){
++    if(!file||file.size>200000)throw Error();
++    const report=JSON.parse(await file.text());
++    if(!report?.facts||report.share_only)throw Error();
++    return report;
++  }
++  $('teacher-inspect').addEventListener('click',e=>action(e.target,async()=>{
++    const id=++version,code=$('teacher-code').value.trim().toUpperCase();
++    const a=$('teacher-a').files[0],b=$('teacher-b').files[0];
++    box.textContent='正在核对原始报告…';
++    try{
++      if(choice.value==='code'&&!/^[A-Z0-9]{10}$/.test(code))throw Error();
++      const task=await api(choice.value==='code'?'/api/course/'+code:'/api/goal?goal='+encodeURIComponent(choice.value));
++      const before=await read(a),after=b?await read(b):null;
++      const view=await api('/api/environment',{task,before,after});
++      if(id===version)showEvidence(box,view,task.title+' · 按所选原始报告 '+(b?'A / B':'A')+' 重算',true);
++    }catch{
++      if(id===version)box.textContent='请核对任务和原件。需要对应的初检 A，可另选同目标、时间更晚的 B。分享摘要和成果数值不能代替报告。更换目标须重新初检。';
++    }
++  }));
++}
++setupTeacherReview();
++$('environment-help').addEventListener('click',()=>KehangChat.tutor('hint'));
++
+ // This session never enters practiceState, the progress cache or the course store.
+ const quickDemo=(()=>{
+   let session=0,revision=0,operation=0,samples=null,attempts=[],selected='hint';
+   const message=$('demo-message');
++  let stage=1,report=null;
++  const titles=['明天上数据分析实验课，我的电脑准备好了吗？','当前内核为什么没能完成分析？',
++    '怎样确认问题出在哪个环境？','选一个修复办法','复检时，哪些项目变了？',
++    '演示中的 Notebook 已能运行，接下来核对两种计算结果','从老师的角度复核这次实验'];
++  function step(n,focus=true){
++    stage=n;
++    $('demo-title').textContent=titles[n-1];
++    $('demo-count').textContent='第一次数据分析实验 · '+n+' / 7';
++    $('demo-progress').value=n;
++    $('environment-work').hidden=n>5;
++    $('env-task').hidden=n!==1;
++    $('env-initial').hidden=n!==2&&n!==3;
++    $('env-fix').hidden=n!==4;
++    $('env-compare').hidden=n!==5;
++    $('env-chat').hidden=n<2||n>5;
++    $('score-work').hidden=n!==6;
++    $('demo-teacher').hidden=n!==7;
++    if(focus){
++      $('demo-title').focus({preventScroll:true});
++      window.scrollTo({top:0,behavior:'instant'});
++    }
++    document.dispatchEvent(new Event('kehang-context'));
++  }
++  function transition(n){
++    run(()=>step(n));
++  }
++  $('demo-inspect').addEventListener('click',()=>run(async active=>{
++    const view=await api('/api/environment',{sample:'A'});
++    if(!active())return;
++    report={sample:'A',view};
++    showEvidence($('env-a'),view,'根据内置模拟报告 A 重算',true);
++    const pandas=view.checks.find(c=>c.id==='package:pandas');
++    if(pandas?.status==='missing'){
++      $('env-a').querySelector('strong').textContent='初检 A · 当前演示内核未找到 Pandas';
++    }
++    step(2);
++  }));
++  for(const mode of ['hint','locate','principle']){
++    $('env-'+mode).addEventListener('click',()=>run(async active=>{
++      const view=await api('/api/environment',{sample:'A',mode});
++      if(!active())return;
++      selected=mode;
++      step(3,false);
++      for(const button of $('env-modes').children){
++        const chosen=button.id==='env-'+mode;
++        button.classList.toggle('secondary',!chosen);
++        button.setAttribute('aria-pressed',String(chosen));
++      }
++      displayAdvice($('env-advice'),view.advice);
++      $('env-advice').hidden=$('env-choose').hidden=false;
++      $('env-choose').scrollIntoView({block:'nearest'});
++    }));
++  }
++  $('env-choose').addEventListener('click',()=>transition(4));
++  const feedback={
++    reinstall:'课程 Python 和内核身份已通过。重装可能破坏其他课程的配置。',
++    terminal:'任意终端可能指向另一个 Python，当前内核仍会找不到 Pandas。',
++    data:'读取数据前导入就失败了。改成绩文件无法补齐依赖，还可能改坏原始数据。'
++  };
++  for(const [id,text] of Object.entries(feedback)){
++    $('fix-'+id).addEventListener('click',()=>run(()=>{
++      $('env-response').textContent=text+'请再试一次。';
++    }));
++  }
++  $('fix-bound').addEventListener('click',()=>run(()=>{
++    $('fix-options').hidden=true;
++    $('env-response').textContent='待复检 · 在 Notebook 中用 import sys 和 print(sys.executable) 核对课程解释器。按课程指引向该环境补充 Pandas ≥ 2.0，重启同一内核后再验证导入和固定程序。这里未执行安装，换目标须重新初检。';
++    $('env-recheck').hidden=false;
++    $('env-recheck').scrollIntoView({block:'nearest'});
++  }));
++  $('env-recheck').addEventListener('click',()=>run(async active=>{
++    try{
++      const view=await api('/api/environment',{sample:'B'});
++      if(!active())return;
++      if(!view.outcome||!view.checks?.length)throw Error();
++      report={sample:'B',view};
++      showEvidence($('env-b'),view,'模拟报告 A → 较晚的 B · 已核对课程、解释器与内核配置');
++      if(!view.passed||view.outcome==='incomplete'){
++        step(5);
++        $('env-compare').append($('env-recheck'));
++        message.textContent='复检未通过。请重试，或重新体验取得初检。';
++        return;
++      }
++      $('env-fix').append($('env-recheck'));
++      $('env-next').hidden=false;
++      step(5);
++    }catch{
++      if(active())message.textContent='缺少可对比的复检证据，请重试。目标或内核改变时，请重新体验并初检。';
++    }
++  }));
++  $('env-next').addEventListener('click',()=>transition(6));
++  $('env-chat').addEventListener('click',()=>KehangChat.tutor(selected));
++  $('demo-real').addEventListener('click',e=>action(e.target,async()=>{
++    guided.fromPractice=false;
++    showRoute('course',0);
++    $('goal').value='notebook-data';
++    if(await chooseTask(()=>api('/api/goal?goal=notebook-data')))showRoute('course',2);
++  }));
++  $('demo-formal').addEventListener('click',()=>showRoute('selection'));
++  $('demo-again').addEventListener('click',start);
+   function leave(){
+     $('chat-toggle').disabled=false;
++    stage=1;report=null;
++    for(const item of $('environment-work').querySelectorAll('details'))item.open=false;
++    for(const id of ['env-a','env-b','env-advice','env-response','demo-reviewed'])$(id).replaceChildren();
++    for(const id of ['env-choose','env-recheck','env-next','env-advice'])$(id).hidden=true;
++    $('env-fix').append($('env-recheck'));
++    $('fix-options').hidden=false;
++    for(const button of $('env-modes').children){
++      button.classList.toggle('secondary',button.id!=='env-hint');
++      button.removeAttribute('aria-pressed');
++    }
++    $('demo-inspect').disabled=true;
+     operation++;revision++;samples=null;attempts=[];selected='hint';
+     for(const id of ['rows','result','advice','attempts','message'])$('demo-'+id).replaceChildren();
+     for(const id of ['help','advice','choice','done','teacher','ai'])$('demo-'+id).hidden=true;
+@@ -1110,14 +1320,12 @@ const quickDemo=(()=>{
+   function busy(value){
+     for(const button of $('demo-screen').querySelectorAll('.demo-task button'))button.disabled=value;
+   }
+-  async function run(action,changesContext=true){
+-    if(changesContext){
+-      // Invalidate on the click, even if the side panel selected another mode.
+-      revision++;
+-      KehangChat.close();
+-      $('chat-toggle').disabled=true;
+-      document.dispatchEvent(new Event('kehang-context'));
+-    }
++  async function run(action){
++    // Invalidate on the click, even if the side panel selected another mode.
++    revision++;
++    KehangChat.close();
++    $('chat-toggle').disabled=true;
++    document.dispatchEvent(new Event('kehang-context'));
+     const id=++operation,active=()=>id===operation&&guided.route==='demo';
+     message.textContent='';busy(true);
+     try{await action(active);}
+@@ -1127,7 +1335,7 @@ const quickDemo=(()=>{
+   async function start(){
+     if(guided.route==='demo')KehangChat.close();
+     leave();session++;
+-    showRoute('demo');
++    showRoute('demo');step(1);
+     const id=operation;
+     try{
+       const data=await api('/api/practice/demo');
+@@ -1147,7 +1355,7 @@ const quickDemo=(()=>{
+     displayAdvice($('demo-advice'),summary);
+     $('demo-advice').hidden=false;
+     $('demo-choice').hidden=mode==='review';
+-    $('demo-step').textContent=mode==='review'?'对照结果，试试新问题':'选一种修正办法';
++    $('demo-step').textContent=mode==='review'?'学习复盘 · 换个条件试试':'选一种修正办法';
+     $('demo-ai').hidden=false;
+     const target=mode==='review'?'demo-done':'demo-choice';
+     $(target).scrollIntoView({block:'nearest'});
+@@ -1171,8 +1379,14 @@ const quickDemo=(()=>{
+       if(!box.children.length)box.textContent=result.next_step;
+       $('demo-help').hidden=result.passed;
+       $('demo-done').hidden=!result.passed;
+-      $('demo-result').hidden=result.passed;
++      $('demo-result').hidden=false;
++      if(result.components.notebook?.status==='pass'){
++        const total=submission.notebook.group_totals.A;
++        box.firstChild.append('，A 组合计 '+total);
++      }
+       if(result.passed){
++        const old=attempts[0].submission.sqlite[0][2];
++        box.lastChild.append('，A 组 '+old+' → '+submission.sqlite[0][2]);
+         $('demo-advice').hidden=$('demo-choice').hidden=true;
+         await advise('review',active);
+       }else if(attempts.length===1){
+@@ -1185,10 +1399,7 @@ const quickDemo=(()=>{
+   $('demo-start').addEventListener('click',start);
+   $('demo-reset').addEventListener('click',start);
+   $('demo-exit').addEventListener('click',()=>showRoute('home'));
+-  $('demo-learn').addEventListener('click',()=>{
+-    if(practiceState.practice)showRoute('practice',guided.practiceStep);
+-    else showRoute('selection');
+-  });
++  $('demo-learn').addEventListener('click',()=>showRoute('selection'));
+   $('demo-check').addEventListener('click',()=>submit('first'));
+   $('demo-largest').addEventListener('click',()=>submit('first'));
+   $('demo-sum').addEventListener('click',()=>submit('summed'));
+@@ -1196,6 +1407,14 @@ const quickDemo=(()=>{
+   $('demo-ai').addEventListener('click',()=>KehangChat.tutor(selected));
+   $('demo-review').addEventListener('click',()=>run(async active=>{
+     const list=document.createDocumentFragment();
++    let review;
++    try{
++      review=await api('/api/environment',{sample:'B'});
++    }catch{
++      if(active())$('demo-reviewed').textContent='缺少有效模拟报告，无法重算环境。请重新体验。';
++    }
++    if(!active())return;
++    if(review)showEvidence($('demo-reviewed'),review,'教师按内置模拟原始报告 A / B 重算',true);
+     for(const attempt of attempts){
+       const result=await recheckAttempt(samples.practice,attempt.submission);
+       if(!active())return;
+@@ -1203,8 +1422,9 @@ const quickDemo=(()=>{
+       li.append(practiceFeedback(result,true));list.append(li);
+     }
+     $('demo-attempts').replaceChildren(list);
+-    $('demo-teacher').hidden=false;
+-    $('demo-teacher').scrollIntoView({block:'start'});
+-  },false));
+-  return {leave,get revision(){return revision;},values:()=>tutorValues(attempts)};
++    step(7);
++  }));
++  return {leave,get revision(){return revision;},get environment(){return stage<=5;},
++    values:()=>stage<=5?(report?{sample:report.sample}:{}):tutorValues(attempts)};
++
+ })();
+diff --git a/web/index.html b/web/index.html
+index e1c6821a723e2eeeb245ba789fd7769eafd2a1eb..e61a3b82fca345eb7906c26429d81c3e9381b098 100644
+--- a/web/index.html
++++ b/web/index.html
+@@ -9,20 +9,55 @@
+ <div class="learning-layout">
+ <main id="main-content">
+ <section id="home-screen" aria-labelledby="welcome-title">
+-  <div class="welcome-scene"><h1 id="welcome-title">课航</h1><div class="welcome-actions">
++  <div class="welcome-scene"><div class="welcome-copy"><h1 id="welcome-title">课航</h1><p>从配置实验环境，到完成第一次实验</p></div><div class="welcome-actions">
+     <button id="welcome-start">开始 <span aria-hidden="true">→</span></button>
+-    <button id="demo-start" class="secondary" disabled>快速体验 <span>约 3 分钟</span></button>
+-    <small>用演示数据找出差异，无需配置环境</small>
++    <button id="demo-start" class="secondary">快速体验 <span>约 3 分钟</span></button>
++    <small>先排查环境，再核对成绩 · 无需安装</small>
+   </div></div>
+ </section>
+ <section id="demo-screen" hidden aria-labelledby="demo-title">
+   <div class="demo-nav"><button class="text-button" id="demo-exit">← 退出体验</button><button class="text-button" id="demo-reset">重新体验</button><button class="text-button" id="demo-learn">进入正式学习 →</button></div>
+-  <p class="demo-label">快速体验 · 演示数据</p>
+-  <h1 id="demo-title">同一组成绩，为什么算出了两个总分？</h1>
+-  <p>用 Notebook 和 SQLite 分别按组求和，核对两边的结果。</p>
+-  <div class="demo-work">
++  <p class="demo-label">演示数据，不检测或修改你的电脑</p>
++  <h1 id="demo-title" tabindex="-1"></h1>
++  <div class="demo-progress"><span id="demo-count"></span><progress id="demo-progress" max="7" aria-label="体验进度"></progress></div>
++  <div id="environment-work" class="demo-work">
++    <div class="lab-brief">
++      <h2>老师的任务</h2>
++      <p>在指定的 Notebook 内核中分析三行成绩，按组求和，再用 SQLite 复算。</p>
++      <details><summary>查看课程要求</summary><p>Windows，Python 3.10 至 3.14，Jupyter Client ≥ 8.0，ipykernel ≥ 6.0，NumPy ≥ 1.24，Pandas ≥ 2.0。固定程序须在课程内核中运行并完成清理。</p></details>
++    </div>
++    <div class="demo-task">
++      <div id="env-task">
++        <h2>上课前先检查什么？</h2>
++        <ul class="lab-list"><li>课程 Python 与内核身份 <span>尚未检查</span></li><li>NumPy 与 Pandas 导入 <span>尚未检查</span></li><li>固定分析程序 <span>尚未检查</span></li></ul>
++        <p class="muted">使用模拟报告练习判断，无需启动 Jupyter。</p>
++        <button id="demo-inspect" disabled>检查演示环境 →</button>
++      </div>
++      <div id="env-initial" hidden>
++        <div id="env-a"></div>
++        <h3>想怎样排查？</h3>
++        <div class="toolbar" id="env-modes"><button id="env-hint">给我提示</button><button id="env-locate" class="secondary">定位故障</button><button id="env-principle" class="secondary">解释原理</button></div>
++        <div id="env-advice" aria-live="polite" hidden></div>
++        <button id="env-choose" hidden>选择修复办法 →</button>
++      </div>
++      <div id="env-fix" hidden>
++        <h2>当前内核缺少 Pandas，怎么做？</h2>
++        <div id="fix-options">
++          <button class="secondary" id="fix-reinstall">重新安装 Python</button>
++          <button class="secondary" id="fix-terminal">在任意终端安装 Pandas</button>
++          <button class="secondary" id="fix-bound">先确认内核绑定的课程解释器，再向该环境补充依赖</button>
++          <button class="secondary" id="fix-data">修改成绩数据文件</button>
++        </div>
++        <p id="env-response" role="status"></p>
++        <button id="env-recheck" hidden>查看修复后的演示复检 →</button>
++      </div>
++      <div id="env-compare" hidden><div id="env-b"></div><button id="env-next" hidden>继续完成实验 →</button></div>
++      <button id="env-chat" class="text-button" hidden>用 AI 继续提问（可选） →</button>
++    </div>
++  </div>
++  <div id="score-work" class="demo-work" hidden>
+     <div><table><caption>原始成绩</caption><thead><tr><th>组别</th><th>分数</th></tr></thead><tbody id="demo-rows"></tbody></table>
+-    <p class="muted">仅核验内置样例数值，未执行学生代码，未检测真实环境。演示不计入正式记录。</p></div>
++    <p class="muted">SQLite 环境 · 未检测<br>只核验内置样例数值，未执行学生代码。</p></div>
+     <div class="demo-task">
+       <h2 id="demo-step">先核验第一份结果</h2>
+       <p id="demo-intro">对照三条原始成绩，估算每组的总分。</p>
+@@ -38,17 +73,25 @@
+         <button class="secondary" id="demo-sum">累加每组的全部成绩</button>
+       </div>
+       <div id="demo-done" hidden><button id="demo-review">查看教师复核</button></div>
+-      <div id="demo-teacher" hidden><h3>教师复核 · 演示数据</h3><ol id="demo-attempts"></ol></div>
+-      <p id="demo-message" role="status"></p>
++
+       <button id="demo-ai" class="text-button" hidden>用 AI 继续提问（可选） →</button>
+     </div>
+   </div>
++  <div id="demo-teacher" class="demo-task" hidden>
++    <h2>演示任务要求</h2><p>用指定 Notebook 内核按组汇总三条成绩，用 SQLite 复算。两项环境各自核对。</p>
++    <h3>Notebook 环境</h3><div id="demo-reviewed"></div>
++    <h3>SQLite 环境</h3><p>未检测。成绩数值不能证明数据库环境已就绪。</p>
++    <h3>实训尝试</h3><p class="muted">按每次选择对应的限定成绩样例重新核验，未读取 SQL 源码。</p><ol id="demo-attempts"></ol>
++    <div class="toolbar"><button id="demo-real">检测我的真实电脑</button><button id="demo-formal" class="secondary">开始正式学习</button><button id="demo-again" class="text-button">重新体验</button></div>
++  </div>
++  <p id="demo-message" role="status"></p>
+ </section>
+ <section id="selection-screen" hidden aria-labelledby="selection-title">
+   <button id="selection-home" class="text-button">← 返回首页</button>
+   <div class="course-welcome"><h1 id="selection-title">选择你的课程</h1></div>
+-  <section class="course-library" aria-labelledby="course-library-title"><div class="library-heading"><h2 id="course-library-title">你想学什么？</h2><button id="choose-course" class="text-button">导入课程 / 更多路线 →</button></div><div id="course-filters" class="course-filters" role="group" aria-label="按学习方向筛选"></div><div id="course-grid" class="course-grid" aria-label="支持的课程"></div><p id="course-selection-status" role="status" class="muted"></p></section>
+-  <div class="home-options"><button id="start-extensions" class="option-row"><span><strong>拓展工具</strong><small>AI 网页、API、本地模型与 Agent 的安装、配置和使用</small></span><span aria-hidden="true">→</span></button><button id="start-practice" class="option-row"><span><strong>把所学连起来，做一堂数据分析实训</strong><small>Notebook ＋ SQLite · 分析同一份数据，提交你的成果</small></span><span aria-hidden="true">→</span></button><button id="import-entry" class="option-row"><span><strong>已有老师发来的课程资料</strong><small>导入课程文件，按课堂要求开始</small></span><span aria-hidden="true">→</span></button></div>
++  <button id="import-entry" class="option-row"><span><strong>接收老师的任务</strong><small>在发布任务的本机课程库输入课程码，跨设备请导入单项课程包或连续实训包。</small></span><span aria-hidden="true">→</span></button>
++  <section class="course-library" aria-labelledby="course-library-title"><div class="library-heading"><h2 id="course-library-title">自主准备课程</h2><button id="choose-course" class="text-button">更多路线 →</button></div><div id="course-filters" class="course-filters" role="group" aria-label="按学习方向筛选"></div><div id="course-grid" class="course-grid" aria-label="支持的课程"></div><p id="course-selection-status" role="status" class="muted"></p></section>
++  <div class="home-options"><button id="start-extensions" class="option-row"><span><strong>拓展工具</strong><small>AI 网页、API、本地模型与 Agent 的安装、配置和使用</small></span><span aria-hidden="true">→</span></button><button id="start-practice" class="option-row"><span><strong>把所学连起来，做一堂数据分析实训</strong><small>Notebook ＋ SQLite · 分析同一份数据，提交你的成果</small></span><span aria-hidden="true">→</span></button></div>
+   <p class="home-footnote">8 项课程环境 · 本机学习，无需注册 <button id="home-chat" class="text-button">不知道怎么选？问 AI →</button></p>
+ </section>
+ <section id="extensions-screen" hidden aria-labelledby="extensions-title">
+@@ -64,13 +107,13 @@
+     <aside class="entry-panel" id="course-choice"><section><h2>你想学什么？</h2><p class="muted">选一门课，再进入下一步。课程不同，需要准备的软件也不同。</p>
+       <form id="goal-form"><label for="goal">选择课程</label><select id="goal"><option value="python-basics">Python 基础课程</option><option value="node-basics">Node.js/npm 示例课程</option><option value="pytorch-cpu">PyTorch · CPU 课程</option><option value="pytorch-gpu">PyTorch · GPU 课程</option><option value="vm-linux">虚拟机 / Linux 课程</option><option value="other">其他目标（查看目录）</option></select><button>下一步：准备环境 →</button></form>
+       <details><summary>不知道怎么选？说说你的学习目标</summary><form id="need-form"><label for="need-text">你想完成什么？</label><textarea id="need-text" rows="3" maxlength="2000" placeholder="例如：深度学习课要求用 GPU 运行 PyTorch"></textarea><button class="secondary">帮我找课程</button></form><div id="need-result" aria-live="polite"></div></details>
+-      <details id="student-import"><summary>导入老师发来的课程</summary><label for="course-package">单项课程包（Kehang-course.json）</label><input id="course-package" type="file" accept=".json,application/json"><label for="practice-package">连续实训包（practice-course.json）</label><input id="practice-package" type="file" accept=".json,application/json"><form id="course-form"><label for="course-code">或输入当前电脑的课程码</label><div class="inline"><input id="course-code" maxlength="10" autocomplete="off" placeholder="10位课程码"><button class="secondary">进入课程</button></div></form><p class="muted">文件可以携带到其他电脑；课程码只在发布它的电脑有效。请向老师核对资料。</p></details>
++      <details id="student-import"><summary>导入老师发来的课程</summary><label for="course-package">单项课程包（Kehang-course.json）</label><input id="course-package" type="file" accept=".json,application/json"><label for="practice-package">连续实训包（practice-course.json）</label><input id="practice-package" type="file" accept=".json,application/json"><form id="course-form"><label for="course-code">或输入当前电脑的课程码</label><div class="inline"><input id="course-code" maxlength="10" autocomplete="off" placeholder="10位课程码"><button class="secondary">进入课程</button></div></form><p class="muted">文件可以携带到其他电脑；课程码只在发布它的本机课程库有效。请向老师核对资料。</p></details>
+       <details id="catalog-panel"><summary>查看课程支持范围</summary><div id="catalog"></div></details>
+     </section></aside>
+     <article id="task-panel" hidden>
+       <section class="task-overview"><p class="context">本次课程</p><h2 id="task-title"></h2><details><summary>课程要求与任务详情</summary><p id="task-summary"></p><p class="muted" id="task-source"></p><p class="muted" id="task-id"></p><button id="download-task" class="secondary">保存任务快照</button></details></section>
+       <nav class="progress" hidden aria-label="检测证据状态"><span id="progress-task">已确认任务</span><span id="progress-evidence"></span><span id="progress-recheck"></span></nav>
+-      <section id="preparation"><h2 id="prepare-title">先准备好要用的软件</h2><p id="prepare-intro">按课程要求准备，再检查实际使用的环境。</p><div id="prepare-summary" class="requirements"></div>
++      <button id="environment-help" class="text-button" hidden>环境诊断与提示 →</button><section id="preparation"><h2 id="prepare-title">先准备好要用的软件</h2><p id="prepare-intro">按课程要求准备，再检查实际使用的环境。</p><div id="prepare-summary" class="requirements"></div>
+         <div id="python-quick-check" class="python-quick-check" hidden><div><strong>已经装好 Python？</strong><p>直接检查本机版本和基础依赖，结果会自动回到这里。</p></div><button id="start-python">检测本机 Python →</button></div>
+         <button id="local-course-entry" hidden>选择目标并检测 →</button>
+         <p id="web-course-note" class="muted" hidden>这门课是网页提问练习，没有适用的本机环境检测。请按下方学习步骤进入 DeepSeek 官方网页；本人记录与成果核对不代表登录或模型连接证明。</p>
+@@ -126,7 +169,7 @@
+           <details id="individual-reports"><summary>分别导入 A / B</summary><div class="reports"><label>导入初检报告 A<input id="before-file" type="file" accept=".json,application/json"></label><label>导入复检报告 B<input id="after-file" type="file" accept=".json,application/json" disabled></label></div></details><p id="report-ready" role="status"></p>
+         </section>
+       </details></section>
+-      <section id="review-stage"><h2 id="review-title">看看检测结果，决定下一步</h2><p id="review-hint"></p><section id="course-next-guidance" aria-label="当前课程下一步" hidden></section><details id="remediation-details"><summary>逐项处理建议</summary><div id="remediation"></div></details><p id="comparison" role="status"></p><div id="results"></div><details id="lesson-panel" hidden><summary>教学检查与重试</summary><p class="muted">由 Educates 教学动作模板适配；检查来自当前报告。本人采集新报告后更新，阅读步骤不改变事实。</p><div id="lesson-checks"></div><button id="lesson-retry" type="button" class="secondary">前往同目标复检</button></details><button id="export" class="secondary" disabled>预览脱敏分享报告</button><textarea id="export-preview" hidden rows="10" aria-label="分享前可编辑报告"></textarea><button id="save-export" hidden>保存已编辑报告</button>
++      <section id="review-stage"><h2 id="review-title">看看检测结果，决定下一步</h2><p id="review-hint"></p><section id="course-next-guidance" aria-label="当前课程下一步" hidden></section><details id="remediation-details"><summary>逐项处理建议</summary><div id="remediation"></div></details><p id="comparison" role="status"></p><div id="course-evidence" hidden></div><div id="results"></div><details id="lesson-panel" hidden><summary>教学检查与重试</summary><p class="muted">由 Educates 教学动作模板适配；检查来自当前报告。本人采集新报告后更新，阅读步骤不改变事实。</p><div id="lesson-checks"></div><button id="lesson-retry" type="button" class="secondary">前往同目标复检</button></details><button id="export" class="secondary" disabled>预览脱敏分享报告</button><textarea id="export-preview" hidden rows="10" aria-label="分享前可编辑报告"></textarea><button id="save-export" hidden>保存已编辑报告</button>
+       <details id="course-sharing"><summary>要发给老师或同学？导出课程资料</summary><p class="muted">这些用于传递课程要求，不是检测前必须下载的文件。</p><div class="toolbar"><button id="export-course" class="secondary">导出课程包</button><button id="export-guide" class="secondary">下载离线指导</button></div></details>
+     </article><section id="empty-state" hidden></section>
+   </div>
+@@ -147,9 +190,19 @@
+   </section>
+   <div class="flow-footer" id="flow-footer"><button id="guide-prev" class="secondary">← 上一步</button><p id="guide-footnote"></p><button id="guide-next">下一步 →</button></div>
+ </section>
+-<section id="teacher-screen" hidden aria-labelledby="teacher-heading"><button id="teacher-home" class="text-button">← 返回学习首页</button><h1 id="teacher-heading" tabindex="-1">教师工作台</h1><p>发布固定要求、传递课程文件，或重新核对学生提交的结果。</p><details id="practice-publish-panel" open><summary>发布 Notebook ＋ SQLite 连续实训</summary><p>课堂包固定资料与两项组件身份。课程码只在当前电脑有效，跨电脑请传递文件。</p><div class="toolbar"><button id="practice-publish">在本机发布实训</button><button id="practice-export-package" class="secondary" disabled>导出实训课程包</button></div><p id="practice-published" role="status"></p></details>
+-<details id="teacher-review-panel"><summary>核对学生完成物</summary><p>选择学生导出的 Kehang-practice-completion.json，会重新核验其中保留的每次限定数据成果。学生文件中的“通过”字段不会作为核验依据；格式无效或旧资料的原内容未随完成物保存，需学生提供原件另行核对。</p><label for="practice-completion-file">选择完成物重新核验</label><input id="practice-completion-file" type="file" accept=".json,application/json"><div id="practice-teacher-review" role="status"></div></details>
+-<details id="teacher-course-panel"><summary>发布单项课程任务</summary><form id="teacher-form"><div class="teacher-field"><label for="teacher-title">课程名称</label><input id="teacher-title" value="Python 基础实验" maxlength="100"></div><div class="teacher-field"><label for="teacher-goal">任务场景</label><select id="teacher-goal"><option value="python-basics">Python 基础</option><option value="node-basics">Node.js/npm 示例</option><option value="pytorch-cpu">PyTorch CPU</option><option value="pytorch-gpu">PyTorch GPU</option><option value="vm-linux">虚拟机 / Linux</option></select></div><p id="teacher-node-requirements" class="muted" hidden>固定演示要求：Windows、Node.js ≥22.0 且 &lt;25.0、npm ≥10.0 且 &lt;12.0；不代表学校既定要求。</p><p id="teacher-fixed-requirements" class="muted" hidden>此场景使用固定演示检测。更改名称形成新快照，检测类型不接受任意代码。</p><div id="teacher-python-options"><div class="inline"><label>Python 最低版本<input id="python-min" value="3.10"></label><label>最高版本（不含）<input id="python-max" value="3.15"></label></div><label for="requests-min">requests 最低版本（Python任务）</label><input id="requests-min" value="2.31"></div><button class="secondary">发布新任务</button></form><p id="published" role="status"></p></details></section>
++<section id="teacher-screen" hidden aria-labelledby="teacher-heading"><button id="teacher-home" class="text-button">← 返回学习首页</button><h1 id="teacher-heading" tabindex="-1">教师工作台</h1><p>发布固定要求、传递课程文件，或重新核对学生提交的结果。</p><details id="teacher-course-panel"><summary>发布环境要求 · 单项课程</summary><form id="teacher-form"><div class="teacher-field"><label for="teacher-title">课程名称</label><input id="teacher-title" value="Python 基础实验" maxlength="100"></div><div class="teacher-field"><label for="teacher-goal">任务场景</label><select id="teacher-goal"><option value="python-basics">Python 基础</option><option value="node-basics">Node.js/npm 示例</option><option value="pytorch-cpu">PyTorch CPU</option><option value="pytorch-gpu">PyTorch GPU</option><option value="vm-linux">虚拟机 / Linux</option></select></div><p id="teacher-node-requirements" class="muted" hidden>固定演示要求：Windows、Node.js ≥22.0 且 &lt;25.0、npm ≥10.0 且 &lt;12.0；不代表学校既定要求。</p><p id="teacher-fixed-requirements" class="muted" hidden>此场景使用固定演示检测。更改名称形成新快照，检测类型不接受任意代码。</p><div id="teacher-python-options"><div class="inline"><label>Python 最低版本<input id="python-min" value="3.10"></label><label>最高版本（不含）<input id="python-max" value="3.15"></label></div><label for="requests-min">requests 最低版本（Python任务）</label><input id="requests-min" value="2.31"></div><button class="secondary">发布新任务</button></form><p id="published" role="status"></p></details>
++<details id="teacher-env-panel"><summary>核对环境 · 初检与同目标复检</summary>
++  <p>按任务要求重算原始采集报告，不改变学生进度。只有分享摘要或成果时，请补交初检 A 和可选的较晚复检 B。</p>
++  <label for="teacher-env-task">选择对应任务</label><select id="teacher-env-task"><option value="code">本机发布的课程码</option></select>
++  <label id="teacher-code-label">本机课程码<input id="teacher-code" maxlength="10" autocomplete="off"></label>
++  <label>初检 A 原件<input type="file" id="teacher-a" accept=".json"></label>
++  <label>复检 B 原件（可选）<input type="file" id="teacher-b" accept=".json"></label>
++  <div class="toolbar"><button id="teacher-inspect">重算环境报告</button><button class="text-button" id="teacher-env-reset">清空报告</button></div>
++  <div id="teacher-evidence" role="status"></div>
++</details>
++<details id="practice-publish-panel" open><summary>实训资料 · 发布 Notebook ＋ SQLite 连续实训</summary><p>课堂包固定资料与两项组件身份。课程码只在当前电脑有效，跨电脑请传递文件。</p><div class="toolbar"><button id="practice-publish">在本机发布实训</button><button id="practice-export-package" class="secondary" disabled>导出实训课程包</button></div><p id="practice-published" role="status"></p></details>
++<details id="teacher-review-panel"><summary>成果复核 · 核对学生完成物</summary><p>选择学生导出的 Kehang-practice-completion.json，会重新核验其中保留的每次限定数据成果。学生文件中的“通过”字段不会作为核验依据；格式无效或旧资料的原内容未随完成物保存，需学生提供原件另行核对。</p><label for="practice-completion-file">选择完成物重新核验</label><input id="practice-completion-file" type="file" accept=".json,application/json"><div id="practice-teacher-review" role="status"></div></details>
++</section>
+ <details id="help-panel" hidden><summary>高级：单次报错诊断与发送预览</summary><section id="diagnosis"><h2>文字报错与证据解释</h2><p id="ai-status">没有检测报告时，诊断会明确列出证据缺口。规则结果独立保留。</p><label for="user-error">粘贴准备或运行阶段的报错</label><textarea id="user-error" rows="3" maxlength="8000" placeholder="先删除账号、密钥与无关日志"></textarea><button id="prepare-ai" class="secondary">生成脱敏发送预览</button><div id="ai-preview-panel" hidden><p id="ai-destination"></p><details><summary>同时发送的固定系统说明</summary><p id="ai-system"></p></details><label for="ai-preview">将发送的消息（可编辑）</label><textarea id="ai-preview" rows="10" maxlength="10000"></textarea><label class="checkbox"><input type="checkbox" id="ai-consent"> 我已核对目的地和内容，同意发送这一次请求</label><button id="send-ai" disabled>发送一次诊断请求</button></div><pre id="ai-output" aria-live="polite"></pre><p class="muted">建议由本人审查执行。手动处理后，用同一任务和目标采集B；AI回复成功不代表环境通过。</p></section></details>
+ <p id="notice" class="notice" role="status" aria-live="polite" hidden></p>
+ </main>
+diff --git a/web/learning.js b/web/learning.js
+index 372a7ca675b059c8c67514ca06dff6a85e8b760f..74a1ed6efb946a8b00285d0b6f98121a7be35607 100644
+--- a/web/learning.js
++++ b/web/learning.js
+@@ -41,8 +41,15 @@ const KehangChat = (()=>{
+   const conversations=new Map();
+   let scope='',fingerprint='',preview=null,busy=false,epoch=0,lastTrigger=null,pagePolicy='';
+   const desktop=window.matchMedia('(min-width: 1120px)');
+-  const questions={hint:'请用一个问题引导我，不直接告诉我答案。',locate:'怎么看这次结果？',review:'请总结本轮结果，给我一道不计分的练习。'};
++  const questions={principle:'请解释当前步骤的原理。',hint:'请用一个问题引导我，不直接告诉我答案。',locate:'怎么看这次结果？',review:'请总结本轮结果，给我一道不计分的练习。'};
+   let mode='locate',attemptKey='',adviceEpoch=0;
++  function environment(){
++    return guided.route==='demo'?quickDemo.environment:
++      guided.route==='course'&&guided.courseStep>0&&diagnosticCourses.includes(state.task?.scenario);
++  }
++  function canTutor(){
++    return environment()?(guided.route==='course'||!!values().sample):!!values().current;
++  }
+   function values(){
+     if(guided.route==='demo')return quickDemo.values();
+     if(guided.route==='practice'&&guided.practiceStep===3&&practiceState.current)
+@@ -51,8 +58,19 @@ const KehangChat = (()=>{
+   }
+   function currentContext(){
+     const course=guided.route==='course'&&guided.courseStep>0;
+-    const attached=values().current?{mode,...($('chat-attach').checked?values():{})}:{};
+-    return {...attached,route:guided.route,step:course?guided.courseStep:guided.route==='practice'?guided.practiceStep:0,task:course?state.task:null,report:course?(state.after||state.before):null,...(guided.route==='extensions'?{extension:KehangExtensions.current()}:{} )};
++    const attach=$('chat-attach').checked;
++    const base={route:guided.route,step:course?guided.courseStep:guided.route==='practice'?guided.practiceStep:0,
++      task:course?state.task:null,report:null};
++    if(environment()){
++      if(course&&attach&&state.before){
++        base.report=state.after||state.before;
++        if(state.after)base.before=state.before;
++      }
++      return {...base,phase:'environment',mode,...(attach?values():{})};
++    }
++    if(course)base.report=state.after||state.before;
++    if(guided.route==='extensions')base.extension=KehangExtensions.current();
++    return values().current?{...base,mode,...(attach?values():{})}:base;
+   }
+   function conversation(){return conversations.get(scope);}
+   function setStatus(text,error=false){$('chat-status').textContent=text;$('chat-status').classList.toggle('state-mismatch',error);}
+@@ -81,19 +99,27 @@ const KehangChat = (()=>{
+   async function localAdvice(){
+     const serial=++adviceEpoch,box=$('tutor-advice');
+     box.replaceChildren();
+-    if(!values().current)return;
++    if(!canTutor())return;
+     box.textContent='正在核对本次结果…';
+     try{
+-      const data=await api('/api/practice/tutor',{...values(),mode});
++      const data=environment()?(await api('/api/environment',guided.route==='demo'?{...values(),mode}:
++        {task:state.task,before:state.before,after:state.after,mode})).advice:
++        await api('/api/practice/tutor',{...values(),mode});
+       if(serial===adviceEpoch)displayAdvice(box,data);
+     }catch(error){if(serial===adviceEpoch)box.textContent='本地核验未完成，请重新选择辅导方式。';}
+   }
+   function renderContext(){
+-    const canAttach=!!values().current;
++    const canAttach=canTutor(),env=environment();
++    const buttons=$('tutor-modes').children;
++    buttons[1].textContent=env?'定位故障':'定位错误';
++    buttons[2].dataset.mode=env?'principle':'review';
++    buttons[2].textContent=env?'解释原理':'学习复盘';
+     $('practice-explain').disabled=!canAttach||guided.route!=='practice';
+-    $('tutor').hidden=$('chat-attach-option').hidden=!canAttach;
++    $('tutor').hidden=!canAttach;
++    $('chat-attach-option').hidden=!canAttach||(env&&guided.route==='course'&&!state.before);
+     $('chat-suggestions').hidden=canAttach;
+     const activeKey=guided.route==='demo'?'demo:'+quickDemo.revision:
++      env?'environment:'+state.task.id+':'+guided.courseStep+':'+state.importEpoch+':'+(state.after?'B':state.before?'A':'empty'):
+       guided.route==='practice'?'practice:'+practiceState.session+':'+practiceState.submissionEpoch:'';
+     if(!canAttach||activeKey!==attemptKey){
+       $('chat-attach').checked=false;
+@@ -101,11 +127,13 @@ const KehangChat = (()=>{
+     }
+     attemptKey=activeKey;
+     for(const button of $('tutor-modes').children)button.setAttribute('aria-pressed',String(button.dataset.mode===mode));
+-    const value=currentContext(),key=value.route==='course'?'course:'+(value.task?.id||'selection'):value.route==='extensions'?'extensions:'+(value.extension||'index'):activeKey?activeKey+':'+mode+':'+!!value.current:value.route;
++    const value=currentContext(),key=activeKey?activeKey+':'+mode+':'+$('chat-attach').checked:
++      value.route==='course'?'course:'+(value.task?.id||'selection'):
++      value.route==='extensions'?'extensions:'+(value.extension||'index'):value.route;
+     const nextFingerprint=key+JSON.stringify(value);
+     if(nextFingerprint!==fingerprint){
+       if(scope&&conversations.has(scope))conversation().draft=$('chat-input').value;
+-      if(/^(practice|demo):/.test(scope)&&scope!==key)conversations.delete(scope);
++      if(/^(practice|demo|environment):/.test(scope)&&scope!==key)conversations.delete(scope);
+       invalidate();fingerprint=nextFingerprint;
+       if(!canAttach||$('learning-chat').hidden){adviceEpoch++;$('tutor-advice').replaceChildren();}
+       else localAdvice();
+@@ -113,7 +141,7 @@ const KehangChat = (()=>{
+       setStatus('');
+     }
+     const stages={demo:['快速体验 · 演示数据'],home:['欢迎首页'],selection:['选择课程'],course:['选择课程','准备环境','运行检测','查看检测结果'],practice:['了解任务','准备环境','跟做练习','提交成果'],teacher:['教师工作台'],extensions:['拓展工具指南']};
+-    $('chat-context').textContent=(value.task?value.task.title+' · ':'')+stages[value.route][value.step];
++    $('chat-context').textContent=(value.task?value.task.title+' · ':'')+stages[value.route][value.step]+(env?' · 环境诊断':'');
+     const configured=state.config?.ai.configured;
+     $('chat-connection').textContent=!state.config?'正在读取连接状态…':configured?'已配置 · '+state.config.ai.model:'尚未连接模型';
+     $('chat-setup').hidden=!state.config||configured;
+@@ -127,10 +155,10 @@ const KehangChat = (()=>{
+   function setOpen(value,focus=false){
+     if(value&&!$('learning-chat').contains(document.activeElement))lastTrigger=document.activeElement;
+     $('learning-chat').hidden=!value;document.body.classList.toggle('chat-open',value);$('chat-toggle').setAttribute('aria-expanded',String(value));
+-    if(value&&values().current){localAdvice();$('learning-chat').scrollTop=0;}
++    if(value&&canTutor()){localAdvice();$('learning-chat').scrollTop=0;}
+     if(focus&&value)$('chat-input').focus({preventScroll:true});
+     if(!value){
+-      invalidate();
++      adviceEpoch++;invalidate();
+       if($('learning-chat').contains(document.activeElement))(lastTrigger?.isConnected&&lastTrigger.getClientRects().length?lastTrigger:$('chat-toggle')).focus({preventScroll:true});
+     }
+   }
+@@ -148,8 +176,8 @@ const KehangChat = (()=>{
+     $('learning-chat').scrollTop=0;
+   }
+   function tutor(next){
+-    if(!values().current)return;
+-    $('chat-attach').checked=true;
++    if(!canTutor())return;
++    $('chat-attach').checked=!(environment()&&guided.route==='course'&&!state.before);
+     chooseMode(next);setOpen(true);
+     $('tutor-modes').querySelector('[aria-pressed=true]').focus({preventScroll:true});
+     // Preserve direct diagnosis + preview. Consent is always a separate click.
+@@ -164,6 +192,21 @@ const KehangChat = (()=>{
+   $('home-chat').addEventListener('click',()=>open('我刚入门，应该选哪门课？'));
+   document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('learning-chat').hidden){setOpen(false);}});
+   document.addEventListener('kehang-context',renderContext);
++  function revoke(){
++    invalidate();clearAI();setStatus('');
++  }
++  document.addEventListener('kehang-target-change',revoke);
++  // Revoke before asynchronous file reading, including failed imports and progress restores.
++  document.addEventListener('change',event=>{
++    if(event.target.matches('input[type=file],#mode,#report-stage,#teacher-goal,#teacher-env-task'))revoke();
++  },true);
++  $('teacher-form').addEventListener('input',revoke);
++  window.addEventListener('pagehide',clearAI);
++  window.addEventListener('pagehide',()=>{
++    if(preview)fetch('/api/chat/cancel',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({token:preview.token})}).catch(()=>{});
++    preview=null;invalidate();
++    if(guided.route==='demo')showRoute('home');
++  });
+   $('chat-input').addEventListener('input',()=>{invalidate();conversation().draft=$('chat-input').value;setStatus('');});
+   $('chat-clear').addEventListener('click',()=>{invalidate();conversation().messages=[];conversation().draft='';$('chat-input').value='';setStatus('');renderMessages();$('chat-input').focus();});
+   $('chat-cancel').addEventListener('click',()=>{invalidate();setStatus('');$('chat-input').focus();});
+@@ -174,7 +217,7 @@ const KehangChat = (()=>{
+     try{
+       const value=await api('/api/chat/preview',{...currentContext(),question:$('chat-input').value.trim(),history:conversation().messages.slice(-20)});
+       if(requestEpoch!==epoch){discard(value);return;}
+-      $('chat-preview-panel').querySelector('details').open=!!value.preview.context.results;
++      $('chat-preview-panel').querySelector('details').open=!!(value.preview.context.results||value.preview.context.evidence);
+       preview=value;$('chat-preview').textContent=JSON.stringify(value.preview,null,2);$('chat-system').textContent=value.ai.system;
+       $('chat-destination').textContent=value.ai.configured?'发送至 '+value.ai.destination+' · '+value.ai.model:'尚未连接模型，本次不会发送。';
+       $('chat-preview-panel').hidden=false;setStatus(value.ai.configured?'核对后，点击“同意并发送这条”。':'预览已就绪。未连接模型，不会发送。');
+@@ -195,7 +238,7 @@ const KehangChat = (()=>{
+     finally{if(requestEpoch===epoch){busy=false;updateButtons();}}
+   });
+   desktop.addEventListener('change',()=>{
+-    if(!values().current)setOpen(pagePolicy==='workspace'&&desktop.matches);
++    if(!canTutor())setOpen(pagePolicy==='workspace'&&desktop.matches);
+   });
+   renderContext();
+   return Object.freeze({open,tutor,close:()=>setOpen(false)});
+diff --git a/web/local-selection.js b/web/local-selection.js
+index cdd0d5497890e0252fe074a803ede7ccc0d1faaa..6e34d82dd7d9a78eee139088a3008ea812de3ecb 100644
+--- a/web/local-selection.js
++++ b/web/local-selection.js
+@@ -4,7 +4,7 @@ const KehangTargets=(()=>{
+   let taskId='',serial=0,fields={},selected={},loading=false;
+   const status=text=>$('local-target-status').textContent=text;
+   function choose(field,id){
+-    if(selected[field]!==id&&practiceEnvironmentKey()){
++    if(selected[field]!==id&&(practiceEnvironmentKey()||state.task?.scenario==='python-basics')){
+       invalidatePracticeEnvironment();clearReports();
+     }
+     selected[field]=id;
+@@ -21,6 +21,7 @@ const KehangTargets=(()=>{
+       select.addEventListener('change',()=>{choose(field,select.value);status('选择已更新；还没有开始检测。');});
+       browse.type='button';browse.className='secondary';browse.textContent=meta.kind==='folder'||meta.kind==='jdk'?'选择目录…':'选择文件…';browse.disabled=localState.running;
+       browse.addEventListener('click',()=>action(browse,async()=>{
++        document.dispatchEvent(new Event('kehang-target-change'));
+         const requestSerial=serial,navigation=guided.navigationEpoch;
+         status('请在本机文件窗口选择，或点击取消。');
+         const result=await localAPI('/api/local-check/pick',{task:state.task,field});
+diff --git a/web/product.css b/web/product.css
+index 0cdda69d2cc852366da92ce639b6f61c87626ba5..0796b5db48f74b6598c06c35b2bd79271967f75e 100644
+--- a/web/product.css
++++ b/web/product.css
+@@ -190,7 +190,7 @@ button.course-card {grid-template-columns:36px minmax(0,1fr) 16px; gap:12px; pad
+ .practice-step-list h3 {font-size:18px}
+ .practice-step-list p {font-size:15px}
+ #teacher-screen {max-width:none; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px; align-items:start}
+-#teacher-screen>button,#teacher-screen>h1,#teacher-screen>p,#teacher-share-slot,#teacher-course-panel {grid-column:1/-1}
++#teacher-screen>button,#teacher-screen>h1,#teacher-screen>p,#teacher-share-slot {grid-column:1/-1}
+ #teacher-screen>button {justify-self:start}
+ #teacher-screen h1 {margin:0}
+ #teacher-screen>p {margin:0 0 8px}
+@@ -339,3 +339,44 @@ button.course-card {grid-template-columns:36px minmax(0,1fr) 16px; gap:12px; pad
+   .demo-task h2 {font-size:19px}
+   #demo-help button {padding-inline:12px}
+ }
++
++.welcome-copy p {margin:12px 0 0; font-size:18px; color:var(--muted)}
++#import-entry {width:100%; margin-bottom:28px; padding:18px 22px; border:1px solid var(--line); border-radius:var(--panel-radius); background:var(--surface)}
++#import-entry:hover {border-color:var(--brand)}
++#import-entry strong {font-size:18px}
++#import-entry small {display:block; margin-top:4px; font-size:14px; line-height:1.55}
++.demo-progress {display:flex; gap:20px; align-items:center; margin:16px 0 24px; color:var(--muted); font-size:14px}
++.demo-progress progress {flex:1; min-width:40px; max-width:220px; height:8px; accent-color:var(--brand)}
++.lab-brief h2 {font-size:18px; margin:6px 0}
++.lab-brief details,.demo-task details {padding:12px 0; margin-top:14px}
++.lab-list {margin:0 0 16px; padding:0; list-style:none}
++.lab-list li {display:flex; gap:12px; justify-content:space-between; padding:12px 0; border-bottom:1px solid var(--soft)}
++.lab-list span {color:var(--muted); white-space:nowrap}
++#demo-inspect,#env-choose,#env-recheck,#env-next {margin-top:14px}
++#env-advice,#env-response:not(:empty) {padding:14px 16px; background:var(--bg); border-left:3px solid var(--brand); margin:12px 0}
++#env-advice strong,#environment-help,#env-chat {color:var(--brand)}
++#env-chat {margin-top:12px; display:block}
++#fix-options {display:grid; gap:10px}
++#fix-options button {text-align:left}
++#env-a>strong,#env-b>strong {font-size:20px}
++.lab-check {display:grid; gap:2px; margin:10px 0; padding-bottom:10px; border-bottom:1px solid var(--soft); overflow-wrap:anywhere}
++.lab-check small {font-size:13px}
++#environment-help {margin:8px 0 16px}
++#demo-title:focus {outline:none}
++#demo-title {text-wrap:balance}
++#env-response {overflow-wrap:anywhere}
++@media(max-width:760px) {
++  .welcome-copy {text-align:center}
++  .welcome-copy p {font-size:16px}
++  .lab-brief h2 {font-size:16px; margin:0}
++  .lab-brief p {margin:4px 0}
++  .lab-brief details {padding:6px 0; margin-top:4px}
++  .demo-progress {margin:10px 0 14px; gap:10px}
++  .demo-progress progress {width:70px}
++  #env-modes {gap:6px}
++  #env-modes button {padding-inline:9px}
++  #import-entry {padding:12px}
++}
++@media(max-width:760px) {
++  #guide-shell:has(#collect-stage:not([hidden])) .flow-footer {position:static}
++}

@@ -1,0 +1,96 @@
+debaa462bbe224823a6bfdac9a68cbcc55c4d591  2026-11-03T09:08:28+08:00  chore: start formal rebuild with scope and preserved prototype evidence
+55ac4abe34073ebb35d7bb08104f9e5c921d9d87  2026-11-03T09:10:09+08:00  feat: implement explicit-target Python evidence and deterministic retest
+15f4c62442725ffb327a309b244dd61fb630df02  2026-11-03T09:12:45+08:00  feat: add immutable course publishing and shared local report workflow
+ed0d20200e3ecf33a629debfa297d12964d033cc  2026-11-03T09:15:56+08:00  feat: verify fixed local Qwen task with offline inference evidence
+06be9d324ba6e7003f070c80a22b77472edf2eb4  2026-11-03T09:29:00+08:00  feat: complete guided local workflow and preserve real rebuild verification
+4330c70678e8951c1a5fc8d1b429b600f8afd54c  2026-11-03T09:37:58+08:00  fix: preserve smart quotes and metacharacters in manual PowerShell paths
+ea26a908a76c3e31d245b0db9c0236da3ae65219  2026-11-03T09:42:12+08:00  docs: close independent rebuild review and record remaining submission requirements
+eee876053eebfb7d82e2ad6a9b45272f0075b1fe  2026-11-03T09:45:16+08:00  chore: preserve exact initial file bytes when copying reviewed repository
+6fea9f270ac631cb0e70814dd158b0dd6bf310e5  2026-11-08T17:00:05+08:00  docs: establish isolated Node extension scope and verified R1 provenance
+c206e61e907609df95b2566d257005ea69070eed  2026-11-08T17:00:56+08:00  test: specify Node identity completeness and immutable retest requirements
+0916b9a941c81777120ac8fda8e51e28b8201ae9  2026-11-08T17:02:53+08:00  feat: add explicit Node evidence and shared deterministic task contract
+f47e2d369bf2bd1d2a27054a9bbce192fb0f6021  2026-11-08T17:02:56+08:00  fix: avoid loading the same npm null configuration twice
+088802b5bef19817f72bd4dac1759a37c7e5149e  2026-11-08T17:04:20+08:00  feat: connect Node demo to both course entries and manual guided workflow
+cde0d4496c8ccda64933ae157073d406df9e6a27  2026-11-08T17:10:15+08:00  docs: preserve real cross-course verification and audit Prompt chain gaps
+49720aee61ca722ee7802972f51b6684dccc4fdd  2026-11-08T17:15:18+08:00  fix: match Node tool README target to its fixed course snapshot
+ca948128c70638d4c858247e0b281f4977c2ceb1  2026-11-08T17:16:39+08:00  docs: archive independent findings and verify corrected tool packaging
+fe10448b0dd9b1b80315945dd9e09ba249474135  2026-11-08T17:19:35+08:00  docs: close independent Node review and record scoped delivery status
+42d86482fa1540b35fcdda6bbdf15d888f6b8cd1  2026-11-08T17:19:57+08:00  docs: distinguish reused runtimes and models from local tool downloads
+33001e7e288f0caaf1ef600c0648739cfb8a3095  2026-11-08T17:50:46+08:00  docs: establish verified course expansion baseline and acceptance map
+941686f5690d57e4a7895c9371611dfbfbca9425  2026-11-08T17:59:35+08:00  feat: add explicit PyTorch CPU and GPU course evidence with real tensor validation
+14244f1f7bbb492d7c06ad485bbc8b169d58f69a  2026-11-08T17:59:35+08:00  feat: distinguish host software instance and guest evidence for VM courses
+aee993f9d6c3a7e4a0dbc03d94eea0b99b8a97ba  2026-11-08T17:59:35+08:00  feat: resolve course needs and collect independent hardware preparation evidence
+8e33aa17650e1ea5dc2239c336eb518a7443dc80  2026-11-08T17:59:35+08:00  feat: connect portable teacher tasks preparation guidance and text-error diagnosis
+b3cd34bae69af0b67229866d4d7f252c3cf65cb8  2026-11-08T18:10:23+08:00  fix: preserve readable rejection responses and unify the course workbench UI
+d929b707d90a5fd3cb8fcf0393f877be74d60c3a  2026-11-08T18:39:14+08:00  feat: finish mobile task flow and preserve cross-course regression evidence
+f8e9a13662da14ed14e74d91d81d984caa41bb66  2026-11-08T18:40:30+08:00  docs: freeze complete course evidence and prepare same-version submission materials
+12d2a1b850ca6f9c138f0c02b525cc3e369ea8d3  2026-11-08T18:46:13+08:00  test: preserve independent review findings and failing regression proofs
+3dddd3314d63496965c2f23ca3a01a43b20167d1  2026-11-08T18:49:20+08:00  fix: close independent GPU constraint identity guidance privacy and async findings
+5d471c18368bd48e5117c983130bd49e5bd46bea  2026-11-09T10:46:14+08:00  docs: finalize reviewed course release PDF handoff and delivery checks
+c2aed7d96c815938abd95a432214d87897cf4b01  2026-11-09T10:46:57+08:00  docs: remove final handoff separator after preserving Windows line endings
+e0aca9ca04f350c5db0e3d6f197307260eee6276  2026-11-09T10:47:44+08:00  fix: scope source Git ownership exception to local delivery commands
+5559cfda1aecaf58d56984df97a2588b2d09734e  2026-11-09T12:22:27+08:00  docs: establish verified reuse and AI course expansion scope
+bbee5bce71caa5ff9a0709b479db52d8190ddaed  2026-11-09T16:26:56+08:00  feat(courses): add verified data, AI and Harness learning tasks
+2c5ade24c512a6b15c7111f808192f480627c4fb  2026-11-10T08:31:01+08:00  fix(evidence): preserve missing dependency and JDK execution facts
+1896da21f4e4934d1d12a289bd0aaaa6e09d1a48  2026-11-10T08:41:18+08:00  docs(release): archive reviewed sources, verification and course materials
+fc14fc752a83709df496b386e4ce950b01996afe  2026-11-10T08:48:10+08:00  docs(review): archive independent materials and delivery preflight
+1eadacb6eee7ab4fc013ca586b863e36d6ef8559  2026-11-10T13:38:55+08:00  feat(brand): rename the course practice assistant to Kehang
+7f60881d89d371f64b1e02c759c48bd079304b0f  2026-11-10T13:46:52+08:00  docs(brand): update Kehang PDF and current delivery materials
+a7dac52bfacf379dd13f1fe1a2d3120570e05532  2026-11-10T13:54:41+08:00  docs(review): archive independent Kehang materials preflight
+6ea077b4423329d5d77ba3278cc04d71cb8a50a2  2026-11-10T16:47:44+08:00  docs(practice): record authorized scope and verifiable acceptance
+5fb86d0e067536b861374545eeff28003c4133ef  2026-11-10T17:04:48+08:00  feat(practice): publish a fixed CSV lab and check submitted results
+8e5af940816fc82ab9c41e69c54f95ee72fd51d0  2026-11-10T17:09:21+08:00  fix(dsh): distinguish desktop package prerelease from PE version
+58d05cd1e45e665d780d661297672ca329af7c74  2026-11-10T17:10:56+08:00  feat(workflow): check classroom submissions and import ordered reports in one selection
+87711b305e53756f05d7e67e13acb4a102adf6fc  2026-11-11T10:25:09+08:00  fix(practice): omit arbitrary submitted labels and clear stale teacher verification
+451d7b9a1f8a72440cabff82acf2163c53bf15ed  2026-11-11T10:31:23+08:00  docs(release): archive verified classroom run, review, PDF and subtitled film
+ac9f2630a19bb0f826d48bf08041519e3ff668bc  2026-11-11T19:28:15+08:00  feat(ui): guide beginners through one course step at a time
+3efc3da911323e9a46d59befc28eb11826a6d5fc  2026-11-11T19:28:42+08:00  chore(ui): normalize generated markup line endings
+7530298e1c1f5a8be0bd054dea7bcd8045304648  2026-11-11T19:37:50+08:00  fix(ui): keep navigation and collector guidance consistent on delayed responses
+bcb6bb44576cfe04a647f7b7b5997fc31a00a034  2026-11-11T19:41:51+08:00  fix(ui): respect leaving teacher flow during preparation
+6b7e6119103050f43198ba7e26aa9534146b235b  2026-11-11T19:47:39+08:00  fix(ui): ignore outdated need lookup and clarification responses
+ffdeca5900218dd7f2911c43a1a5ce2578ccba4c  2026-11-11T19:51:03+08:00  docs(ui): bind independent review and closed navigation findings
+cd6632315677851080f5b74a03de6747ccbf44a9  2026-11-11T21:22:35+08:00  feat(launcher): guide beginners to select course Python without typing its path
+3b595f476c89a8390396cb3a78beb3fb27aca50d  2026-11-12T10:18:25+08:00  docs(launcher): bind independent path selection review and evidence
+acd59a0723e4d52cd66a9715fc5e1bc15ada9947  2026-11-12T12:34:41+08:00  feat: add one-click local Python checks with direct web results
+942d407ee44676a1f5070932d0b54b00fcce0fc9  2026-11-12T12:43:04+08:00  fix: keep manual Python tools folded behind local check
+f398ad5c006f9ef177589831f31bb7693561c129  2026-11-12T12:48:17+08:00  docs: record independent local-check acceptance and review
+5d63f6b265ca773bb62d0e4a228fc2b3520b438a  2026-11-12T17:00:57+08:00  feat: illustrate report location and guide file selection
+11e52b4f7361dd4efd1453b3b47240650fb74225  2026-11-12T17:15:24+08:00  docs: record independent report-guide verification
+db23650271ff580afc0960839cddf98bcf32e0dd  2026-11-13T12:05:41+08:00  feat: guide every course with Windows 11 style illustrations
+b431ccb1ca58750fdbc78d5ab2f69d272b793701  2026-11-13T12:14:39+08:00  fix: show the Windows 11 shortcut location step
+42491655de56def19f5f46657461f03b21b7c109  2026-11-13T12:19:31+08:00  docs: record independent all-course Windows 11 guide review
+418b9cbb751eefa84a427cbe978bb00e16afa446  2026-11-14T14:05:10+08:00  feat: surface all courses and add contextual AI conversations
+0e1be49694cb7e49b10836f95d0addd46ecee423  2026-11-14T14:11:13+08:00  fix: retain teacher requirements and isolate course selection chat
+a7aba975aa1d59e4a86f6df7803ed59ad4c97dd7  2026-11-14T14:13:36+08:00  docs: record course chat acceptance and independent review
+795ea67f9342086c036ad743075da6b5db0775f9  2026-11-14T14:40:39+08:00  feat: connect fixed course collectors to selected local targets
+c3772641ac319abc73e43935ace5c6e496c46617  2026-11-14T14:49:01+08:00  feat: add quiet welcome and course-aware local check flow
+da9bae27f721a006bd6d01cc91dcd504d10a7e19  2026-11-14T15:09:11+08:00  fix: preserve fallback and reports across course check failures
+ed34a09a6fe1c6520af00a5de606219a4eb92b37  2026-11-14T15:14:22+08:00  fix: allow explicitly authorized same-target execution rechecks
+60a7669b45ecd4ad6a9c54d5febc3b39ace325bc  2026-11-14T15:23:23+08:00  docs: archive round two real checks and independent review
+a82efe668c0df067fe3c6f261f1e7e58075dd61d  2026-11-14T15:54:13+08:00  docs: record round three visual audit and verification plan
+579e8cfc2f8b161a818ab0b80b5b0f767fdacc29  2026-11-14T16:05:18+08:00  feat: unify existing screens and present course-specific guidance
+65de1c4305ea4b194c7e8a584fe99cb8d28f8753  2026-11-14T16:12:24+08:00  fix: reset preparation declarations when switching tasks
+e1feb899b08e7b26b5d9a56bd11bc23225f01bb7  2026-11-14T16:23:29+08:00  docs: archive round three comparisons and verified delivery
+ed215e43471c880f99d4f4cd5dd707cbdf6bd173  2026-11-15T12:02:25+08:00  feat: move existing AI and Agent content into extension guides
+adb2ab374a3bf750001e706e72076dea7a2af029  2026-11-15T12:09:45+08:00  docs: archive round four independent review and verified delivery
+9d18377c1b7e6fa0713a9a8aa73ab50d90996f19  2026-11-15T15:02:27+08:00  fix(ai): accept bounded chunked responses from inherited patch
+3683a052d8fa827070327a1b789a3ce7f2f83ca5  2026-11-15T15:03:37+08:00  test(ai): verify transport boundaries and correct connected launcher
+ecbb8e3e22e67ffcf9e7537bfd9b91ac463deb73  2026-11-15T15:07:32+08:00  fix(launcher): preserve Unicode module paths across shell encodings
+618547111dd45b80dab8b2860acec72e0ceec9a2  2026-11-15T15:09:45+08:00  fix(launcher): scope Git directory trust to each startup command
+1785ab42b06f0c1bf422027ce508075740675647  2026-11-15T15:16:13+08:00  docs(ai): record real two-turn verification and user feedback
+7d4354e76e437a73ad03913690776fbb10a7d524  2026-11-16T10:54:16+08:00  fix(launcher): start review copies from their own directory
+5588384b494ad933cadfa28577cfae1243b0e1ef  2026-11-16T10:57:53+08:00  docs: freeze scope and align submission instructions with current evidence
+5a978446f6d4d7d77811931544791cc6213c9678  2026-11-16T10:58:39+08:00  docs: preserve inherited document bytes below freeze notes
+1f5e84bba713fab272ed2b05caf234020743bc61  2026-11-17T08:54:31+08:00  fix(navigation): return completed course checks to selection
+9aebed5c32c57e0df7f3fdd5f292697d1170b570  2026-11-17T09:13:23+08:00  docs: archive user confirmation of the course return fix
+eea3574e8331ce3dd30327fbbf9851cc89fe6204  2026-12-12T12:08:24+08:00  fix(practice): locate incorrect aggregates and recount retained submissions on teacher review
+aab67faacd799b6c8e56577568aceb81897502a8  2026-12-12T12:11:58+08:00  fix(ui): distinguish passed components from incorrect values in student and teacher views
+2d649bd1599f99a2451c5d191b11a7233fffa0d6  2026-12-12T12:13:28+08:00  feat(reproduction): open a local session on an available port and replay the MAX vs SUM case
+688983dc026cc599b42460e196597decc1861103  2026-12-12T12:16:27+08:00  docs: reproduce the classroom correction and teacher review from either distribution
+56c012a5f84bb2f9576364593e8d84f0e629ada7  2026-12-12T18:56:06+08:00  同步本机和导入的实训环境报告，隔离换目标与中断的复检
+6c98ac00e09dde4adac0c8f3a69c4ef65f246501  2026-12-13T17:35:40+08:00  分离当前文件与核验历史，切换和读取失败时阻止旧结论导出
+2764668e3f911aa8b17bb2761f081e627ac1e01b  2026-12-13T17:36:51+08:00  按规则重算实训差异并逐次授权解释，切换时撤销预览
+f012a4fe63657b4af852e5b63d82925aeecf7683  2026-12-13T17:37:19+08:00  按教师限制核算下载字节和条数，连续分批并排除缺失原值的记录
+c3047a00b0d35b80568910fd162aed38040ac743  2026-12-13T17:38:12+08:00  同标签刷新续做，凭带摘要的限定进度文件跨端口恢复并逐次重核
+1b78aadb347b0aaa0cb8ac3c1d6e4f15916f8007  2026-12-13T17:40:10+08:00  按独立审查保留失败恢复缓存、清除选择并标明中断与目标冲突
+e2dae24544f660690d3ed52aa2d52814c6c98d6c  2026-12-13T17:44:49+08:00  统一复检标题和进度的渲染时机，恢复被打断时提示重试

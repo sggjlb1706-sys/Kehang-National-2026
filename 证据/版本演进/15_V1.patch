@@ -1,0 +1,672 @@
+diff --git a/campuslab/environment.py b/campuslab/environment.py
+index b1f50c8dc0cf9ea310c500ed7484c621bc46657d..e9007ceaa3a3dc375aa40f23596edfe44757d0cd 100644
+--- a/campuslab/environment.py
++++ b/campuslab/environment.py
+@@ -77,15 +77,20 @@ def advice(scenario, checks, mode):
+         'notebook-data': ('这份 Notebook 正在用哪个 Python？先对照课程解释器和内核中的 sys.executable。',
+                           '终端和 Notebook 内核可能绑定不同的 Python。终端安装成功，另一个内核仍可能无法导入。固定程序还要在该内核中完成计算。',
+                           '确认内核绑定的课程 Python 和内核配置，再检查对应依赖。'),
+-        'python-basics': ('编辑器选中的 Python 和课程解释器一样吗？',
+-                          '每个 Python 环境单独管理依赖。版本符合要求后，还要验证固定程序能导入所需的包。',
++        'python-basics': ('打开编辑器的解释器设置。里面的 python.exe 路径，和你给这门课选的路径一样吗？',
++                          '同一台电脑可以安装多个 Python。把 requests 安装到一个环境，另一个环境不一定能用。所以要用课程选中的 Python 实际导入一次。',
+                           '核对编辑器的解释器和所选 Python，按课程要求检查版本和依赖。'),
+         'sqlite-basics': ('你选中的是本次练习生成的数据库吗？',
+                           '能打开数据库不代表选对了数据。固定查询会只读复算分组结果，还会核对文件是否保持原样。',
+                           '确认选择的是本次练习生成的数据库，核对文件和只读查询要求。')
+     }[scenario]
+     if not checks:
+-        return {'下一步':step+'请先选择目标，确认后采集初检 A，或导入原始报告。'}
++        if mode=='hint':
++            return {'提示':hint, '试一试':'还没安装时，先看本课的配置演示。准备好后再采集初检报告。'}
++        if mode=='principle':
++            return {'原理':principle}
++        return {'当前状态':'尚无检测报告，暂时无法定位故障。',
++                '下一步':step+'选择目标并采集初检报告，或导入原始报告。'}
+     if mode=='hint':
+         return {'提示':hint}
+     if mode=='principle':
+diff --git a/web/index.html b/web/index.html
+index 0cf87da4106111be82ff5b782be3121f02e637cb..0a27d3e0e3b25bd35410bb430e5dfded045d4bd2 100644
+--- a/web/index.html
++++ b/web/index.html
+@@ -148,24 +148,34 @@
+ </aside></div><footer>课航 · 课程学习与实训助手</footer>
+ <dialog id="tutorial" aria-labelledby="tutorial-title" aria-describedby="tutorial-disclaimer">
+   <div class="tutorial-bar"><strong id="tutorial-course"></strong><button id="tutorial-close" class="text-button">关闭</button></div>
+-  <p id="tutorial-disclaimer">示例操作 · 不会读取文件、安装软件或检测你的电脑</p>
+-  <div id="tutorial-steps" role="group" aria-label="演示步骤">
+-    <button>准备软件</button><button>选择目标</button><button>看懂结果</button>
++  <p id="tutorial-disclaimer">Windows 11 操作示例 · 不会实际下载、安装或检测</p>
++  <div id="tutorial-steps" role="group" aria-label="跳到演示环节">
++    <button id="tutorial-download">下载</button><button id="tutorial-install">安装</button>
++    <button id="tutorial-configure">配置</button><button id="tutorial-pick">检测</button>
+   </div>
+-  <h2 id="tutorial-title" tabindex="-1"></h2>
++  <div class="setup-caption"><span id="tutorial-count"></span><h2 id="tutorial-title" aria-live="polite" tabindex="-1"></h2></div>
+   <p id="tutorial-body"></p>
+-  <div id="tutorial-example"></div>
+-  <div id="tutorial-options" hidden>
+-    <button id="tutorial-option-0" class="secondary"></button>
+-    <button id="tutorial-option-1" class="secondary"></button>
++  <div id="tutorial-scene">
++    <div class="setup-top"><span id="tutorial-window"></span><span aria-hidden="true">─　□　×</span></div>
++    <div id="tutorial-content"></div>
++    <div id="tutorial-options" hidden>
++      <button id="tutorial-option-0" class="secondary"></button>
++      <button id="tutorial-option-1" class="secondary"></button>
++    </div>
++    <p id="tutorial-note" aria-live="polite"></p>
++    <div id="tutorial-evidence" aria-live="polite"></div>
++    <button id="tutorial-recheck" class="secondary" hidden>查看示例复检</button>
++    <details id="tutorial-checks" hidden></details>
++  </div>
++  <div class="tutorial-bar setup-controls">
++    <button id="tutorial-prev" class="secondary">上一步</button>
++    <button id="tutorial-play" class="text-button" aria-pressed="false">自动演示</button>
++    <button id="tutorial-next">下一步 →</button>
+   </div>
+-  <p id="tutorial-note" aria-live="polite"></p>
+-  <div id="tutorial-evidence" aria-live="polite"></div>
+-  <button id="tutorial-recheck" class="secondary" hidden>查看示例复检</button>
+   <div class="tutorial-bar tutorial-footer">
++    <a id="tutorial-source" target="_blank" rel="noreferrer noopener" hidden></a>
+     <button id="tutorial-guide" class="text-button">查看准备步骤</button>
+     <button id="tutorial-targets" class="text-button">去选择我的目标</button>
+-    <button id="tutorial-next">下一步 →</button>
+   </div>
+ </dialog>
+ </body></html>
+diff --git a/web/product.css b/web/product.css
+index 1ad6f9b3b89508c2343ba84dca7d890b6aee11e4..b561f47345beeea168ed24348b5dbab31f5a57c5 100644
+--- a/web/product.css
++++ b/web/product.css
+@@ -310,30 +310,113 @@ button.course-card {grid-template-columns:36px minmax(0,1fr) 16px; gap:12px; pad
+ .course-actions button {font-size:14px}
+ #environment-help {color:var(--brand)}
+ body:has(#tutorial[open]) {overflow:hidden}
+-#tutorial {width:min(600px,94vw); max-height:90dvh; margin:auto; border:1px solid var(--line); border-radius:16px; color:var(--ink); background:var(--surface); padding:24px 30px; overflow-wrap:anywhere; overscroll-behavior:contain}
+-#tutorial::backdrop {background:rgb(14 31 30 / 38%)}
++#tutorial {width:min(720px,95vw); max-height:94dvh; margin:auto; padding:18px 26px; border:1px solid var(--line); border-radius:16px; color:var(--ink); background:white; overflow-wrap:anywhere; overscroll-behavior:contain}
++#tutorial::backdrop {background:rgb(14 31 30 / 42%)}
++#tutorial button {white-space:normal; overflow-wrap:anywhere}
+ .tutorial-bar {justify-content:space-between}
+-#tutorial-course {color:var(--brand); flex:1}
++#tutorial-course {color:var(--brand); flex:1; font-size:17px}
+ #tutorial-disclaimer {font-size:13px; color:var(--muted); margin:0}
+-#tutorial-steps {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; margin:20px 0 24px; background:var(--bg); border-radius:10px; padding:4px}
+-#tutorial-steps button {font-size:14px; padding:6px 2px; min-height:38px; background:transparent; color:var(--muted); border:0}
++#tutorial-steps {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin:16px 0 18px}
++#tutorial-steps button {font-size:14px; padding:8px 0; min-height:40px; color:var(--muted); background:var(--bg); border:0}
++#tutorial-steps button.visited {background:#e1f2ee; color:var(--brand)}
+ #tutorial-steps button[aria-pressed=true] {background:var(--brand); color:white}
+-#tutorial-title {font-size:22px; line-height:1.45; margin:0; outline:none}
+-#tutorial-body {margin:12px 0 18px}
+-#tutorial-example {background:var(--bg); padding:16px 18px; border-radius:10px; white-space:pre-wrap; font:14px/1.75 Consolas,monospace}
+-#tutorial-options button {display:block; width:100%; text-align:left; margin-top:10px; white-space:normal; overflow-wrap:anywhere}
+-#tutorial-options button[aria-pressed=true] {background:var(--soft); border-color:var(--brand); color:var(--brand)}
+-#tutorial-note:not(:empty) {color:var(--brand); padding-left:12px; border-left:3px solid var(--brand)}
+-#tutorial-evidence:not(:empty) {margin:16px 0; border-top:1px solid var(--line); padding-top:16px; font-size:14px}
++.setup-caption {display:flex; align-items:center; gap:12px}
++#tutorial-count {white-space:nowrap; font-size:14px; color:var(--brand); font-weight:600}
++#tutorial-title {font-size:21px; line-height:1.45; margin:0; outline:none}
++#tutorial-body {margin:8px 0 16px; line-height:1.6}
++#tutorial-scene {border-radius:10px; border:1px solid #bccbd7; overflow:hidden; background:#f8fafc; min-height:245px; font-family:"Segoe UI","Microsoft YaHei",sans-serif; color:#1d3045; font-size:14px}
++.setup-top {border-bottom:1px solid #cddae5; display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:40px; padding:6px 14px; font-size:13px; background:#e6eef6; color:#2d4663}
++.setup-top span:last-child {white-space:nowrap}
++#tutorial-window {display:flex; align-items:center; gap:9px}
++#tutorial-window::before {content:''; display:block; flex:0 0 14px; height:14px; background:linear-gradient(90deg,transparent 46%,#e6eef6 46% 54%,transparent 54%),linear-gradient(transparent 46%,#e6eef6 46% 54%,transparent 54%),#246bb8}
++#tutorial-content {padding:18px 22px 22px; position:relative}
++#tutorial-content:empty {display:none}
++.setup-heading {display:block; font-size:18px; line-height:1.5; margin-bottom:10px; font-weight:600}
++#tutorial-scene .setup-row {margin:6px 0; font-size:14px; line-height:1.6}
++#tutorial-scene .setup-action {display:block; position:relative; font-size:14px; margin-top:16px; background:#145ba2; color:white; padding:10px 18px; border:1px solid #10447d; min-height:42px; border-radius:6px; max-width:100%; text-align:left}
++#tutorial-scene .setup-action:hover {background:#0d457b}
++.setup-cue {position:relative; outline:3px solid #eca42d; outline-offset:3px}
++.setup-cue::after {content:''; position:absolute; width:21px; height:28px; right:-5px; bottom:-11px; background:#122e41; clip-path:polygon(0 0,100% 56%,57% 59%,78% 92%,60% 100%,38% 65%,9% 91%); pointer-events:none; animation:setup-point 1.1s ease-out both}
++@keyframes setup-point {0% {transform:translate(46px,24px); opacity:0} 48% {transform:translate(0); opacity:1} 68% {transform:scale(.84)} 100% {transform:scale(1)}}
++#tutorial-scene.playing .setup-cue {animation:setup-ring 2s ease-in-out infinite}
++@keyframes setup-ring {50% {box-shadow:0 0 0 8px #ffd68a99}}
++#tutorial-scene[data-kind=browser] {background:white}
++.setup-url {font:13px/1.5 "Segoe UI",sans-serif; color:#335879; background:#edf2f7; padding:6px 12px; border-radius:14px; margin:-9px -10px 16px}
++.setup-url::before {content:'←　↻　'; color:#62778d}
++[data-kind=browser] .setup-heading {border-bottom:1px solid #dae3ee; padding-bottom:8px}
++[data-kind=browser] .setup-row {color:#365775}
++[data-kind=browser] .setup-action::before {content:'↓　'}
++#tutorial-scene[data-kind=files] {background:white}
++[data-kind=files] .setup-heading::before {content:''; display:inline-block; background:#f8c046; width:24px; height:19px; border-radius:3px; margin-right:10px; clip-path:polygon(0 0,43% 0,55% 20%,100% 20%,100% 100%,0 100%)}
++[data-kind=files] .setup-row {padding:4px 8px; border-bottom:1px solid #e4ebf0}
++#tutorial-scene[data-kind=files] .setup-action,#tutorial-scene[data-kind=search] .setup-action {width:100%; background:#ddebff; color:#133b66; border:1px solid #9bbce6}
++[data-kind=files] .setup-action::before {content:'▣　'; color:#1563ad}
++[data-kind=wizard] #tutorial-content {min-height:214px; padding-left:30%; background:linear-gradient(90deg,#d9eafa 0 25%,white 25%)}
++[data-kind=wizard] #tutorial-content::before {content:'↓'; font:bold 48px/1.1 "Segoe UI",sans-serif; position:absolute; left:7%; top:46px; width:11%; text-align:center; padding-bottom:6px; border-bottom:5px solid; color:#27659f}
++#tutorial-scene[data-kind=wizard] .setup-action {margin-left:auto; min-width:112px; text-align:center}
++[data-kind=search] .setup-heading {padding:8px 12px; background:white; border-bottom:2px solid #4782b4; border-radius:6px}
++[data-kind=search] .setup-heading::before {content:'⌕　'}
++#tutorial-scene[data-kind=terminal] {background:#162235; color:#e2f0ff}
++[data-kind=terminal] .setup-top {background:#253652; color:#edf5ff; border-color:#475b77}
++.setup-command {display:block; font:15px/1.65 Consolas,monospace; white-space:pre-wrap; color:inherit; background:none; padding:4px 0; border:0; overflow-wrap:anywhere}
++[data-kind=terminal] .setup-command::before {content:'PS > '; color:#92d9bc; font-weight:600}
++#tutorial-scene[data-kind=terminal] .setup-row {color:#bfccde; margin:15px 0; font:14px/1.6 Consolas,monospace}
++#tutorial-scene[data-kind=terminal] .setup-action {background:#304765; border:1px solid #849dbf; margin-left:auto}
++[data-kind=notebook] .setup-command {border-left:3px solid #2365a4; padding:4px 12px; background:white}
++[data-kind=form] .setup-row,[data-kind=result] .setup-row {border-radius:6px; background:white; padding:8px 10px; border:1px solid #d7e1ee}
++#tutorial-scene[data-kind=form] .setup-action {background:var(--brand); border-color:var(--brand)}
++[data-kind=pick] #tutorial-content {padding-bottom:0}
++#tutorial-options {padding:2px 20px 18px}
++#tutorial-options button {display:block; width:100%; text-align:left; margin-top:10px; font-size:14px}
++#tutorial-options button[aria-pressed=true] {background:#e3effd; border-color:#4278a7; color:#163c6b}
++#tutorial-note:empty,#tutorial-evidence:empty {display:none}
++#tutorial-note:not(:empty) {margin:12px 18px 16px; color:var(--brand); padding-left:12px; border-left:3px solid var(--brand)}
++#tutorial-evidence:not(:empty) {margin:14px 18px}
+ #tutorial-evidence p {margin:6px 0}
+-.tutorial-footer {border-top:1px solid var(--line); margin-top:24px; padding-top:16px}
+-.tutorial-footer button {font-size:14px}
+-#tutorial-next {margin-left:auto}
++#tutorial-recheck {margin:0 18px 14px}
++.setup-controls {margin-top:18px; gap:6px}
++.setup-controls button,.tutorial-footer button,.tutorial-footer a {font-size:14px}
++#tutorial-play {color:var(--brand)}
++#tutorial-play::before {content:'▶　'; font-size:11px}
++#tutorial-play[aria-pressed=true]::before {content:'Ⅱ　'}
++.tutorial-footer {border-top:1px solid var(--line); margin-top:12px; padding-top:6px; gap:2px 14px}
++.tutorial-footer:has(> :first-child[hidden]):not(:has(button:not([hidden]))) {display:none}
++.tutorial-footer a {color:var(--brand); padding-block:8px; text-decoration:underline}
+ @media(max-width:560px) {
+-  #tutorial {padding:14px 18px}
+-  #tutorial-title {font-size:19px}
+-  #tutorial-steps {margin:14px 0 18px}
+-  .tutorial-footer {gap:6px 12px; padding-top:10px; margin-top:16px}
+-  .tutorial-footer #tutorial-next {width:100%}
+-  #tutorial-example {font-size:13px; padding:12px}
++  #tutorial {padding:10px 15px}
++  #tutorial-title,#tutorial-course {font-size:17px}
++  #tutorial-body {font-size:14px; margin:6px 0 12px}
++  #tutorial-steps {margin:10px 0 14px; gap:4px}
++  #tutorial-content {padding:16px}
++  #tutorial-scene {min-height:208px}
++  .setup-heading {font-size:16px}
++  .setup-controls {margin-top:14px}
++  .setup-controls button {font-size:13px; padding:7px}
++  .setup-command {font-size:13px}
++  .tutorial-footer {margin-top:8px; gap:4px 10px}
++  .tutorial-footer button,.tutorial-footer a {font-size:13px}
++  .setup-top {padding-inline:10px}
++}
++@media(prefers-reduced-motion:reduce) {
++  .setup-cue::after,#tutorial-scene.playing .setup-cue {animation:none}
++}
++
++#tutorial-checks {margin:8px 18px; font-size:14px}
++#tutorial-checks summary {color:var(--brand)}
++#tutorial-scene[data-kind=finish] .setup-heading::before {content:'✓'; color:var(--brand); font-weight:700; margin-right:12px}
++[data-kind=finish] .setup-row::after {content:''; display:block; margin:12px 0; border-radius:5px; height:8px; background:#138466; transform-origin:left; animation:setup-progress .85s ease-out both}
++@keyframes setup-progress {from{transform:scaleX(0)}to{transform:scaleX(1)}}
++[data-kind=terminal] .setup-command::after {content:''; display:inline-block; width:.55em; height:1em; margin-left:3px; vertical-align:middle; background:#d2eaff; animation:setup-blink .9s step-end 4}
++@keyframes setup-blink {50% {opacity:0}}
++@media(prefers-reduced-motion:reduce) {
++  [data-kind=finish] .setup-row::after,[data-kind=terminal] .setup-command::after {animation:none}
++}
++
++#tutorial-scene.playing[data-kind=terminal] .setup-row,
++#tutorial-scene.playing[data-kind=notebook] .setup-row {animation:setup-reveal 4.1s both}
++@keyframes setup-reveal {0%,92% {opacity:0} 100% {opacity:1}}
++#tutorial-scene.playing .setup-play-progress {content:''; position:absolute; inset:0 0 auto; height:3px; transform-origin:left; background:#409b85; animation:setup-progress 5.5s linear both}
++#tutorial-scene.playing[data-kind=terminal] .setup-play-progress {animation-duration:7.5s}
++@media(prefers-reduced-motion:reduce) {
++  #tutorial-scene.playing[data-kind=terminal] .setup-row,#tutorial-scene.playing[data-kind=notebook] .setup-row,#tutorial-scene.playing .setup-play-progress {animation:none}
+ }
+diff --git a/web/tutorial.js b/web/tutorial.js
+index fab9106287cecfdcd274ff4d419bf24a916d6848..8c86146ba672c2416bdab4e0aca9e75d68bfb52a 100644
+--- a/web/tutorial.js
++++ b/web/tutorial.js
+@@ -4,20 +4,14 @@
+ const CourseTutorial = (()=>{
+   const lessons = {
+     'python-basics': {
+-      title:'电脑上有几个 Python，该用哪一个？',
+-      intro:'打开编辑器的解释器设置，先记下当前项目使用的路径。还没安装时，按课程要求安装 Python，再回来核对。',
+-      example:'编辑器的当前解释器\nD:\\Class\\.venv\\Scripts\\python.exe',
+       question:'项目使用 .venv，哪个文件对应它？',
+-      choices:['D:\\Class\\.venv\\Scripts\\python.exe','D:\\Tools\\Python\\python.exe'], right:0,
++      choices:['CourseLab\\.venv\\Scripts\\python.exe','D:\\Tools\\Python\\python.exe'], right:0,
+       why:'编辑器选中了项目里的 .venv。另一份 Python 即使版本相同，安装的包也可能不同。',
+       problem:'检查说缺少 requests，明明安装过了？',
+       fix:'核对报告中的解释器路径。选错了就换到项目的 Python 重新初检。路径正确时，按课程指引在这个环境中补齐 requests。',
+       verify:'复检同一份 Python，确认版本符合要求，且 requests 能成功导入。'
+     },
+     'node-basics': {
+-      title:'运行 JavaScript 需要哪个文件？',
+-      intro:'按课程要求安装 Node.js。在安装目录中找到 node.exe，展开 node_modules，确认其中有 npm 文件夹。',
+-      example:'Node.js 安装目录\n├─ node.exe\n└─ node_modules\\npm\\bin\\npm-cli.js',
+       question:'检查 Node.js 和 npm 时该选哪一个？',
+       choices:['npm.cmd','node.exe'], right:1,
+       why:'选择运行 JavaScript 的 node.exe。课航会从它的安装目录查找 npm，npm.cmd 只是启动脚本。',
+@@ -26,32 +20,23 @@ const CourseTutorial = (()=>{
+       verify:'重新检查所选 Node.js，分别看 Node.js 和同目录 npm 的版本及运行结果。'
+     },
+     'java-jdk': {
+-      title:'装好了 Java，怎么找到 JDK？',
+-      intro:'按课程要求安装 JDK。打开安装目录，在 bin 文件夹里找 java.exe 和 javac.exe。一个运行程序，一个编译代码。',
+-      example:'D:\\Java\\jdk-21\n└─ bin\n   ├─ java.exe\n   └─ javac.exe',
+       question:'“JDK 根目录”指的是哪一层？',
+-      choices:['D:\\Java\\jdk-21\\bin','D:\\Java\\jdk-21'], right:1,
++      choices:['C:\\Program Files\\Eclipse Adoptium\\jdk-21…\\bin','C:\\Program Files\\Eclipse Adoptium\\jdk-21…'], right:1,
+       why:'选择包含 bin 的上一级目录。课航会从这里查找同一套编译器和运行程序。',
+       problem:'可以运行 Java，却没有编译器？',
+       fix:'确认选中的是完整 JDK 的根目录。只有运行环境时，按课程要求准备带 javac 的 JDK。',
+       verify:'核对 java 和 javac 来自同一目录，再看固定程序能否编译并运行。换了 JDK 请重新初检。'
+     },
+     'notebook-data': {
+-      title:'Notebook 实际用的是哪个 Python？',
+-      intro:'内核负责执行单元格里的代码。在自己的 Notebook 中运行下面两行，记下输出的 python.exe 路径，再找对应的内核配置 kernel.json。',
+-      example:'import sys\nprint(sys.executable)\n\n示例输出  D:\\Data\\python.exe',
+       question:'课程 Python 选好了，内核一栏选什么？',
+       pick:'进入检测页后，点“查找本机候选”。在内核一栏找与 Notebook 右上角内核名称对应的文件。',
+-      choices:['kernels\\data\\kernel.json','第一课.ipynb'], right:0,
++      choices:['kernels\\kehang-data\\kernel.json','第一课.ipynb'], right:0,
+       why:'kernel.json 记录内核怎样启动。核对它指向课程 Python，再选这个文件。.ipynb 保存的是笔记和代码。',
+       problem:'装过 Pandas，为什么还是无法导入？',
+       fix:'先核对内核使用的 Python。若这个内核找不到 Pandas，按指引把依赖补到对应环境，重启同一内核再复检。',
+       verify:'看示例中 Pandas 导入和固定计算的变化。更换内核或解释器后，要重新初检。'
+     },
+     'sqlite-basics': {
+-      title:'SQLite 要连接哪一个文件？',
+-      intro:'SQLite 把数据存放在文件里。单项课还没有练习库时，进入检测页的手动工具，填写一个未占用的新文件路径，生成创建命令，按说明自行运行。',
+-      example:'练习文件夹\n├─ demo.sqlite    课程练习库\n└─ notes.sql      查询语句',
+       question:'哪个文件可以用来检查课程练习库？',
+       pick:'在文件窗口打开练习文件夹，找到刚刚创建的库。没有文件时，先按准备步骤生成练习库。',
+       choices:['notes.sql','demo.sqlite'], right:1,
+@@ -61,31 +46,22 @@ const CourseTutorial = (()=>{
+       verify:'检查报告里的文件路径和只读查询结果。换了数据库文件请重新初检。'
+     },
+     'pytorch-cpu': {
+-      title:'没有独立显卡，如何准备 CPU 课程？',
+-      intro:'先在编辑器里确定课程 Python。按这门课的指引，将支持 CPU 的 PyTorch 装到所选环境中。',
+-      example:'课程解释器  D:\\ML\\python.exe\n计算设备    CPU',
+       question:'要确认这份 Python 能运行张量计算，选哪个？',
+-      choices:['D:\\ML\\python.exe','D:\\ML\\Lib\\site-packages\\torch'], right:0,
++      choices:['CourseLab\\.venv\\Scripts\\python.exe','CourseLab\\.venv\\Lib\\site-packages\\torch'], right:0,
+       why:'选择运行代码的 Python。torch 文件夹里放的是库，单看文件夹不能确认它可用。',
+       problem:'能导入 torch 就准备好了吗？',
+       fix:'先确认报告中的 Python 是课程解释器，再看固定 CPU 运算有没有执行。若不能导入，按对应 Python 和课程要求检查安装。',
+       verify:'同一解释器下，分别核对 torch 版本、导入和 CPU 张量计算结果。'
+     },
+     'pytorch-gpu': {
+-      title:'GPU 课程需要哪些准备？',
+-      intro:'先核对课程显卡要求、驱动和支持 CUDA 的 PyTorch。记下运行课程代码的 Python 路径。正式检测默认验证 CPU 计算和 GPU 准备状态，实际 GPU 运算需单独勾选。',
+-      example:'课程解释器  D:\\GPU\\python.exe\n实际 GPU 计算  需本人本次勾选',
+       question:'哪个目标能反映课程代码使用的 PyTorch？',
+-      choices:['显卡驱动安装目录','D:\\GPU\\python.exe'], right:1,
++      choices:['显卡驱动安装目录','CourseLab\\.venv\\Scripts\\python.exe'], right:1,
+       why:'选择运行代码的 Python，检查其中安装的 torch 和 CUDA 支持。只看驱动目录无法确认它能调用显卡。',
+       problem:'已经识别显卡，为什么还显示未验证？',
+       fix:'识别设备和实际运算是两项检查。核对兼容性和可用显存，只有本人愿意时才在正式检测中授权本次 GPU 运算。',
+       verify:'查看固定 GPU 张量计算是否实际执行并通过。未执行时保留未验证状态。'
+     },
+     'vm-linux': {
+-      title:'如何找到课上用的那台虚拟机？',
+-      intro:'先确认使用 VirtualBox 还是 VMware。找到对应管理程序，再到软件中核对课程实例的标识或配置文件。',
+-      example:'VirtualBox   VBoxManage.exe ＋ 实例 UUID\nVMware      vmrun.exe ＋ 实例 .vmx',
+       question:'使用 VirtualBox 时，“虚拟化程序”选哪个？',
+       choices:['VBoxManage.exe','Linux 安装镜像.iso'], right:0,
+       why:'VBoxManage.exe 用于查询 VirtualBox。镜像用于安装系统。还需要课程实例的 UUID，或明确只检查宿主与软件。',
+@@ -94,10 +70,162 @@ const CourseTutorial = (()=>{
+       verify:'分别查看宿主、实例和来宾的结果。课航不会自动启动虚拟机。缺少来宾证据时该项仍未知。'
+     }
+   };
++  // Authored Windows scenes. All controls below change only the tutorial frame.
++  const sources={
++    python:['Python','https://www.python.org/downloads/windows/'],
++    pythonHelp:['Python 安装说明','https://docs.python.org/3/using/windows.html'],
++    notebook:['Jupyter','https://jupyter.org/install'],
++    kernel:['内核注册说明','https://ipython.readthedocs.io/en/stable/install/kernel_install.html'],
++    node:['Node.js','https://nodejs.org/en/download'],
++    java:['Temurin JDK','https://adoptium.net/temurin/releases/'],
++    torch:['PyTorch','https://pytorch.org/get-started/locally/'],
++    vm:['VirtualBox','https://www.oracle.com/virtualization/technologies/vm/downloads/virtualbox-downloads.html']
++  };
++  // Each frame has one highlighted action. The external source is a separate, explicit link.
++  const frame=(chapter,kind,title,body,window,heading,lines,action,source)=>
++    ({chapter,kind,title,body,window,heading,lines,action,source});
++  function browser(chapter,key,title,body,heading,lines,action){
++    return frame(chapter,'browser',title,body,new URL(sources[key][1]).hostname,heading,lines,action,key);
++  }
++  function installer(name,body,lines,action){
++    return frame(1,'wizard','安装 '+name,body,'安装向导',name,lines,action);
++  }
++  function terminal(chapter,title,body,commands,result,source){
++    return frame(chapter,'terminal',title,body,'Windows PowerShell',commands,result,'按 Enter ↵',source);
++  }
++  function buildTour(scenario){
++    const tour=[];
++    const add=(...items)=>tour.push(...items);
++    const python=String.raw`.\.venv\Scripts\python.exe`;
++    const project='CourseLab';
++    const download=(name,source,heading,caption,lines,action,file)=>{
++      add(browser(0,source,'下载 '+name,caption,heading,lines,action),
++        frame(0,'files','打开下载的安装包','按 Win + E 打开文件资源管理器，进入“下载”。核对文件来源和后缀，实际文件名会带版本号。',
++          '此电脑  ›  下载','下载',['今天　·　安装包示意'],file));
++    };
++    if(scenario==='node-basics'){
++      download('Node.js','node','Get Node.js','示例电脑使用 Windows x64。选择课程范围内的 24.x，保留随附的 npm。',['版本　24.x','系统　Windows　·　x64'],'Windows Installer (.msi)','node-v24.x-x64.msi');
++      add(installer('Node.js','按 Next 继续，阅读许可后自行决定是否接受。安装位置可以保持默认。',['Welcome to the Node.js Setup Wizard','目标文件夹　C:\\Program Files\\nodejs\\'],'Next →'),
++        installer('Node.js','保留 npm 和 PATH 组件。无需为了本课额外安装原生模块构建工具。选 Next，再点 Install。',['✓　Node.js runtime','✓　npm package manager','✓　Add to PATH'],'Install'),
++        frame(2,'files','核对 Node.js 安装目录','安装完成后点 Finish。打开安装目录，找到 node.exe 和同目录的 node_modules 文件夹。','此电脑  ›  Program Files  ›  nodejs','nodejs',['node_modules　/　npm','npm.cmd'],'node.exe'),
++        terminal(2,'确认 Node.js 和 npm 版本','从开始菜单打开新的 PowerShell，逐行输入。课程要求 Node.js 22 至 24，npm 10 或 11。',['node --version','npm.cmd --version'],['示例版本　v24.x　/　11.x']));
++    }else if(scenario==='java-jdk'){
++      download('JDK','java','Eclipse Temurin','示例选 Windows x64 和 JDK 21。要编译代码，请在包类型中选择 JDK。',['Windows　·　x64','Version　21　　Package　JDK'],'下载 .msi','OpenJDK21U-jdk_x64_windows.msi');
++      add(installer('Temurin JDK 21','确认发布者，按提示阅读许可条款。请记下目标目录，后面课航要用。',['Destination Folder','C:\\Program Files\\Eclipse Adoptium\\jdk-21…'],'Next →'),
++        installer('Temurin JDK 21','按需保留 PATH 选项并确认安装。完成后点 Finish，重新打开终端。',['✓　JDK with Hotspot','✓　Add to PATH'],'Install'),
++        frame(2,'files','在 JDK 里找到 bin','进入记下的 JDK 文件夹，打开 bin，同时找到这两个程序。回到上一级，才是检测要选的根目录。','Eclipse Adoptium  ›  jdk-21…  ›  bin','bin',['java.exe　运行程序','javac.exe　编译代码'],'↑　返回 jdk-21…'),
++        terminal(2,'检查编译器与运行环境','在新 PowerShell 输入两条命令。若版本不同，先核对两者的安装位置。',['java -version','javac -version'],['示例　openjdk 21　·　javac 21']));
++    }else if(scenario==='vm-linux'){
++      download('VirtualBox','vm','Oracle VirtualBox','这里演示 VirtualBox 7.x 和老师提供的 Linux 虚拟机。选择 Windows 宿主安装包，先核对电脑架构。',['平台　Windows','版本　VirtualBox 7.x'],'Windows Installer','VirtualBox-7.x-Win.exe');
++      add(installer('VirtualBox','检查安装路径和组件。若向导提示网络将短暂中断，先保存工作，再自行决定是否继续。',['主程序　VirtualBox Application','安装位置　Oracle\\VirtualBox'],'Next →'),
++        installer('VirtualBox','确认来源和权限提示后再安装，结束时打开管理器。',['Ready to Install','完成后进入 VirtualBox 管理器'],'Install'),
++        frame(2,'wizard','导入课程虚拟机','向老师取得可信的课程 .ova 文件。在管理器中选择导入虚拟电脑，核对名称、磁盘空间和保存位置。','VirtualBox 管理器','导入虚拟电脑',['文件　ClassLinux.ova','名称　ClassLinux'],'导入'),
++        terminal(2,'找到这台虚拟机的编号','在安装目录打开 PowerShell。按课程实例名称找对应的 UUID，正式填写时请用自己的完整编号。',['.\\VBoxManage.exe list vms'],['示例　"ClassLinux" {…实例 UUID…}']),
++        frame(2,'form','区分宿主和 Linux 来宾','先选管理程序并填 UUID。完整核验还要按老师要求在来宾里主动采集同任务、同实例的有效报告。课航不会启动虚拟机。','课航  /  目标选择','VirtualBox',['程序　VBoxManage.exe','实例　ClassLinux 的 UUID','来宾报告　选同一实例的文件'],'确认示例目标'));
++    }else{
++      download('Python','python','Python Releases for Windows','以 Windows 11 x64 为例。先找到 Python install manager，选择 MSIX 安装包。后面再指定课程 Python 版本。',['Python install manager','Windows　·　应用安装程序'],'Installer (MSIX)','python-manager-….msix');
++      add(installer('Python 安装管理器','双击 MSIX。确认来自 Python 官方，点击安装。管理器装好后还要装解释器。',['Python install manager','发布者　Python Software Foundation'],'安装'),
++        frame(1,'search','打开 Windows 终端','按下 Windows 键，搜索 PowerShell，打开普通窗口。接下来每条命令输入后按一次回车。','开始  /  搜索','PowerShell',['最佳匹配　·　应用'],'Windows PowerShell'),
++        terminal(1,'安装课程 Python','在新窗口使用刚装好的管理器。这里示范安装 3.13，完成后查看版本。',['py install 3.13','py -V:3.13 --version'],['示例　Python 3.13.x'],'pythonHelp'));
++      if(scenario==='sqlite-basics'){
++        add(terminal(1,'确认 Python 带有 SQLite','本课使用 Python 的 sqlite3，无需另装数据库服务器。先检查能否导入，课程要求 SQLite 3.35 或更高。',['py -V:3.13 -c "import sqlite3; print(sqlite3.sqlite_version)"'],['示例　3.45.3']),
++          frame(2,'form','下载当前课程的检测工具','到课航的检测页，展开“改用手动工具”。下载后右键 ZIP，点“全部解压”，打开包含 task.json 的目录。','课航  /  运行检测','改用手动工具',['当前课程　SQLite 数据库','解压位置示例　D:\\CourseTool'],'下载检测工具 ↓'),
++          frame(2,'form','指定新的练习库','打开填写路径的入口。填写完整工具目录和未使用的新文件路径。若工具未带运行时，还需填写已安装的 Python 路径。','课航  /  手动工具','创建专用练习库',['工具目录　D:\\CourseTool','新文件　D:\\CourseTool\\demo.sqlite'],'生成创建演示数据库命令'),
++          frame(2,'terminal','在自己电脑上创建文件','核对课航生成的完整命令，在 PowerShell 中自行运行。这里仅示意流程，已有文件请换新名字。','Windows PowerShell',['在此粘贴课航生成的完整命令'],['示例　D:\\CourseTool\\demo.sqlite'],'按 Enter ↵'));
++      }else{
++        add(frame(2,'files','新建一个空的课程文件夹','在用户目录里新建 CourseLab 文件夹并打开。在文件夹空白处右键，选择“在终端中打开”，使用 PowerShell。','文件资源管理器  ›  '+project,'CourseLab',['新建　›　文件夹','此文件夹为空'],'在终端中打开'),
++          terminal(2,'给这门课单独建一个环境','在刚才的空文件夹中执行。完成后会出现 .venv 文件夹。下面的命令都在 CourseLab 中输入。',['py -V:3.13 -m venv .venv'],['课程解释器　'+python]));
++        if(scenario==='python-basics'){
++          add(terminal(2,'安装课程需要的 requests','用 .venv 里的 Python 安装依赖。若命令报错，先解决报错再继续。',[python+' -m pip install "requests>=2.31"'],['示例　Successfully installed requests…']),
++            frame(2,'files','让编辑器使用同一份 Python','在编辑器的解释器设置中选择刚建好的 .venv。若还没有编辑器，也能直接在课航选择这个文件。','CourseLab  ›  .venv  ›  Scripts','Scripts',['pip.exe','pythonw.exe'],'python.exe'));
++        }else if(scenario==='notebook-data'){
++          add(terminal(2,'装好 Notebook 和分析工具','让同一个 Python 安装笔记本、内核和数据分析依赖。长命令是一行，等它完成后再继续。',[python+' -m pip install notebook "ipykernel>=6" "jupyter-client>=8" "numpy>=1.24" "pandas>=2"'],['示例　安装完成后回到命令提示符'],'notebook'),
++            terminal(2,'为内核取一个能认出的名字','用尚未使用的名字注册内核，再查看列表。记下 kehang-data 对应的文件夹，里面有 kernel.json。',[python+' -m ipykernel install --user --name kehang-data --display-name "Course Data"','.\\.venv\\Scripts\\jupyter.exe kernelspec list'],['示例　kehang-data　…\\kernels\\kehang-data'],'kernel'),
++            terminal(2,'打开自己的 Notebook','启动后浏览器会打开 Notebook。在新建笔记本的内核菜单里找 Course Data。',[python+' -m notebook'],['浏览器　Jupyter Notebook'],'notebook'),
++            frame(2,'notebook','确认内核绑定的 Python','选 Course Data。在单元格输入这两行，按 Shift + Enter。把输出与课程解释器路径对照。','Notebook  /  Course Data',['import sys','print(sys.executable)'],['示例输出　…\\CourseLab\\.venv\\Scripts\\python.exe'],'运行单元格 ▷'));
++        }else{
++          const gpu=scenario==='pytorch-gpu';
++          const platform=gpu?'CUDA（按驱动兼容性选择）':'CPU';
++          add(browser(2,'torch','选择 '+(gpu?'GPU':'CPU')+' 版本',gpu?'先确认有受支持的 NVIDIA 显卡和兼容驱动。按官方选择器选择对应 CUDA 版本，无法确认时先向老师核对。':'本课只需要 CPU 运算。选 Windows、Pip、Python，再选择 CPU。','Start Locally',['Stable　 /　Windows','Pip　　 /　Python'],'Compute Platform　'+platform),
++            gpu?terminal(2,'用官网给出的 CUDA 安装参数','将官网命令开头的 pip 或 pip3 换成下面的课程 Python 加 -m pip，空格后接官网从 install 开始的全部内容。请勿原样输入占位文字。',[python+' -m pip 〈官网从 install 开始的部分〉'],['完成后回到 PowerShell 提示符'],'torch'):
++              terminal(2,'安装 CPU 版本的 PyTorch','在刚才的 CourseLab 窗口运行这一行。它使用课程环境和官方 CPU 安装源。',[python+' -m pip install torch --index-url https://download.pytorch.org/whl/cpu'],['完成后回到 PowerShell 提示符'],'torch'),
++            terminal(2,'检查 PyTorch 能否导入',gpu?'识别到设备后，还需本人在正式检测中另行授权 GPU 计算。默认只做 CPU 计算和 GPU 准备检查。':'查看所选环境的 torch 版本。正式检测还会执行固定 CPU 张量计算。',[python+' -c "import torch; print(torch.__version__)'+(gpu?'; print(torch.cuda.is_available())':'')+'"'],[gpu?'示例　True 表示 CUDA 可用':'示例　版本需满足课程要求']));
++        }
++      }
++    }
++    const lesson=lessons[scenario];
++    const completed=tour.findIndex(item=>item.chapter===2);
++    const tool=scenario==='java-jdk'?'JDK':scenario==='vm-linux'?'VirtualBox':scenario==='node-basics'?'Node.js':'Python';
++    if(tool!=='Python'){
++      tour.splice(completed,0,frame(1,'finish','看到完成页再继续','这里演示安装顺利完成的画面。若实际窗口出现错误，请保留错误信息，先解决再继续。','安装向导',tool+' · 安装完成',['Setup completed'],'Finish'));
++    }
++    add(frame(2,'form','回到课航，找到检测入口','在正式课程准备页点下方的“准备好了，去检测”。进入后可查找本机候选，或自己选文件、目录。这里只演示位置。','课航  /  准备环境','准备本课使用的环境',['已经安装，准备检测'],'准备好了，去检测 →'));
++    const targets={
++      'python-basics':['课程 Python　'+python],
++      'node-basics':['课程 Node.js　nodejs\\node.exe'],
++      'java-jdk':['JDK 根目录　Eclipse Adoptium\\jdk-21…'],
++      'notebook-data':['课程 Python　'+python,'内核　kehang-data\\kernel.json'],
++      'sqlite-basics':['课程数据库　D:\\CourseTool\\demo.sqlite'],
++      'pytorch-cpu':['课程 Python　'+python,'设备　CPU'],
++      'pytorch-gpu':['课程 Python　'+python,'□　实际 GPU 运算需本人另外勾选'],
++      'vm-linux':['程序　VBoxManage.exe','实例　已填写课程 UUID','来宾报告　示例暂未提供']
++    }[scenario];
++    if(scenario==='notebook-data'){
++      add(frame(3,'files','先选择课程 Python','课航里点“选择文件”，找到刚才创建的解释器。下一步还要为内核单独选文件。','CourseLab  ›  .venv  ›  Scripts','课程 Python',['pip.exe','pythonw.exe'],'python.exe'));
++    }
++    add(frame(3,'pick',lesson.question,lesson.pick||'在课航的目标选择区，试试应该选哪一项。','课航  /  选择目标','示例文件',['点击下面一项练习，或用“下一步”看正确选择。']),
++      frame(3,'form','核对目标，再开始检测','这是课航检测页的示意。确认下方目标与刚才配置的一致，回到正式课程后再由你发起检测。','课航  /  运行检测','选择目标，开始检测',targets,'开始本机检测 · 演示'),
++      frame(3,'result',lesson.problem,lesson.fix,'课航  /  示例报告','如何判断结果',[]));
++    return tour;
++  }
+   const get=name=>document.getElementById('tutorial'+(name?'-'+name:''));
+-  const dialog=get(), tabs=[...get('steps').children], options=[...get('options').children];
+-  let task=null, lesson=null, stage=0, step=0, revision=0;
++  const dialog=get(),tabs=[...get('steps').children],options=[...get('options').children];
++  let task=null, lesson=null, stage=0, step=0, revision=0, tour=[], timer=null, playing=false;
++  const element=(tag,cls,text)=>{
++    const el=document.createElement(tag);
++    el.className=cls;
++    el.textContent=text;
++    return el;
++  };
++  let typing=null;
++  function finishTyping(){
++    if(!typing)return;
++    cancelAnimationFrame(typing.frame);
++    for(const node of typing.nodes)node.textContent=node.getAttribute('aria-label');
++    typing=null;
++  }
++  function typeCommands(host){
++    finishTyping();
++    if(!playing||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
++    const nodes=[...host.querySelectorAll('code')];
++    if(!nodes.length)return;
++    const total=nodes.reduce((sum,node)=>sum+node.textContent.length,0);
++    for(const node of nodes)node.setAttribute('aria-label',node.textContent);
++    const start=performance.now();
++    typing={nodes};
++    function drawLetters(){
++      let count=Math.floor((performance.now()-start)*total/Math.min(3800,total*45));
++      if(count>=total){finishTyping();return;}
++      for(const node of nodes){
++        const line=node.getAttribute('aria-label');
++        node.textContent=line.slice(0,Math.max(0,count));
++        count-=line.length;
++      }
++      typing.frame=requestAnimationFrame(drawLetters);
++    }
++    drawLetters();
++  }
++  function pause(){
++    finishTyping();
++    clearTimeout(timer);
++    playing=false;
++    get('play').textContent='自动演示';
++    get('play').setAttribute('aria-pressed','false');
++    get('scene').classList.remove('playing');
++    for(const option of options)option.classList.remove('setup-cue');
++  }
+   function close(){
++    pause();
+     revision++;
+     if(dialog.open)dialog.close();
+     get('evidence').replaceChildren();
+@@ -108,7 +236,7 @@ const CourseTutorial = (()=>{
+     stage=stageIndex;
+     lesson=lessons[task?.scenario];
+     get('open').hidden=!lesson;
+-    if(lesson)get('open').textContent=['','配置演示教程','看演示 · 怎么选目标','看演示 · 怎么读结果'][stage];
++    if(lesson)get('open').textContent=['','从零开始 · 看安装演示','看演示 · 怎么选目标','看演示 · 怎么读结果'][stage];
+   }
+   async function sample(after){
+     const request=++revision;
+@@ -131,36 +259,143 @@ const CourseTutorial = (()=>{
+       button.onclick=()=>sample(after);
+     }
+   }
++  const examples={
++    'python-basics':['解释器　.venv 中的 Python 3.13','缺少依赖　未找到 requests'],
++    'node-basics':['Node.js　能够运行','同目录 npm　未找到'],
++    'java-jdk':['java.exe　能够运行','javac.exe　未找到'],
++    'sqlite-basics':['数据库　可以打开','固定查询　没有返回预期记录'],
++    'pytorch-cpu':['torch　导入成功','CPU 运算　未取得运行结果'],
++    'pytorch-gpu':['CPU 运算　已完成','GPU 运算　未授权，尚未执行'],
++    'vm-linux':['宿主与实例　已识别','Linux 来宾　尚无报告']
++  };
++  function showChecks(){
++    const host=get('checks');
++    host.hidden=false;
++    const title=element('summary','','如果一切正常，应该看到什么？');
++    const expected={
++      'python-basics':'所选解释器与项目一致，版本符合要求，requests 能导入。',
++      'node-basics':'所选 Node.js 和同目录 npm 的版本、固定程序执行均符合课程要求。',
++      'java-jdk':'同一 JDK 下的 java 与 javac 能编译和运行固定程序。',
++      'notebook-data':'解释器与内核一致，NumPy 和 Pandas 能导入，固定分析与清理均完成。',
++      'sqlite-basics':'固定只读查询结果符合要求，检查前后数据库内容保持一致。',
++      'pytorch-cpu':'课程解释器能导入 torch，并完成固定 CPU 张量计算。',
++      'pytorch-gpu':'除 CPU 和驱动检查外，还需本次授权下真实完成 GPU 张量运算。',
++      'vm-linux':'宿主、软件、实例和同任务 Linux 来宾的有效报告都满足要求。'
++    };
++    host.open=false;
++    host.replaceChildren(title,element('p','',expected[task.scenario]+' 最终以你自己的检测报告为准。'));
++  }
++  function draw(item){
++    const host=get('content');
++    host.replaceChildren();
++    get('scene').dataset.kind=item.kind;
++    get('window').textContent=item.window;
++    get('options').hidden=item.kind!=='pick';
++    get('note').textContent='';
++    get('evidence').replaceChildren();
++    get('recheck').hidden=true;
++    get('checks').hidden=true;
++    if(item.kind==='result'){
++      showChecks();
++      if(task.scenario==='notebook-data')sample(false);
++      else{
++        host.append(element('strong','setup-heading','示例报告 · 还需处理'));
++        for(const text of examples[task.scenario])host.append(element('p','setup-row',text));
++      }
++      get('note').textContent=lesson.verify;
++      return;
++    }
++    if(item.kind==='pick'){
++      options.forEach((button,i)=>{
++        button.textContent=lesson.choices[i];
++        button.setAttribute('aria-pressed','false');
++        button.classList.toggle('setup-cue',playing&&i===lesson.right);
++      });
++    }
++    if(Array.isArray(item.heading)){
++      for(const cmd of item.heading)host.append(element('code','setup-command',cmd));
++      typeCommands(host);
++    }else{
++      if(item.kind==='browser')host.append(element('div','setup-url',sources[item.source][1]));
++      host.append(element('strong','setup-heading',item.heading));
++    }
++    for(const text of item.lines)host.append(element('p','setup-row',text));
++    if(item.action){
++      const button=element('button','setup-action setup-cue',item.action);
++      button.type='button';
++      button.id='tutorial-action';
++      button.setAttribute('aria-label','演示操作 · '+item.action);
++      button.onclick=()=>go(step+1);
++      host.append(button);
++    }
++  }
++  function choose(i){
++    options.forEach((button,index)=>button.setAttribute('aria-pressed',String(index===i)));
++    get('note').textContent=(i===lesson.right?'选对了。':'再看一下。')+lesson.why;
++  }
++  function schedule(){
++    if(!playing)return;
++    const item=tour[step];
++    if(step===tour.length-1){pause();return;}
++    if(item.kind==='pick'){
++      timer=setTimeout(()=>{
++        choose(lesson.right);
++        timer=setTimeout(()=>show(step+1),4000);
++      },2400);
++    }else{
++      timer=setTimeout(()=>show(step+1),item.kind==='terminal'?7500:5500);
++    }
++  }
+   function show(index){
++    finishTyping();
++    clearTimeout(timer);
+     step=index;
+     revision++;
+-    tabs.forEach((button,i)=>button.setAttribute('aria-pressed',String(step===i)));
+-    get('title').textContent=[lesson.title,lesson.question,lesson.problem][step];
+-    get('body').textContent=[lesson.intro,lesson.pick||'试选一项，看看为什么。',lesson.fix][step];
+-    get('example').hidden=step===2||(step===1&&task.scenario==='notebook-data');
+-    get('example').textContent=lesson.example;
+-    get('options').hidden=step!==1;
+-    options.forEach((button,i)=>{
+-      button.textContent=lesson.choices[i];
+-      button.setAttribute('aria-pressed','false');
++    const item=tour[index];
++    const last=step===tour.length-1;
++    tabs.forEach((button,i)=>{
++      button.setAttribute('aria-pressed',String(item.chapter===i));
++      button.classList.toggle('visited',i<item.chapter);
+     });
+-    get('note').textContent=step===2?lesson.verify:'';
+-    get('evidence').replaceChildren();
+-    get('recheck').hidden=true;
+-    get('guide').hidden=step!==0||stage!==1;
+-    get('targets').hidden=stage!==1;
+-    get('next').textContent=['演示选目标 →','看懂结果 →','返回课程'][step];
+-    if(step===2&&task.scenario==='notebook-data')sample(false);
+-    get('title').focus({preventScroll:true});
++    get('count').textContent=(step+1)+' / '+tour.length;
++    get('title').textContent=item.kind==='result'?'排错示例 · '+item.title:item.title;
++    get('body').textContent=item.body;
++    get('guide').hidden=stage!==1||dialog.hasAttribute('data-offline');
++    get('targets').hidden=stage!==1||dialog.hasAttribute('data-offline');
++    get('prev').disabled=step===0;
++    get('next').textContent=last?(dialog.hasAttribute('data-offline')?'返回选课':'返回课程'):item.kind==='form'&&item.chapter===3?'看示例结果 →':'下一步 →';
++    const link=get('source');
++    link.hidden=!item.source;
++    if(item.source){
++      const [name,url]=sources[item.source];
++      link.href=url;
++      link.textContent='打开 '+name+' 官网 ↗';
++    }else link.removeAttribute('href');
++    draw(item);
++    if(playing&&!last)get('content').append(element('span','setup-play-progress',''));
++    schedule();
++    get('play').textContent=last?'从头演示':playing?'暂停演示':'自动演示';
++    if(!playing)get('title').focus({preventScroll:true});
+     dialog.scrollTop=0;
+   }
+-  options.forEach((option,i)=>option.onclick=()=>{
+-    options.forEach(button=>button.setAttribute('aria-pressed',String(button===option)));
+-    get('note').textContent=(i===lesson.right?'选对了。':'再看一下。')+lesson.why;
+-  });
+-  tabs.forEach((tab,i)=>tab.onclick=()=>show(i));
++  function go(index){
++    pause();
++    if(index>=tour.length)close();
++    else if(index>=0)show(index);
++  }
++  options.forEach((option,i)=>option.onclick=()=>{pause();choose(i);});
++  tabs.forEach((tab,i)=>tab.onclick=()=>go(tour.findIndex(item=>item.chapter===i)));
+   get('close').onclick=close;
+-  get('next').onclick=()=>step===2?close():show(step+1);
++  get('prev').onclick=()=>go(step-1);
++  get('next').onclick=()=>go(step+1);
++  get('source').onclick=pause;
++  get('play').onclick=()=>{
++    if(playing){pause();return;}
++    playing=true;
++    get('play').setAttribute('aria-pressed','true');
++    get('scene').classList.add('playing');
++    show(step===tour.length-1?0:step);
++  };
+   get('targets').onclick=()=>{close();showRoute('course',2);};
+   get('guide').onclick=()=>{
+     close();
+@@ -170,12 +405,14 @@ const CourseTutorial = (()=>{
+   };
+   get('open').onclick=()=>{
+     if(!lesson)return;
+-    get('course').textContent=courseHeading()+' · 演示教程';
++    tour=buildTour(task.scenario);
++    get('course').textContent=courseHeading()+' · 分步演示';
+     document.dispatchEvent(new Event('kehang-tutorial-open'));
+     dialog.showModal();
+-    show(stage-1);
++    show(stage===1?0:stage===2?tour.length-3:tour.length-1);
+   };
+-  dialog.addEventListener('cancel',()=>{revision++;get('evidence').replaceChildren();});
++  dialog.addEventListener('cancel',close);
++  document.addEventListener('visibilitychange',()=>{if(document.hidden&&dialog.open)pause();});
+   window.addEventListener('pagehide',close);
+   return {sync,close};
+ })();

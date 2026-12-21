@@ -1,0 +1,49 @@
+{
+  "version": "J1-R1",
+  "images": [
+    {
+      "path": "web/python/downloads.png",
+      "source": "原创图稿/downloads.html.txt",
+      "sha256": "704870b4865f297d4ea0ed3417150aab6ce975e4cbaa3dc5ecdda1c80e1c9701",
+      "source_sha256": "9afdd9d111bf7e7cd2fb23693de156f4a719fb02e7ddfe07e511ba22cba17903",
+      "layout": [
+        1060,
+        660
+      ],
+      "scale": 1.4
+    },
+    {
+      "path": "web/demos/node-file.png",
+      "source": "原创图稿/node-file.html.txt",
+      "sha256": "e08844ce8c46136413b39f3cb0d5a4a1e939f400939bce697c30da1610f2531b",
+      "source_sha256": "e1f23c2bd2c0b7067a6de942891aad9326b5c399cc7d5f4dff6441e07692f4ff",
+      "layout": [
+        1060,
+        660
+      ],
+      "scale": 1.4
+    },
+    {
+      "path": "web/demos/jdk-file.png",
+      "source": "原创图稿/jdk-file.html.txt",
+      "sha256": "0d667ec3174bb5282b24fea41d82f6acd4d305003ca449cfdc2b618a1659873e",
+      "source_sha256": "b78eb0369e3f2c2e19cbc7f39b65a5e967e8b5ff31b56c93eaa9a861bd9498a8",
+      "layout": [
+        1060,
+        660
+      ],
+      "scale": 1.4
+    },
+    {
+      "path": "web/demos/vm-file.png",
+      "source": "原创图稿/vm-file.html.txt",
+      "sha256": "e5f2f794a8f3d834aa28485f867d1a1efb6d1202b6c253cc1476d196e6b32c0a",
+      "source_sha256": "9db3f3f0b88221b6ba6aa196ccf7ebf16f51c0e57c41190dd63f8d36a140c061",
+      "layout": [
+        1060,
+        660
+      ],
+      "scale": 1.4
+    }
+  ]
+}
